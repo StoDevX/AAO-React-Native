@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/DebugSwift/DebugSwift.git",
       "state" : {
-        "revision" : "b85fd86581bc1b67710be82249d8aac2ef61b2f5",
-        "version" : "1.19.0"
+        "revision" : "caabce0bfc7feccabe210698763b26e9ccfff002",
+        "version" : "1.20.0"
       }
     },
     {
