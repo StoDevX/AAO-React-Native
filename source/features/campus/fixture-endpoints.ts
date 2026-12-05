@@ -25,6 +25,7 @@ export type FixtureEndpoint = {
 
 export const FIXTURE_ENDPOINTS: ReadonlyArray<FixtureEndpoint> = [
 	{pattern: 'GET {server}/sources', schema: 'sources'},
+	{pattern: 'GET {server}/features', schema: 'features'},
 	{pattern: 'GET {server}/contacts', schema: 'contacts'},
 	{
 		pattern: 'GET {server}/dictionary',

@@ -1,0 +1,13 @@
+contentType: application/json; charset=utf-8
+# Every station on, so the radio's tests find the Now Playing bar and both stations' menus.
+json:
+  data:
+    radio:
+      kmnk:
+        enabled: true
+      krlx:
+        enabled: true
+      ksto:
+        enabled: true
+key: GET {server:edu.stolaf}/features
+status: 200
