@@ -392,6 +392,8 @@ out of sight, each spend 35 to 65 seconds in this app before answering.
 
 ### Dining Hours
 
+For campus break schedules, use the [break-hours skill](.agents/skills/validate-break-hours/SKILL.md).
+
 `data/building-hours/1-3-stav.yaml` and `1-1-cage.yaml` are maintained by a
 weekly scrape of Bon Appétit's café pages, which opens a pull request when they
 fall behind. Edit `data/_scrapes/bonapp-overrides.yaml` rather than those two files —
