@@ -11,4 +11,16 @@ schedule:
       - {days: [Mo, Tu, We, Th, Fr], from: '11:00am', to: '9:00pm'}
       - {days: [Sa, Su], from: '1:00pm', to: '9:00pm'}
 
-breakSchedule: {}
+# https://stolaf.cafebonappetit.com/cafe/the-cave/ lists 1–9pm December 16–21, 2026
+# (checked 2026-12-12). It gives nothing for winter break.
+breakSchedule:
+  finals:
+    - title: Hours
+      hours:
+        - {days: [Mo, Tu], from: '11:00am', to: '9:00pm'}
+        - {days: [We, Th, Fr, Sa, Su], from: '1:00pm', to: '9:00pm'}
+  finalsLastDays:
+    - title: Hours
+      hours:
+        - {days: [Sa, Su, Mo], from: '1:00pm', to: '9:00pm'}
+        - {days: [Tu], from: '11:00am', to: '9:00pm'}

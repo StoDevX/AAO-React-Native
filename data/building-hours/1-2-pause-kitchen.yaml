@@ -12,4 +12,11 @@ schedule:
     hours:
       - {days: [Mo, Tu, We, Th, Fr, Sa, Su], from: '4:00pm', to: '12:00am'}
 
-breakSchedule: {}
+breakSchedule:
+  pauseKitchenClosure:
+    - {title: Hours, isPhysicallyOpen: false, hours: []}
+  finals:
+    - title: Drinks Only
+      notes: The kitchen is closed. Only drinks are for sale.
+      hours:
+        - {days: [Mo, Tu, We, Th, Fr], from: '8:00pm', to: '12:00am'}

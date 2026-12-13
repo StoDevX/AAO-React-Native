@@ -14,6 +14,18 @@ schedule:
       - {days: [Sa], from: '10:00am', to: '3:00pm'}
 
 # https://wp.stolaf.edu/current-students/breaks/ (Thanksgiving 2026)
+# https://wp.stolaf.edu/current-students/breaks/ (winter 2026–27, checked 2026-12-12)
+# January 2–3 are not listed; treated as closed, since it names January 4 next.
 breakSchedule:
   thanksgiving:
     - {title: Hours, isPhysicallyOpen: false, hours: []}
+  winter:
+    - {title: Hours, isPhysicallyOpen: false, hours: []}
+  winterFirstDay:
+    - title: Hours
+      hours:
+        - {days: [We], from: '10:00am', to: '3:00pm'}
+  winterBetweenHolidays:
+    - title: Hours
+      hours:
+        - {days: [Mo, Tu, We, Th], from: '10:00am', to: '3:00pm'}
