@@ -17,6 +17,7 @@ schedule:
 # https://wp.stolaf.edu/current-students/breaks/ (2026–27, checked 2026-10-04)
 # Library Fall Break listing: closed Saturday October 10–Tuesday October 13, 2026.
 # Thanksgiving hours checked 2026-11-23.
+# https://wp.stolaf.edu/current-students/breaks/ (winter 2026–27, checked 2026-12-12)
 breakSchedule:
   fall: library-fall-closed
   thanksgiving:
@@ -25,3 +26,12 @@ breakSchedule:
     - title: Hours
       hours:
         - {days: [Tu], from: '8:00am', to: '5:00pm'}
+  finalsLastDays:
+    - title: Hours
+      hours:
+        - {days: [Sa], from: '12:00pm', to: '6:00pm'}
+        - {days: [Su], from: '12:00pm', to: '10:00pm'}
+        - {days: [Mo], from: '8:00am', to: '10:00pm'}
+        - {days: [Tu], from: '7:45am', to: '5:00pm'}
+  winter:
+    - {title: Hours, isPhysicallyOpen: false, hours: []}
