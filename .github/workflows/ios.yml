@@ -443,6 +443,10 @@ jobs:
 
   uitest-plan:
     name: Plan UITest shards
+    # id-token lets the flakiness SDK sign in to flakiness.io with GitHub OIDC.
+    permissions:
+      contents: read
+      id-token: write
     runs-on: ubuntu-slim
     needs: [uitest-gate]
     # Anything other than an explicit "false" from the gate means run it --
