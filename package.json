@@ -116,7 +116,7 @@
     "react-redux": "9.3.0",
     "redux-persist": "6.0.0",
     "safe-stable-stringify": "2.5.0",
-    "semver": "7.8.5",
+    "semver": "7.8.6",
     "text-encoding-polyfill": "0.6.7",
     "tinycolor2": "1.6.0",
     "wordwrap": "1.0.0",
