@@ -79,7 +79,8 @@ struct BreaksEditorView: View {
             ForEach(calendar.templates, id: \.self) { template in
                 ScheduleSection(title: template, document: HoursDocument(value: calendar.value),
                                 editor: ScheduleEditor(base: ["templates", .key(template)],
-                                                       services: services(in: calendar.value["templates"]?[template])))
+                                                       services: services(in: calendar.value["templates"]?[template])),
+                                identifierPrefix: "template-\(template)-")
             }
         }
         .formStyle(.editor)
