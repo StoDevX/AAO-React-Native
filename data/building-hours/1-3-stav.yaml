@@ -26,6 +26,9 @@ schedule:
       - {days: [Fr, Sa, Su], from: '4:30pm', to: '7:30pm'}
 
 # https://wp.stolaf.edu/current-students/breaks/ (Thanksgiving 2026)
+# https://wp.stolaf.edu/current-students/breaks/ (winter 2026–27, checked 2026-12-12)
+# https://stolaf.cafebonappetit.com/cafe/stav-hall/ lists the December 15 dinner
+# and Late Night Breakfast (checked 2026-12-12).
 breakSchedule:
   thanksgiving:
     - title: Lunch
@@ -34,4 +37,36 @@ breakSchedule:
     - title: Dinner
       hours:
         - {days: [We, Sa], from: '4:30pm', to: '5:30pm'}
+        - {days: [Su], from: '4:30pm', to: '7:30pm'}
+  finals:
+    - title: Breakfast
+      hours:
+        - {days: [Mo, Tu, We, Th, Fr], from: '7:15am', to: '9:45am'}
+        - {days: [Sa], from: '8:00am', to: '9:30am'}
+        - {days: [Su], from: '9:00am', to: '10:30am'}
+    - title: Lunch
+      hours:
+        - {days: [Mo, Tu, We, Th, Fr], from: '10:30am', to: '2:00pm'}
+        - {days: [Sa], from: '11:00am', to: '1:30pm'}
+        - {days: [Su], from: '10:30am', to: '1:30pm'}
+    - title: Dinner
+      hours:
+        - {days: [Mo, We, Th], from: '4:30pm', to: '8:00pm'}
+        - {days: [Tu, Fr, Sa, Su], from: '4:30pm', to: '7:30pm'}
+    - title: Late Night Breakfast
+      hours:
+        - {days: [Tu], from: '9:00pm', to: '10:30pm'}
+  winter:
+    - title: Lunch
+      hours:
+        - {days: [Mo, Tu, We], from: '11:30am', to: '1:00pm'}
+    - title: Dinner
+      hours:
+        - {days: [Mo, Tu, We], from: '4:30pm', to: '5:30pm'}
+  winterLastDay:
+    - title: Lunch
+      hours:
+        - {days: [Su], from: '11:30am', to: '1:30pm'}
+    - title: Dinner
+      hours:
         - {days: [Su], from: '4:30pm', to: '7:30pm'}
