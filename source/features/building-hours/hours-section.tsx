@@ -21,7 +21,8 @@ import {
 	formatBuildingTimes,
 	getShortBuildingStatus,
 	groupHoursByDays,
-	hasDisplayableHours,
+	hasKnownStatus,
+	isExplicitClosure,
 	schedulesWithContent,
 	statusWindow,
 } from './lib'
@@ -82,12 +83,13 @@ type Props = {
  * by its title, under one status headed "Hours". Used by the map card and by the Hours
  * screen's detail sheet, so the two always agree.
  *
- * A venue with no hours listed is unscheduled rather than closed, so it shows
- * its notes and no status; with no notes either, it shows nothing.
+ * A venue whose every block is an explicit closure reads "Closed". One with no
+ * hours listed is otherwise unscheduled rather than closed, so it shows its
+ * notes and no status; with no notes either, it shows nothing.
  */
 export function HoursSection({venue, now}: Props): React.ReactNode {
 	let blocks = venue.schedule ?? []
-	let scheduled = hasDisplayableHours(blocks)
+	let scheduled = hasKnownStatus(blocks)
 	let withContent = schedulesWithContent(blocks)
 	if (withContent.length === 0) {
 		return null
@@ -97,15 +99,16 @@ export function HoursSection({venue, now}: Props): React.ReactNode {
 	// so it shares the status's "Hours" section. Otherwise the status speaks
 	// for every block and takes a section to itself above them.
 	let shared = rest.length === 0 || first.title === 'Hours'
-	// Alone in its section, the status is its last row and takes no hairline.
-	let status = scheduled ? <StatusRow last={!shared} now={now} venue={venue} /> : null
+	// With no week under it in its section, the status takes no hairline.
+	let last = !shared || isExplicitClosure(first)
+	let status = scheduled ? <StatusRow last={last} now={now} venue={venue} /> : null
 
 	return (
 		<>
 			{shared ? (
 				<Section>
 					<SectionHeading title="Hours" />
-					{status}
+					{status ?? (isExplicitClosure(first) ? <ClosedRow /> : null)}
 					<WeekRows block={first} heading={uiCase('Normal Hours')} now={now} />
 					{first.notes ? <Text modifiers={NOTE_ROW}>{first.notes}</Text> : null}
 				</Section>
@@ -118,6 +121,7 @@ export function HoursSection({venue, now}: Props): React.ReactNode {
 			{(shared ? rest : withContent).map((block) => (
 				<Section key={block.title}>
 					<SectionHeading title={block.title} />
+					{isExplicitClosure(block) ? <ClosedRow /> : null}
 					<WeekRows block={block} now={now} />
 					{block.notes ? <Text modifiers={NOTE_ROW}>{block.notes}</Text> : null}
 				</Section>
@@ -149,6 +153,11 @@ function StatusRow({venue, now, last}: Props & {last: boolean}): React.ReactNode
 			times={window ? [formatBuildingTimes(window, now)] : []}
 		/>
 	)
+}
+
+/// A closed block's one line, in place of its week.
+function ClosedRow(): React.ReactNode {
+	return <HoursLine label="Closed" modifiers={WEEK_ROW} times={[]} />
 }
 
 /// The week, one line per run of days with the same hours, packed into a

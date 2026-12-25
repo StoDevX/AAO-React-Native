@@ -23,7 +23,7 @@ import {
 	getShortBuildingStatus,
 	statusGlyph,
 	contextualStatus,
-	hasDisplayableHours,
+	hasKnownStatus,
 	firstScheduleNote,
 } from '../lib'
 
@@ -71,7 +71,7 @@ export const BuildingListRow = React.memo(function BuildingListRow({
 	let statusText = contextualStatus(building, now)
 
 	let schedules = building.schedule || []
-	let hasHours = hasDisplayableHours(schedules)
+	let hasStatus = hasKnownStatus(schedules)
 	let firstNote = firstScheduleNote(schedules)
 
 	return (
@@ -99,7 +99,7 @@ export const BuildingListRow = React.memo(function BuildingListRow({
 							layoutPriority(1),
 						]}
 					>
-						{hasHours ? statusText.short : (firstNote ?? '')}
+						{hasStatus ? statusText.short : (firstNote ?? '')}
 					</Text>
 					<Image
 						modifiers={[foregroundStyle(glyph.color), font({textStyle: 'caption2'})]}
