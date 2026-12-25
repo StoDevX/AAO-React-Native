@@ -512,9 +512,10 @@ jobs:
     # each dependency this job actually relies on is checked explicitly rather
     # than through !failure(), which would also depend on undocumented
     # behaviour of continue-on-error to keep a failed uitest-gate out of it.
-    # ios-build is checked against 'failure' rather than for 'success', because
-    # a cache hit skips it legitimately -- ios-cache-check republishes what the
-    # cache held in that case, so ios-build not having run is not a problem.
+    # ios-build may be 'skipped' as well as 'success', because a cache hit skips
+    # it legitimately -- ios-cache-check republishes what the cache held in that
+    # case, so ios-build not having run is not a problem. Any other result, such
+    # as 'abandoned' when it never got a runner, leaves no app to test.
     # Same "false" is the only skip signal as uitest-plan above -- see there
     # for why.
     if: |
@@ -522,7 +523,7 @@ jobs:
       needs.uitest-plan.result == 'success' &&
       needs.ios-bundle.result == 'success' &&
       needs.ios-cache-check.result == 'success' &&
-      needs.ios-build.result != 'failure' &&
+      (needs.ios-build.result == 'success' || needs.ios-build.result == 'skipped') &&
       needs.uitest-gate.outputs.needed != 'false' &&
       !contains(github.event.pull_request.labels.*.name, 'ci/skip-e2e')
     strategy:
@@ -965,6 +966,10 @@ jobs:
   # failed to cause: the gate found nothing to test, the `ci/skip-e2e` label is
   # on, or a cache hit skipped the build.
   #
+  # Only `success` and `skipped` count as good, so a result not listed here
+  # fails too. GitHub reports `abandoned`, for one, when it never finds a runner
+  # for a job: nothing was tested, and no newer run took over.
+  #
   # A run that a newer run of the same commit cancelled through `concurrency`
   # still gets here, with its needs cancelled. That run defers to the newer one
   # instead of failing, so the commit doesn't carry a red check that no test
@@ -983,14 +988,17 @@ jobs:
         run: |
           echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
 
-      - name: Fail if anything failed or was cancelled
-        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+      - name: Fail unless every job succeeded or was skipped
         env:
           GH_TOKEN: ${{ github.token }}
-          ANY_FAILED: ${{ contains(needs.*.result, 'failure') }}
+          RESULTS: ${{ toJSON(needs) }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          if [ "$ANY_FAILED" = false ]; then
+          bad=$(echo "$RESULTS" | jq -r '[.[].result] - ["success", "skipped"] | unique | join(", ")')
+          if [ -z "$bad" ]; then
+            exit 0
+          fi
+          if [ "$bad" = cancelled ]; then
             others=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$HEAD_SHA&event=$GITHUB_EVENT_NAME&per_page=100" \
               --jq "[.workflow_runs[] | select(.name == \"$GITHUB_WORKFLOW\" and .id != $GITHUB_RUN_ID and .conclusion != \"cancelled\")] | length")
             if [ "$others" -gt 0 ]; then
@@ -998,5 +1006,5 @@ jobs:
               exit 0
             fi
           fi
-          echo "A job the UITests depend on failed or was cancelled." >&2
+          echo "Not every job the UITests depend on succeeded or was skipped: $bad." >&2
           exit 1
