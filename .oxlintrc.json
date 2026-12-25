@@ -133,8 +133,13 @@
     // itself, and `source/database/testing/harness.ts`, which is the only
     // thing that imports it and so the route by which it would actually reach
     // a bundle. The override below names the files allowed past both -- the
-    // harness, the node:test suites beside their subjects, and the Jest
-    // equivalence test.
+    // harness, the node:test suites beside their subjects, and Jest's
+    // tests.
+    //
+    // `data/` and what `bundle-data` compiles from it into `docs/` stay out of
+    // the app too: it fetches them from the server, and the UI-test gate
+    // (scripts/uitests-needed.mjs) skips the suite for a change to them. Jest's
+    // tests may read them, as nothing under `__tests__/` is in the bundle.
     "no-restricted-imports": [
       "error",
       {
@@ -148,6 +153,10 @@
           {
             "group": ["**/testing/harness*", "**/database/testing/*"],
             "message": "The test harness imports node:sqlite, which Metro cannot resolve. Only test files may reach it."
+          },
+          {
+            "group": ["**/docs/*.json", "**/data/**/*.{yaml,md,css}"],
+            "message": "The app fetches this data from the server. To bundle it, first make its data/ file run the UI tests in scripts/uitests-needed.mjs."
           }
         ]
       }
@@ -438,11 +447,7 @@
       }
     },
     {
-      "files": [
-        "source/database/testing/**",
-        "source/database/**/*.test.ts",
-        "modules/ccc-calendar/__tests__/sqlite-equivalence.test.ts"
-      ],
+      "files": ["source/database/testing/**", "source/database/**/*.test.ts", "**/__tests__/**"],
       "rules": {
         "no-restricted-imports": "off"
       }
