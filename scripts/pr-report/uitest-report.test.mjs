@@ -176,6 +176,16 @@ describe('readUitestReport', () => {
 		})
 	})
 
+	it('reads the report of a suite with a shard that never got a runner', () => {
+		let abandoned = report({result: 'abandoned', durations: {'FooTests/testA()': 1}})
+		let head = readUitestReport(write(abandoned))
+		assert.deepEqual(head, abandoned)
+		assert.match(
+			buildBlock({head, baselines: [], comparedSha: ''}),
+			/The suite did not pass \(abandoned\)/u,
+		)
+	})
+
 	it('returns null for a missing file, a file that is not JSON and a malformed report', () => {
 		assert.equal(readUitestReport(join(dir, 'absent.json')), null)
 		assert.equal(readUitestReport(write('<html>expired</html>')), null)
