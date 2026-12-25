@@ -49,14 +49,43 @@ function isInertWorkflow(file) {
 }
 
 /**
- * `mise run bundle-data` compiles data/ into docs/, and the app imports that
- * output directly -- e.g. app/settings/privacy.tsx renders docs/privacy.json,
- * compiled from data/privacy.md. So no pattern keyed on extension (`.md$`,
- * among others) may call a file under data/ inert. data/_schemas/ is the one
- * exception: only the validation scripts read it, never the app.
+ * What data/ holds that the app never bundles: it fetches these from the
+ * server, and under test it reads recordings of them kept in source/. The lint
+ * rule `no-restricted-imports` stops the app importing one.
+ *
+ * sources.yaml is left out, as the app ships a copy of it
+ * (modules/data-sources/bundled.json). A new entry runs the suite until it is
+ * listed here, whatever its extension.
  */
+const INERT_DATA = new Set([
+	'_datasets.yaml',
+	'_schemas',
+	'_scrapes',
+	'a-to-z',
+	'breaks.yaml',
+	'building-directory',
+	'building-hours',
+	'bus-times',
+	'color-printers.yaml',
+	'contact-info',
+	'dictionary',
+	'faqs.yaml',
+	'features.yaml',
+	'help',
+	'ksto-schedule.yaml',
+	'map-categories.yaml',
+	'news-styles.css',
+	'org-categories.yaml',
+	'pause-menu.yaml',
+	'privacy.md',
+	'student-wages.yaml',
+	'student-work-areas.yaml',
+	'transportation',
+	'webcams',
+])
+
 function isInertData(file) {
-	return file.startsWith('data/_schemas/')
+	return INERT_DATA.has(file.split('/')[1])
 }
 
 /**
