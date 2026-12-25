@@ -39,6 +39,11 @@ const INERT = [
 	/^renovate\.json$/u,
 	/^jest\.config\.js$/u,
 	/^scripts\/jest-setup\.js$/u,
+	// The Mac apps, the radio transcriber and the data editor's helper are
+	// programs of their own; the iOS app takes nothing from them.
+	/^macos\//u,
+	/^scripts\/radio\//u,
+	/^scripts\/(build-)?data-editor/u,
 ]
 
 /**

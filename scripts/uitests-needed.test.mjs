@@ -46,6 +46,19 @@ describe('uitestsNeeded', () => {
 		assert.equal(uitestsNeeded(['data/new-data-set/one.yaml']), true)
 	})
 
+	it('skips the Mac apps, the radio transcriber and the data editor scripts', () => {
+		assert.equal(
+			uitestsNeeded([
+				'macos/DataEditor/project.yml',
+				'scripts/radio/pyproject.toml',
+				'scripts/data-editor-pipeline.ts',
+				'scripts/data-editor-jsc/entry.mjs',
+				'scripts/build-data-editor-helper.mjs',
+			]),
+			false,
+		)
+	})
+
 	it('runs for the script that writes the copy of data/ the app ships', () => {
 		assert.equal(uitestsNeeded(['scripts/build-sources.mjs']), true)
 	})
