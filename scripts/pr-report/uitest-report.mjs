@@ -29,8 +29,11 @@ export const CHANGE_SECONDS = 5
 /** ...and by at least this share of its time on master. */
 export const CHANGE_RATIO = 0.25
 
-/** What a suite's conclusion can be, which the block prints; anything else is not a report of ours. */
-const RESULTS = new Set(['success', 'failure', 'cancelled', 'skipped'])
+/**
+ * What a suite's conclusion can be, which the block prints; anything else is not a report of ours.
+ * `abandoned` is a suite with a shard that GitHub never found a runner for.
+ */
+const RESULTS = new Set(['success', 'failure', 'cancelled', 'skipped', 'abandoned'])
 
 /** A commit as git prints it, which the block prints a prefix of. */
 const FULL_SHA = /^[0-9a-f]{40}$/u
