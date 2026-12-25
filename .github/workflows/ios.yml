@@ -418,7 +418,9 @@ jobs:
           needed_line=needed=true
 
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            if git diff --name-only \
+            # --no-renames, or a moved file is listed by its new path alone, and
+            # app code moved into __tests__/ would look inert.
+            if git diff --no-renames --name-only \
               '${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}' \
               > changed.txt
             then
