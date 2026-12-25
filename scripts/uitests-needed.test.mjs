@@ -26,15 +26,41 @@ describe('uitestsNeeded', () => {
 		assert.equal(uitestsNeeded(['pnpm-lock.yaml']), true)
 	})
 
-	it('runs for a data/ file despite its extension', () => {
-		// data/ is compiled into docs/ by `mise run bundle-data`, and the app
-		// imports the result -- app/settings/privacy.tsx renders
-		// docs/privacy.json, compiled from this exact file.
-		assert.equal(uitestsNeeded(['data/privacy.md']), true)
+	it('skips data the app fetches from the server', () => {
+		assert.equal(
+			uitestsNeeded(['data/breaks.yaml', 'data/building-hours/1-1-cage.yaml', 'data/privacy.md']),
+			false,
+		)
 	})
 
 	it('skips a data/_schemas/ file, which only the validation scripts read', () => {
 		assert.equal(uitestsNeeded(['data/_schemas/faq.json']), false)
+	})
+
+	it('runs for data/sources.yaml, which the app ships a copy of', () => {
+		assert.equal(uitestsNeeded(['data/breaks.yaml', 'data/sources.yaml']), true)
+	})
+
+	it('runs for a data/ file it does not know, despite its extension', () => {
+		assert.equal(uitestsNeeded(['data/new-data-set.md']), true)
+		assert.equal(uitestsNeeded(['data/new-data-set/one.yaml']), true)
+	})
+
+	it('skips the Mac apps, the radio transcriber and the data editor scripts', () => {
+		assert.equal(
+			uitestsNeeded([
+				'macos/DataEditor/project.yml',
+				'scripts/radio/pyproject.toml',
+				'scripts/data-editor-pipeline.ts',
+				'scripts/data-editor-jsc/entry.mjs',
+				'scripts/build-data-editor-helper.mjs',
+			]),
+			false,
+		)
+	})
+
+	it('runs for the script that writes the copy of data/ the app ships', () => {
+		assert.equal(uitestsNeeded(['scripts/build-sources.mjs']), true)
 	})
 
 	it('runs when a native dependency pin changed', () => {
