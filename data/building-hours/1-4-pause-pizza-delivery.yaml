@@ -13,4 +13,4 @@ schedule:
 
 breakSchedule:
   pauseKitchenClosure:
-    - {title: Hours, isPhysicallyOpen: false, hours: []}
+    - {title: Hours, isPhysicallyOpen: false, hours: [], notes: Closed}

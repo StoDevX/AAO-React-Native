@@ -20,7 +20,7 @@ breakSchedule:
   thanksgiving:
     - {title: Hours, isPhysicallyOpen: false, hours: []}
   winter:
-    - {title: Hours, isPhysicallyOpen: false, hours: []}
+    - {title: Hours, isPhysicallyOpen: false, hours: [], notes: Closed}
   winterFirstDay:
     - title: Hours
       hours:

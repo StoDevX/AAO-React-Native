@@ -14,7 +14,7 @@ schedule:
 
 breakSchedule:
   pauseKitchenClosure:
-    - {title: Hours, isPhysicallyOpen: false, hours: []}
+    - {title: Hours, isPhysicallyOpen: false, hours: [], notes: Closed}
   finals:
     - title: Drinks Only
       notes: The kitchen is closed. Only drinks are for sale.

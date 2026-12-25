@@ -15,4 +15,4 @@ schedule:
 # https://wp.stolaf.edu/current-students/breaks/ (winter 2026–27, checked 2026-12-12)
 breakSchedule:
   winter:
-    - {title: Hours, isPhysicallyOpen: false, hours: []}
+    - {title: Hours, isPhysicallyOpen: false, hours: [], notes: Closed for Winter Break}

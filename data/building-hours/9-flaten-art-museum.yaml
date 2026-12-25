@@ -15,4 +15,4 @@ schedule:
 
 breakSchedule:
   flatenWinterClosure:
-    - {title: Hours, isPhysicallyOpen: false, hours: []}
+    - {title: Hours, isPhysicallyOpen: false, hours: [], notes: Closed}

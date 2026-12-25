@@ -44,7 +44,7 @@ breakSchedule:
         - {days: [Tu], from: '7:45am', to: '5:00pm'}
         - {days: [We], from: '8:00am', to: '5:00pm'}
   winter:
-    - {title: Hours, isPhysicallyOpen: false, hours: []}
+    - {title: Hours, isPhysicallyOpen: false, hours: [], notes: Closed for Winter Break}
   winterFirstDay:
     - title: Hours
       hours:
