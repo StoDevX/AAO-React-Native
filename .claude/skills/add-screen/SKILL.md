@@ -227,7 +227,9 @@ Each campus lists its own tiles, in order, in
 
 **Screen not appearing in the home menu:**
 - Check that the tile is in the `home-tiles.ts` of the campus the app is on
-- Check that its `view` path matches the route file's path exactly
+- Check that its `view` opens the route file: a dynamic segment takes a real
+  value (`/schedule/sumo` opens `app/schedule/[id].tsx`), and a query such as
+  `?campus=edu.stolaf` may follow the path
 - Check that the tile is not `disabled`, or `devOnly` with dev mode off
 - Verify the route file is at the path the `view` names
 
@@ -283,7 +285,7 @@ Use this checklist to ensure you've completed all necessary steps when adding a 
 
 ## Home Screen Integration (if applicable)
 - [ ] Added a tile to `source/campuses/<campus>/home-tiles.ts` for each campus that shows it
-- [ ] The entry's `view` path matches the route file's path
+- [ ] The entry's `view` opens the route file, with a real value for any dynamic segment
 - [ ] Chose appropriate SF Symbol for `icon`
 - [ ] Selected appropriate `gradient` from `@frogpond/colors`
 
@@ -307,7 +309,7 @@ Use this checklist to ensure you've completed all necessary steps when adding a 
 ## Common Issues to Check
 
 ### Routing Issues
-- The tile's `view` path in `home-tiles.ts` matches the file path under `app/`
+- The tile's `view` in `home-tiles.ts` opens the route file under `app/`
 - Dynamic segments (`[param].tsx`) match the params used in `useLocalSearchParams` and `router.navigate`
 - Screen is nested under the screen that opens it
 

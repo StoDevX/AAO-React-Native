@@ -89,9 +89,13 @@ Never assume port 8081. Take a free port, and prove the server on it is yours:
 PORT=8097   # anything free; 8081 is just the default, not your reservation
 APP_VARIANT=aao npx expo start --port "$PORT" > /tmp/metro-$PORT.log 2>&1 &
 
-until curl -sf "http://localhost:$PORT/status" | grep -q running; do sleep 1; done
+until curl -sf "http://localhost:$PORT/status" | grep -q running; do
+  kill -0 $! 2>/dev/null || { cat /tmp/metro-$PORT.log; break; }   # Metro died: read why
+  sleep 1
+done
 
-# Metro names the checkout it serves in a header. This must print YOUR worktree path.
+# Metro names the checkout it serves in a header. This must print YOUR worktree
+# path, URL-encoded: a space reads %20.
 curl -s -D - -o /dev/null "http://localhost:$PORT/status" |
   grep -i '^x-react-native-project-root:'
 ```
@@ -196,7 +200,10 @@ xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
 # 3. Serve the JavaScript, and wait until it answers. Check the port is yours
 #    first — see "Whose Metro are you talking to?" above.
 APP_VARIANT=aao npx expo start --port "$PORT" > /tmp/metro-$PORT.log 2>&1 &
-until curl -sf http://localhost:$PORT/status | grep -q running; do sleep 1; done
+until curl -sf http://localhost:$PORT/status | grep -q running; do
+  kill -0 $! 2>/dev/null || { cat /tmp/metro-$PORT.log; break; }
+  sleep 1
+done
 
 # 4. Launch it pointed at Metro. No confirmation sheet, no deep link needed.
 xcrun simctl launch "$UDID" NFMTHAZVS9.com.drewvolz.stolaf \
