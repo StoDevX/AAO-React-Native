@@ -33,10 +33,41 @@ breaks:
     name: Christmas Fest
     start: '2026-12-04'
     end: '2026-12-05'
+  # A schedule repeats by weekday, so a break whose hours differ between two of
+  # the same weekday needs a shorter interval inside it. The shortest interval a
+  # venue has hours for wins. Intervals may nest but not partly overlap.
+  flatenWinterClosure:
+    # https://wp.stolaf.edu/flaten/visit/ (checked 2026-12-12)
+    name: Flaten Art Museum winter closure
+    start: '2026-12-07'
+    end: '2027-02-12'
+  pauseKitchenClosure:
+    # The reopening date is assumed, not announced (2026-12-12).
+    name: Pause Kitchen closure
+    start: '2026-12-13'
+    end: '2027-01-03'
+  finals:
+    name: Last classes and first final exams
+    start: '2026-12-14'
+    end: '2026-12-18'
+  finalsLastDays:
+    name: Last days of final exams
+    start: '2026-12-19'
+    end: '2026-12-22'
   winter:
     name: Winter Break
     start: '2026-12-23'
     end: '2027-01-03'
+  winterFirstDay:
+    name: First day of Winter Break
+    date: '2026-12-23'
+  winterBetweenHolidays:
+    name: Between Christmas and New Year's Day
+    start: '2026-12-28'
+    end: '2026-12-31'
+  winterLastDay:
+    name: Last day of Winter Break
+    date: '2027-01-03'
   interim:
     name: January Term Break
     start: '2027-01-30'
