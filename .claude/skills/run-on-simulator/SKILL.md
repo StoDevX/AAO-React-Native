@@ -201,7 +201,7 @@ xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
 #    first — see "Whose Metro are you talking to?" above.
 APP_VARIANT=aao npx expo start --port "$PORT" > /tmp/metro-$PORT.log 2>&1 &
 until curl -sf http://localhost:$PORT/status | grep -q running; do
-  kill -0 $! 2>/dev/null || { cat /tmp/metro-$PORT.log; break; }
+  kill -0 $! 2>/dev/null || { cat /tmp/metro-$PORT.log; exit 1; }
   sleep 1
 done
 
