@@ -89,22 +89,28 @@ Never assume port 8081. Take a free port, and prove the server on it is yours:
 PORT=8097   # anything free; 8081 is just the default, not your reservation
 APP_VARIANT=aao npx expo start --port "$PORT" > /tmp/metro-$PORT.log 2>&1 &
 
-pid=$(lsof -nP -iTCP:$PORT -sTCP:LISTEN -t | head -1)
-lsof -a -p "$pid" -d cwd -Fn | grep '^n'      # must print YOUR worktree path
+until curl -sf "http://localhost:$PORT/status" | grep -q running; do
+  kill -0 $! 2>/dev/null || { cat /tmp/metro-$PORT.log; break; }   # Metro died: read why
+  sleep 1
+done
+
+# Metro names the checkout it serves in a header. This must print YOUR worktree
+# path, URL-encoded: a space reads %20.
+curl -s -D - -o /dev/null "http://localhost:$PORT/status" |
+  grep -i '^x-react-native-project-root:'
 ```
 
 ### Surveying what is already running
 
-Before taking a port, see who holds what. Metro reports nothing about its
-checkout, so go port → pid → working directory:
+Before taking a port, see who holds what. Ask each node server for the same
+header:
 
 ```bash
 for port in $(lsof -nP -iTCP -sTCP:LISTEN 2>/dev/null |
               awk '$1 ~ /node/ {print $9}' | sed 's/.*://' | sort -un); do
-  pid=$(lsof -nP -iTCP:$port -sTCP:LISTEN -t 2>/dev/null | head -1)
-  [ -n "$pid" ] || continue
-  root=$(lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | grep '^n' | cut -c2-)
-  case "$root" in */aao-react-native*) echo "$port  $root";; esac
+  root=$(curl -s -D - -o /dev/null --max-time 5 "http://localhost:$port/status" |
+         tr -d '\r' | grep -i '^x-react-native-project-root:' | cut -d' ' -f2-)
+  [ -n "$root" ] && echo "$port  $root"
 done
 ```
 
@@ -117,10 +123,10 @@ done
 A line whose path is not your worktree is someone else's server. Leave it
 alone.
 
-**Go port-first, not process-first.** Asking `lsof -p <metro-pid>` which ports
-it holds gives a wrong answer: node inherits descriptors, so every Metro on the
+**Ask the port, not the process.** `lsof -p <metro-pid>` gives a wrong answer
+about which ports it holds: node inherits descriptors, so every Metro on the
 machine reports every other Metro's port — and a pile of unrelated system
-listeners besides. Only the port → pid direction attributes correctly.
+listeners besides.
 
 ### Picking a port that will not collide
 
@@ -194,7 +200,10 @@ xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
 # 3. Serve the JavaScript, and wait until it answers. Check the port is yours
 #    first — see "Whose Metro are you talking to?" above.
 APP_VARIANT=aao npx expo start --port "$PORT" > /tmp/metro-$PORT.log 2>&1 &
-until curl -sf http://localhost:$PORT/status | grep -q running; do sleep 1; done
+until curl -sf http://localhost:$PORT/status | grep -q running; do
+  kill -0 $! 2>/dev/null || { cat /tmp/metro-$PORT.log; exit 1; }
+  sleep 1
+done
 
 # 4. Launch it pointed at Metro. No confirmation sheet, no deep link needed.
 xcrun simctl launch "$UDID" NFMTHAZVS9.com.drewvolz.stolaf \

@@ -17,13 +17,16 @@ import {
 
 import {timezone} from '@frogpond/constants'
 import {LoadErrorView, LoadingView} from '@frogpond/notice'
+import {queryScreenState} from '../../source/lib/query-screen-state'
 import {useDebounce} from '@frogpond/use-debounce'
 import {Stack, useLocalSearchParams, useRouter} from 'expo-router'
 import {useMomentTimer, useNowOverride} from '@frogpond/timer'
 import {useIsDevMode} from '../../source/lib/use-is-dev-mode'
 import {HoursDevSheet} from '../../source/features/building-hours/dev/hours-dev-sheet'
-import {useForceBundledData} from '../../source/features/building-hours/dev/data-source-store'
 import {requiresSection} from '../../source/features/campus/section-gate'
+import mapIcon from '@expo/material-symbols/map.xml'
+import historyToggleOffIcon from '@expo/material-symbols/history_toggle_off.xml'
+import scheduleIcon from '@expo/material-symbols/schedule.xml'
 
 type Props = {
 	campus: CampusId
@@ -47,10 +50,11 @@ function HoursView({campus, hours}: Props): React.ReactNode {
 	let isDevMode = useIsDevMode()
 	let [devSheetPresented, setDevSheetPresented] = React.useState(false)
 	let frozen = useNowOverride((state) => state.frozen)
-	let forcedData = useForceBundledData((state) => state.forced)
-	let overriding = Boolean(frozen) || forcedData
+	let overriding = Boolean(frozen)
 
-	let {data = [], error, refetch, isLoading, isError} = useGroupedBuildings(campus)
+	let grouped = useGroupedBuildings(campus)
+	let {data = [], error, refetch, isLoading} = grouped
+	let state = queryScreenState(grouped)
 
 	let [query, setQuery] = React.useState('')
 	let searchQuery = useDebounce(query, 200)
@@ -97,14 +101,22 @@ function HoursView({campus, hours}: Props): React.ReactNode {
 				{isDevMode ? (
 					<Stack.Toolbar.Button
 						accessibilityLabel="Dev overrides"
-						icon={overriding ? 'clock.badge.exclamationmark' : 'clock'}
+						icon={
+							overriding
+								? process.env.EXPO_OS === 'ios'
+									? 'clock.badge.exclamationmark'
+									: historyToggleOffIcon
+								: process.env.EXPO_OS === 'ios'
+									? 'clock'
+									: scheduleIcon
+						}
 						onPress={() => setDevSheetPresented(true)}
 					/>
 				) : null}
 				{hours.showsMapButton ? (
 					<Stack.Toolbar.Button
 						accessibilityLabel="Map"
-						icon="map"
+						icon={process.env.EXPO_OS === 'ios' ? 'map' : mapIcon}
 						onPress={() => router.navigate({pathname: '/map', params: {campus}})}
 					/>
 				) : null}
@@ -120,7 +132,7 @@ function HoursView({campus, hours}: Props): React.ReactNode {
 		</>
 	)
 
-	if (isError) {
+	if (state === 'error') {
 		return (
 			<>
 				{chrome}
@@ -129,7 +141,7 @@ function HoursView({campus, hours}: Props): React.ReactNode {
 		)
 	}
 
-	if (isLoading) {
+	if (state === 'loading') {
 		return (
 			<>
 				{chrome}

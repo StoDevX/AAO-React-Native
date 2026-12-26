@@ -110,7 +110,7 @@ jobs:
           fi
           if [ -n "$base" ] && git diff --name-only "$base" HEAD > changed.txt; then
             cat changed.txt
-            needed_line=$(node scripts/pr-report/app-size-paths.mjs changed.txt) \
+            needed_line=$(node scripts/pr-report/app-size-paths.mjs changed.txt "$base..HEAD") \
               || { echo "app-size-paths.mjs failed; archiving."; needed_line=needed=true; }
           else
             echo "git diff failed; archiving."
@@ -190,7 +190,7 @@ jobs:
           run_id=${found%% *}
           commit=${found#* }
           git diff --name-only "$commit" HEAD > changed.txt
-          if [ "$(node scripts/pr-report/app-size-paths.mjs changed.txt)" != needed=false ]; then
+          if [ "$(node scripts/pr-report/app-size-paths.mjs changed.txt "$commit..HEAD")" != needed=false ]; then
             echo "Native files changed since $commit; its figures would be stale, so nothing is carried."
             exit 0
           fi

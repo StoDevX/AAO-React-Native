@@ -25,6 +25,7 @@ export type FixtureEndpoint = {
 
 export const FIXTURE_ENDPOINTS: ReadonlyArray<FixtureEndpoint> = [
 	{pattern: 'GET {server}/sources', schema: 'sources'},
+	{pattern: 'GET {server}/features', schema: 'features'},
 	{pattern: 'GET {server}/contacts', schema: 'contacts'},
 	{
 		pattern: 'GET {server}/dictionary',
@@ -62,6 +63,11 @@ export const FIXTURE_ENDPOINTS: ReadonlyArray<FixtureEndpoint> = [
 	{pattern: 'GET {server}/food/named/menu/:id', schema: 'food-menu'},
 	{pattern: 'GET {server}/map/categories', schema: 'map-categories'},
 	{pattern: 'GET {server}/map/geojson', schema: 'map-geojson'},
+	{
+		pattern: 'GET {server}/privacy/:app',
+		schema: 'privacy',
+		live: ['https://stolaf.frogpond.tech/v1/privacy/aao'],
+	},
 	{pattern: 'GET {server}/spaces/directory', schema: 'spaces-directory'},
 	{pattern: 'GET {server}/spaces/hours', schema: 'spaces-hours'},
 	{

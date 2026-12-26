@@ -18,9 +18,30 @@ schedule:
 # Tostrud/Skoglund Fall Break: October 10–11 noon–4pm; October 12–13 9am–6pm.
 # These are building hours, not pool, ice arena, or climbing-wall service hours.
 # The October 9 lead-in is outside this pilot's academic break interval.
+# https://wp.stolaf.edu/current-students/breaks/ (winter 2026–27, checked 2026-12-12)
 breakSchedule:
   fall:
     - title: Hours
       hours:
         - {days: [Sa, Su], from: '12:00pm', to: '4:00pm'}
         - {days: [Mo, Tu], from: '9:00am', to: '6:00pm'}
+  finals:
+    - title: Hours
+      hours:
+        - {days: [Mo, Tu], from: '6:30am', to: '11:00pm'}
+        - {days: [We, Th, Fr], from: '6:30am', to: '9:00pm'}
+        - {days: [Sa], from: '9:00am', to: '6:00pm'}
+        - {days: [Su], from: '12:00pm', to: '6:00pm'}
+  finalsLastDays:
+    - title: Hours
+      hours:
+        - {days: [Sa], from: '9:00am', to: '6:00pm'}
+        - {days: [Su], from: '12:00pm', to: '6:00pm'}
+        - {days: [Mo, Tu], from: '9:00am', to: '6:00pm'}
+        - {days: [We], from: '9:00am', to: '4:00pm'}
+  winter:
+    - {title: Hours, isPhysicallyOpen: false, hours: [], notes: Closed for Winter Break}
+  winterFirstDay:
+    - title: Hours
+      hours:
+        - {days: [We], from: '9:00am', to: '4:00pm'}

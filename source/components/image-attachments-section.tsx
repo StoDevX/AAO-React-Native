@@ -5,6 +5,7 @@ import {SheetSection} from '@frogpond/sheet-section'
 
 import {ActionRow, DisclosureRow} from './rows'
 import {MAX_ATTACHMENTS, type ImageAttachments} from './use-image-attachments'
+import {uiCase} from '../lib/ui-case'
 
 /** The edge of an image's thumbnail, in points. */
 const THUMBNAIL_SIZE = 44
@@ -30,12 +31,7 @@ export function ImageAttachmentsSection({title, attachments}: Props): React.Reac
 	}
 
 	return (
-		<SheetSection
-			footer={
-				<Text>{`Screenshots or photos help show the problem. Up to ${MAX_ATTACHMENTS}.`}</Text>
-			}
-			title={title}
-		>
+		<SheetSection footer={<Text>{`Up to ${MAX_ATTACHMENTS}.`}</Text>} title={title}>
 			{/* Swipe actions per row rather than `List.ForEach`, whose `.onMove`
 			    would offer to reorder images whose order means nothing. */}
 			{images.map((image, index) => (
@@ -60,7 +56,7 @@ export function ImageAttachmentsSection({title, attachments}: Props): React.Reac
 			<ActionRow
 				disabled={picking || images.length >= MAX_ATTACHMENTS}
 				onPress={() => void addImages()}
-				title={picking ? 'Adding Images…' : 'Add Image'}
+				title={uiCase(picking ? 'Adding Images…' : 'Add Image')}
 			/>
 		</SheetSection>
 	)

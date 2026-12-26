@@ -41,10 +41,15 @@ export function addKickstartSdkPackage(project: XcodeProject, targetName: string
 	}
 
 	let packages = sectionNamed(project, 'XCRemoteSwiftPackageReference')
-	let alreadyAdded = Object.values(packages).some(
+	let requirement = {kind: 'exactVersion', version: PACKAGE_VERSION}
+	let existing = Object.values(packages).find(
 		(entry) => typeof entry !== 'string' && entry.repositoryURL === `"${PACKAGE_URL}"`,
 	)
-	if (alreadyAdded) return project
+	if (typeof existing === 'object') {
+		// Prebuild patches an existing ios/ in place, so its pin may be an older one.
+		existing.requirement = requirement
+		return project
+	}
 
 	let products = sectionNamed(project, 'XCSwiftPackageProductDependency')
 
@@ -52,7 +57,7 @@ export function addKickstartSdkPackage(project: XcodeProject, targetName: string
 	packages[packageKey] = {
 		isa: 'XCRemoteSwiftPackageReference',
 		repositoryURL: `"${PACKAGE_URL}"`,
-		requirement: {kind: 'exactVersion', version: PACKAGE_VERSION},
+		requirement,
 	}
 	packages[`${packageKey}_comment`] = PACKAGE_COMMENT
 

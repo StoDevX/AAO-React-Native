@@ -8,29 +8,34 @@ backend = "aqua:mgdm/htmlq"
 specifiers = ["0.4.0"]
 
 [tools."aqua:mgdm/htmlq"."platforms.linux-x64"]
+checksum = "sha256:4f63c8d9d835aa1f18f472da2eb5fc88295ede6aebcc7949fd428403707fc74a"
 url = "https://github.com/mgdm/htmlq/releases/download/v0.4.0/htmlq-x86_64-linux.tar.gz"
 url_api = "https://api.github.com/repos/mgdm/htmlq/releases/assets/53128274"
 
 [tools."aqua:mgdm/htmlq"."platforms.linux-x64-musl"]
+checksum = "sha256:4f63c8d9d835aa1f18f472da2eb5fc88295ede6aebcc7949fd428403707fc74a"
 url = "https://github.com/mgdm/htmlq/releases/download/v0.4.0/htmlq-x86_64-linux.tar.gz"
 url_api = "https://api.github.com/repos/mgdm/htmlq/releases/assets/53128274"
 
 [tools."aqua:mgdm/htmlq"."platforms.macos-arm64"]
+checksum = "sha256:2df22ac78faa315388855b1341974f84265f283ef409d2b40ce04f222513addf"
 url = "https://github.com/mgdm/htmlq/releases/download/v0.4.0/htmlq-x86_64-darwin.tar.gz"
 url_api = "https://api.github.com/repos/mgdm/htmlq/releases/assets/53128388"
 
 [tools."aqua:mgdm/htmlq"."platforms.macos-x64"]
+checksum = "sha256:2df22ac78faa315388855b1341974f84265f283ef409d2b40ce04f222513addf"
 url = "https://github.com/mgdm/htmlq/releases/download/v0.4.0/htmlq-x86_64-darwin.tar.gz"
 url_api = "https://api.github.com/repos/mgdm/htmlq/releases/assets/53128388"
 
 [tools."aqua:mgdm/htmlq"."platforms.windows-x64"]
+checksum = "sha256:58b9bb55279da2a58acd1465e0448cc9556e280f8208f60a5f669b2bd4617005"
 url = "https://github.com/mgdm/htmlq/releases/download/v0.4.0/htmlq-x86_64-windows.zip"
 url_api = "https://api.github.com/repos/mgdm/htmlq/releases/assets/53128332"
 
 [[tools."gem:bundler"]]
-version = "4.0.22"
+version = "4.1.4"
 backend = "gem:bundler"
-specifiers = ["4.0.22"]
+specifiers = ["4.1.4"]
 
 [[tools."github:cameroncooke/AXe"]]
 version = "1.8.0"
@@ -47,44 +52,54 @@ checksum = "sha256:87eb09cd49dfc74fa8f7f5a46a03dfe2f14518b01d819f6a4094eab0d344e
 url = "https://github.com/cameroncooke/AXe/releases/download/v1.8.0/AXe-macOS-homebrew-v1.8.0.tar.gz"
 url_api = "https://api.github.com/repos/cameroncooke/AXe/releases/assets/483428550"
 
+[[tools."github:MobAI-App/simslim"]]
+version = "0.19.0"
+backend = "github:MobAI-App/simslim"
+specifiers = ["0.19.0"]
+
+[tools."github:MobAI-App/simslim"."platforms.macos-arm64"]
+checksum = "sha256:62df7aab1f5800688a030920f208265832a15face4f1ee230b1d4b0dfb45b92f"
+url = "https://github.com/MobAI-App/simslim/releases/download/v0.19.0/simslim-v0.19.0-macos-arm64.tar.gz"
+
 [[tools.hk]]
-version = "2.8.1"
+version = "2.19.0"
 backend = "packslip:github.com/jdx/hk"
-specifiers = ["2.8.1"]
+specifiers = ["2.19.0"]
+unsupported_platforms = ["macos-x64"]
 
 [tools.hk."platforms.linux-arm64"]
-checksum = "sha256:50d7b26988ce8aff77697188a2e1e9d01162de203e7b9ace7ec0d42365c4ea61"
-url = "https://github.com/jdx/hk/releases/download/v2.8.1/hk-aarch64-unknown-linux-gnu.tar.gz"
+checksum = "sha256:5b16a2f265e81d4e14646822481cda86762af649575f4686dd056d0c1db96d9a"
+url = "https://github.com/jdx/hk/releases/download/v2.19.0/hk-aarch64-unknown-linux-gnu.tar.gz"
 signer = "sigstore-oidc:https://github.com/jdx/hk/.github/workflows/release.yml"
 repository_ids = { repository = "922514152" }
 
 [tools.hk."platforms.linux-arm64-musl"]
-checksum = "sha256:5ca76be1457f3d96705c4dbb17c6b929311d3f6d790c6d1facb9682bd9930727"
-url = "https://github.com/jdx/hk/releases/download/v2.8.1/hk-aarch64-unknown-linux-musl.tar.gz"
+checksum = "sha256:04e21825b5730a930fde14f0939ae9a37c3a6ad2f485ee7dd318658ce7754539"
+url = "https://github.com/jdx/hk/releases/download/v2.19.0/hk-aarch64-unknown-linux-musl.tar.gz"
 signer = "sigstore-oidc:https://github.com/jdx/hk/.github/workflows/release.yml"
 repository_ids = { repository = "922514152" }
 
 [tools.hk."platforms.linux-x64"]
-checksum = "sha256:8033ca42aaf88412e789c281f7e2766526e60e12f95a16c03574aeb0a2c7a657"
-url = "https://github.com/jdx/hk/releases/download/v2.8.1/hk-x86_64-unknown-linux-gnu.tar.gz"
+checksum = "sha256:3ce40379a3889c7b8459dc68d6f266619c92367c277564543511fe1ae0dc7e07"
+url = "https://github.com/jdx/hk/releases/download/v2.19.0/hk-x86_64-unknown-linux-gnu.tar.gz"
 signer = "sigstore-oidc:https://github.com/jdx/hk/.github/workflows/release.yml"
 repository_ids = { repository = "922514152" }
 
 [tools.hk."platforms.linux-x64-musl"]
-checksum = "sha256:ac8669939ba502cc8d5ba178c22bc0f84ff7b7283fdd05ea4de1296cac262d85"
-url = "https://github.com/jdx/hk/releases/download/v2.8.1/hk-x86_64-unknown-linux-musl.tar.gz"
+checksum = "sha256:b72afdddd7d42f178ec5a48254ae8385f70504fd02479d3cc2a0063958644c53"
+url = "https://github.com/jdx/hk/releases/download/v2.19.0/hk-x86_64-unknown-linux-musl.tar.gz"
 signer = "sigstore-oidc:https://github.com/jdx/hk/.github/workflows/release.yml"
 repository_ids = { repository = "922514152" }
 
 [tools.hk."platforms.macos-arm64"]
-checksum = "sha256:87d5288c1d19acd45885e35722f655a1e1498a1cb92f42c1490e7f1623aedddd"
-url = "https://github.com/jdx/hk/releases/download/v2.8.1/hk-aarch64-apple-darwin.tar.gz"
+checksum = "sha256:f3c3926c9ad6d2973a4fb84eab7aca28c6bf678731a6a578d069764bf3224682"
+url = "https://github.com/jdx/hk/releases/download/v2.19.0/hk-aarch64-apple-darwin.tar.gz"
 signer = "sigstore-oidc:https://github.com/jdx/hk/.github/workflows/release.yml"
 repository_ids = { repository = "922514152" }
 
 [tools.hk."platforms.windows-x64"]
-checksum = "sha256:411cbe34d53764162dd36d69fe5bf7ec39ccd2a8166890c92c3531284355487d"
-url = "https://github.com/jdx/hk/releases/download/v2.8.1/hk-x86_64-pc-windows-msvc.zip"
+checksum = "sha256:bbb896def8e4ff6762776cbe27f5bf25de07ddc9b0ec44b6ba737d6426e0f545"
+url = "https://github.com/jdx/hk/releases/download/v2.19.0/hk-x86_64-pc-windows-msvc.zip"
 signer = "sigstore-oidc:https://github.com/jdx/hk/.github/workflows/release.yml"
 repository_ids = { repository = "922514152" }
 
@@ -149,26 +164,6 @@ version = "10.2.1"
 backend = "aqua:oxipng/oxipng"
 specifiers = ["10.2.1"]
 
-[tools.oxipng."platforms.linux-arm64"]
-checksum = "sha256:f51bb7c9836202da52a8181549641940662aa87ec2e3ae68115d822d893015b3"
-url = "https://github.com/oxipng/oxipng/releases/download/v10.2.1/oxipng-10.2.1-aarch64-unknown-linux-gnu.tar.gz"
-url_api = "https://api.github.com/repos/oxipng/oxipng/releases/assets/541677736"
-
-[tools.oxipng."platforms.linux-arm64-musl"]
-checksum = "sha256:ff21aa2a005b324c8dfbdf13cd2f469fb6728b27dacded82635824ecd12e3b35"
-url = "https://github.com/oxipng/oxipng/releases/download/v10.2.1/oxipng-10.2.1-aarch64-unknown-linux-musl.tar.gz"
-url_api = "https://api.github.com/repos/oxipng/oxipng/releases/assets/541678486"
-
-[tools.oxipng."platforms.linux-x64"]
-checksum = "sha256:46e3c4beb9aae57290ad809dd3374b07153579d3322a3778c53900633618b7c6"
-url = "https://github.com/oxipng/oxipng/releases/download/v10.2.1/oxipng-10.2.1-x86_64-unknown-linux-gnu.tar.gz"
-url_api = "https://api.github.com/repos/oxipng/oxipng/releases/assets/541676037"
-
-[tools.oxipng."platforms.linux-x64-musl"]
-checksum = "sha256:1813750ef592c5350ca79c88f98b2c0876d05c826dc7156245256d4255c1ad17"
-url = "https://github.com/oxipng/oxipng/releases/download/v10.2.1/oxipng-10.2.1-x86_64-unknown-linux-musl.tar.gz"
-url_api = "https://api.github.com/repos/oxipng/oxipng/releases/assets/541676949"
-
 [tools.oxipng."platforms.macos-arm64"]
 checksum = "sha256:7039fcfc78e8aa1ed2b57d848057a0296f082e92b3e1807ac65402d10d926764"
 url = "https://github.com/oxipng/oxipng/releases/download/v10.2.1/oxipng-10.2.1-aarch64-apple-darwin.tar.gz"
@@ -178,11 +173,6 @@ url_api = "https://api.github.com/repos/oxipng/oxipng/releases/assets/541682884"
 checksum = "sha256:111883bbe42b25e01cb1ca41f39f8094e4830b173f0e42be342ecc4ca48f3131"
 url = "https://github.com/oxipng/oxipng/releases/download/v10.2.1/oxipng-10.2.1-x86_64-apple-darwin.tar.gz"
 url_api = "https://api.github.com/repos/oxipng/oxipng/releases/assets/541682093"
-
-[tools.oxipng."platforms.windows-x64"]
-checksum = "sha256:7e940f83ee46874b73f53031f96a15834cb70b220af27391fb06fe7b4dd798e1"
-url = "https://github.com/oxipng/oxipng/releases/download/v10.2.1/oxipng-10.2.1-x86_64-pc-windows-msvc.zip"
-url_api = "https://api.github.com/repos/oxipng/oxipng/releases/assets/541679560"
 
 [[tools.pnpm]]
 version = "12.15.0"
@@ -236,15 +226,6 @@ version = "3.4.11"
 backend = "core:ruby"
 specifiers = ["3.4.11"]
 
-[tools.ruby."platforms.windows-x64"]
-checksum = "sha256:a9aca84326a90422c0905bcb47be629b687a881dcad96149604c2cb074d03154"
-url = "https://github.com/oneclick/rubyinstaller2/releases/download/RubyInstaller-3.4.11-1/rubyinstaller-3.4.11-1-x64.7z"
-
-[[tools.ruby]]
-version = "3.4.11"
-backend = "core:ruby"
-specifiers = ["3.4.11"]
-
 [tools.ruby.options]
 compile = "false"
 precompiled_url = "jdx/ruby"
@@ -278,30 +259,19 @@ provenance = "github-attestations"
 checksum = "sha256:5c22be44524312b3d433d68739bcc530633b1da5ef8ba0afa0a37680da17d3de"
 url = "https://cache.ruby-lang.org/pub/ruby/3.4/ruby-3.4.11.tar.gz"
 
+[[tools.ruby]]
+version = "3.4.11"
+backend = "core:ruby"
+specifiers = ["3.4.11"]
+
+[tools.ruby."platforms.windows-x64"]
+checksum = "sha256:a9aca84326a90422c0905bcb47be629b687a881dcad96149604c2cb074d03154"
+url = "https://github.com/oneclick/rubyinstaller2/releases/download/RubyInstaller-3.4.11-1/rubyinstaller-3.4.11-1-x64.7z"
+
 [[tools.sentry]]
 version = "3.8.0"
 backend = "aqua:getsentry/sentry-cli"
 specifiers = ["3.8.0"]
-
-[tools.sentry."platforms.linux-arm64"]
-checksum = "sha256:eaea24b5b47b61a96d9a2e353268ea41fd9a8c5b7979694330df614d4af672bf"
-url = "https://github.com/getsentry/sentry-cli/releases/download/3.8.0/sentry-cli-Linux-aarch64"
-url_api = "https://api.github.com/repos/getsentry/sentry-cli/releases/assets/568158248"
-
-[tools.sentry."platforms.linux-arm64-musl"]
-checksum = "sha256:eaea24b5b47b61a96d9a2e353268ea41fd9a8c5b7979694330df614d4af672bf"
-url = "https://github.com/getsentry/sentry-cli/releases/download/3.8.0/sentry-cli-Linux-aarch64"
-url_api = "https://api.github.com/repos/getsentry/sentry-cli/releases/assets/568158248"
-
-[tools.sentry."platforms.linux-x64"]
-checksum = "sha256:13f8cb34ae01a6a272d7d7c22e277a105286615b4020de900ea95a8de47cdbb6"
-url = "https://github.com/getsentry/sentry-cli/releases/download/3.8.0/sentry-cli-Linux-x86_64"
-url_api = "https://api.github.com/repos/getsentry/sentry-cli/releases/assets/568158243"
-
-[tools.sentry."platforms.linux-x64-musl"]
-checksum = "sha256:13f8cb34ae01a6a272d7d7c22e277a105286615b4020de900ea95a8de47cdbb6"
-url = "https://github.com/getsentry/sentry-cli/releases/download/3.8.0/sentry-cli-Linux-x86_64"
-url_api = "https://api.github.com/repos/getsentry/sentry-cli/releases/assets/568158243"
 
 [tools.sentry."platforms.macos-arm64"]
 checksum = "sha256:1dda212b0e168b9c4dc48d7d3aa24c1c37de9c6edf786e6ae661236e529969cd"
@@ -312,11 +282,6 @@ url_api = "https://api.github.com/repos/getsentry/sentry-cli/releases/assets/568
 checksum = "sha256:279c795b15de7a76106d30b6611b7942b1a97323307327bafc18335f10384c4d"
 url = "https://github.com/getsentry/sentry-cli/releases/download/3.8.0/sentry-cli-Darwin-x86_64"
 url_api = "https://api.github.com/repos/getsentry/sentry-cli/releases/assets/568158237"
-
-[tools.sentry."platforms.windows-x64"]
-checksum = "sha256:2257cf6805a616f5c3ee291a549ebbba021190048b646adc006beb4e8cdef7fd"
-url = "https://github.com/getsentry/sentry-cli/releases/download/3.8.0/sentry-cli-Windows-x86_64.exe"
-url_api = "https://api.github.com/repos/getsentry/sentry-cli/releases/assets/568158249"
 
 [[tools.shellcheck]]
 version = "0.11.0"
@@ -357,6 +322,23 @@ url_api = "https://api.github.com/repos/koalaman/shellcheck/releases/assets/2790
 checksum = "sha256:8a4e35ab0b331c85d73567b12f2a444df187f483e5079ceffa6bda1faa2e740e"
 url = "https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.zip"
 url_api = "https://api.github.com/repos/koalaman/shellcheck/releases/assets/279056944"
+
+[[tools.xcodegen]]
+version = "2.46.0"
+backend = "aqua:yonaskolb/XcodeGen"
+specifiers = ["2.46.0"]
+
+[tools.xcodegen."platforms.macos-arm64"]
+checksum = "sha256:4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806"
+checksum_source = "mise-versions"
+url = "https://github.com/yonaskolb/XcodeGen/releases/download/2.46.0/xcodegen.zip"
+url_api = "https://api.github.com/repos/yonaskolb/XcodeGen/releases/assets/478866069"
+
+[tools.xcodegen."platforms.macos-x64"]
+checksum = "sha256:4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806"
+checksum_source = "mise-versions"
+url = "https://github.com/yonaskolb/XcodeGen/releases/download/2.46.0/xcodegen.zip"
+url_api = "https://api.github.com/repos/yonaskolb/XcodeGen/releases/assets/478866069"
 
 [[tools.zizmor]]
 version = "1.31.1"

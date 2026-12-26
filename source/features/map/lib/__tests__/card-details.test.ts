@@ -79,6 +79,11 @@ describe('cardHasNoDetails', () => {
 		expect(cardHasNoDetails(swingSet({hours}))).toBe(false)
 	})
 
+	test('is false with only an explicit closure', () => {
+		let hours = venueWith([{title: 'Hours', isPhysicallyOpen: false, hours: []}])
+		expect(cardHasNoDetails(swingSet({hours}))).toBe(false)
+	})
+
 	test('is true with a schedule that lists nothing', () => {
 		let hours = venueWith([{title: 'Hours', hours: []}])
 		expect(cardHasNoDetails(swingSet({hours}))).toBe(true)

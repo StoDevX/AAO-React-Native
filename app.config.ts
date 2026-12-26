@@ -2,6 +2,7 @@ import {execFileSync} from 'node:child_process'
 
 import type {ExpoConfig} from 'expo/config'
 
+import adaptiveColors from './modules/colors/adaptive-colors.json'
 import {version as fullVersion} from './package.json'
 
 /**
@@ -28,6 +29,27 @@ const AAA_BUNDLE_ID = 'tech.frogpond.allaboutanything'
 
 /** Windmill (Sky), an Icon Composer document, as All About Anything's primary. */
 const AAA_ICON = './assets/windmill-sky.icon'
+
+/** Android's adaptive windmill: the sky and forest behind, the windmill in front, and a silhouette for themed icons. */
+const AAO_ANDROID_ICON = {
+	foreground: './assets/android/windmill-foreground.png',
+	background: './assets/android/windmill-background.png',
+	monochrome: './assets/android/windmill-monochrome.png',
+}
+
+/** The penguin is one flat picture, so it fills the background and the foreground stays empty. */
+const CARLS_ANDROID_ICON = {
+	foreground: './assets/android/transparent.png',
+	background: './assets/android/carls-penguin-background.png',
+	monochrome: './assets/android/windmill-monochrome.png',
+}
+
+/** Windmill (Sky), Android's adaptive version. */
+const AAA_ANDROID_ICON = {
+	foreground: './assets/android/windmill-sky-foreground.png',
+	background: './assets/android/windmill-sky-background.png',
+	monochrome: './assets/android/windmill-monochrome.png',
+}
 
 /**
  * Each app's Sentry project. A variant names its own organization too, so a
@@ -87,8 +109,10 @@ const VARIANTS = {
 		defaultCampus: 'edu.stolaf',
 		displayName: 'All About Olaf',
 		bundleIdentifier: BUNDLE_ID,
+		androidPackage: 'com.drewvolz.stolaf',
 		scheme: 'AllAboutOlaf',
 		icon: AAO_ICON,
+		androidIcon: AAO_ANDROID_ICON,
 		primaryIcon: 'windmill',
 		sentry: AAO_SENTRY,
 		signalApiKey: 'ks_live_sOB_c_zZAfsH8dG6CvSS51TYwEpcx-6vmd_SmUrltos',
@@ -98,8 +122,10 @@ const VARIANTS = {
 		defaultCampus: 'edu.stolaf',
 		displayName: 'AAO Dev',
 		bundleIdentifier: `${BUNDLE_ID}.dev`,
+		androidPackage: 'com.drewvolz.stolaf.dev',
 		scheme: 'AllAboutOlafDev',
 		icon: AAO_ICON,
+		androidIcon: AAO_ANDROID_ICON,
 		primaryIcon: 'windmill',
 		sentry: AAO_SENTRY,
 		signalApiKey: null,
@@ -109,9 +135,11 @@ const VARIANTS = {
 		defaultCampus: 'edu.carleton',
 		displayName: 'CARLS',
 		bundleIdentifier: CARLS_BUNDLE_ID,
+		androidPackage: 'com.rives.carls',
 		// The CARLS app's own scheme, so links made for it still open it.
 		scheme: 'carls',
 		icon: CARLS_ICON,
+		androidIcon: CARLS_ANDROID_ICON,
 		primaryIcon: 'carls-penguin',
 		sentry: CARLS_SENTRY,
 		signalApiKey: null,
@@ -121,8 +149,10 @@ const VARIANTS = {
 		defaultCampus: 'edu.carleton',
 		displayName: 'CARLS Dev',
 		bundleIdentifier: `${CARLS_BUNDLE_ID}.dev`,
+		androidPackage: 'com.rives.carls.dev',
 		scheme: 'carlsDev',
 		icon: CARLS_ICON,
+		androidIcon: CARLS_ANDROID_ICON,
 		primaryIcon: 'carls-penguin',
 		sentry: CARLS_SENTRY,
 		signalApiKey: null,
@@ -132,8 +162,10 @@ const VARIANTS = {
 		defaultCampus: null,
 		displayName: 'All About Anything',
 		bundleIdentifier: AAA_BUNDLE_ID,
+		androidPackage: 'tech.frogpond.allaboutanything',
 		scheme: 'allaboutanything',
 		icon: AAA_ICON,
+		androidIcon: AAA_ANDROID_ICON,
 		primaryIcon: 'windmill-sky',
 		sentry: AAA_SENTRY,
 		signalApiKey: null,
@@ -143,8 +175,10 @@ const VARIANTS = {
 		defaultCampus: null,
 		displayName: 'AAA Dev',
 		bundleIdentifier: `${AAA_BUNDLE_ID}.dev`,
+		androidPackage: 'tech.frogpond.allaboutanything.dev',
 		scheme: 'allaboutanythingDev',
 		icon: AAA_ICON,
+		androidIcon: AAA_ANDROID_ICON,
 		primaryIcon: 'windmill-sky',
 		sentry: AAA_SENTRY,
 		signalApiKey: null,
@@ -215,7 +249,7 @@ const config: ExpoConfig = {
 	// resolved by their tooling, and it is their config plugin that writes the
 	// value into the Info.plist.
 	runtimeVersion: {policy: 'fingerprint'},
-	platforms: ['ios'],
+	platforms: ['ios', 'android'],
 	userInterfaceStyle: 'automatic',
 
 	experiments: {
@@ -383,6 +417,62 @@ const config: ExpoConfig = {
 		},
 	},
 
+	android: {
+		package: variant.androidPackage,
+		// Play requires a whole number that rises with each upload; CI sets it.
+		versionCode: Number(process.env.ANDROID_VERSION_CODE ?? '1'),
+		adaptiveIcon: {
+			foregroundImage: variant.androidIcon.foreground,
+			monochromeImage: variant.androidIcon.monochrome,
+			backgroundImage: variant.androidIcon.background,
+		},
+		predictiveBackGestureEnabled: true,
+		// Android matches a link's scheme case by case, and a browser lowercases
+		// the scheme of a link it hands over, so `AllAboutOlaf://` from a web page
+		// arrives as `allaboutolaf://`. Prebuild registers `scheme` as written;
+		// this adds its lowercase spelling beside it. Expo Router reads the path
+		// whatever the scheme, so both open the same screen.
+		intentFilters:
+			variant.scheme === variant.scheme.toLowerCase()
+				? []
+				: [
+						{
+							action: 'VIEW',
+							category: ['BROWSABLE', 'DEFAULT'],
+							data: [{scheme: variant.scheme.toLowerCase()}],
+						},
+					],
+		// The map's location, and the radio's playback with the screen off. No
+		// POST_NOTIFICATIONS: the radio's lock-screen controls are a media
+		// session's notification, which Android shows without it, and nothing
+		// asks for it, so on Android 13 and later it would never be granted.
+		permissions: [
+			'android.permission.ACCESS_COARSE_LOCATION',
+			'android.permission.ACCESS_FINE_LOCATION',
+			'android.permission.FOREGROUND_SERVICE',
+			'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK',
+			// Radio show reminders arrive a minute before the show. Without this,
+			// Android 12+ sets them as inexact alarms, which it may hold back by
+			// minutes, until after the show has begun. Android 14+ leaves it off on
+			// a new install; the reminders' explainer offers its Settings page once.
+			'android.permission.SCHEDULE_EXACT_ALARM',
+		],
+		blockedPermissions: [
+			'android.permission.RECORD_AUDIO',
+			'android.permission.READ_CALENDAR',
+			'android.permission.WRITE_CALENDAR',
+			// expo-image-picker declares these up to Android 12, but the library
+			// picker the problem report uses hands back a URI the app may read
+			// without them, and Play asks why an app holds broad storage access.
+			'android.permission.READ_EXTERNAL_STORAGE',
+			'android.permission.WRITE_EXTERNAL_STORAGE',
+			// Expo's template asks for it so a debug build can draw React Native's
+			// overlays; the app draws over nothing else, and Play treats it as a
+			// sensitive permission.
+			'android.permission.SYSTEM_ALERT_WINDOW',
+		],
+	},
+
 	extra: {
 		fullVersion,
 		commit,
@@ -405,6 +495,28 @@ const config: ExpoConfig = {
 					// environment opts in.
 					ccacheEnabled: process.env.USE_CCACHE === '1',
 				},
+				android: {
+					// R8, which Expo's template turns on already; said here so it
+					// cannot be switched off unnoticed. Every pull request's
+					// emulator screenshots run a minified release build, so a
+					// missing keep rule shows up there before it reaches Play.
+					// The libraries carry their own consumer rules (Expo modules,
+					// React Native, Reanimated and Worklets, Sentry, MapLibre's SDK),
+					// and so does expo-modules-core for the Kotlin modules in
+					// modules/, which keeps their Module and Record classes.
+					enableMinifyInReleaseBuilds: true,
+					// Not shrinkResources: React Native looks the bundle's images
+					// up as drawables by a name built at runtime, which the
+					// resource shrinker cannot see, so it can strip a picture
+					// that nothing misses until a screen draws it blank.
+					enableShrinkResourcesInReleaseBuilds: false,
+					// The MapLibre React Native wrapper ships no consumer rules of
+					// its own, and its GeoJSON types go through Gson by reflection.
+					extraProguardRules: [
+						'-keep class org.maplibre.reactnative.** { *; }',
+						'-keep class org.maplibre.geojson.** { *; }',
+					].join('\n'),
+				},
 			},
 		],
 		'expo-router',
@@ -424,6 +536,21 @@ const config: ExpoConfig = {
 		// is already declared above, so the plugin adds only what it cannot skip;
 		// `false` drops the microphone usage string it would otherwise write.
 		['expo-audio', {microphonePermission: false}],
+		// Radio show reminders are local notifications, which need no push. The
+		// plugin applies itself even when unlisted and adds the aps-environment
+		// entitlement, which every variant's App ID would then have to carry.
+		// Android draws a notification's small icon as a silhouette in the
+		// status bar, so the full-colour app icon would be a white blob: the
+		// windmill, cut from the themed icon's monochrome layer, and the
+		// college's gold to tint it in the shade.
+		[
+			'expo-notifications',
+			{
+				enableRemoteNotifications: false,
+				icon: './assets/android/notification-icon.png',
+				color: '#8B7512',
+			},
+		],
 		// Adding an event goes through the system editor, which needs no
 		// calendar access, but the module links EventKit, and App Store Connect
 		// rejects an upload that does so without a calendar usage string
@@ -457,7 +584,24 @@ const config: ExpoConfig = {
 		['./plugins/with-app-variant', {variant: requested}],
 		[
 			'@sentry/react-native/expo',
-			{organization: variant.sentry.organization, project: variant.sentry.project},
+			{
+				organization: variant.sentry.organization,
+				project: variant.sentry.project,
+				// Sentry's Android Gradle plugin, which uploads R8's mapping and
+				// the native symbols so an obfuscated Android stack trace reads
+				// as source. It uploads only where the source maps do: not when
+				// SENTRY_DISABLE_AUTO_UPLOAD is set, as the pull-request build and
+				// a release without SENTRY_AUTH_TOKEN set it.
+				experimental_android: {
+					enableAndroidGradlePlugin: true,
+					autoUploadProguardMapping: true,
+					uploadNativeSymbols: true,
+					autoUploadNativeSymbols: true,
+					// Not the native libraries' C++ sources with every release:
+					// the symbols alone name the function and the line.
+					includeNativeSources: false,
+				},
+			},
 		],
 		// react-native-enriched-markdown 1.0.2 dropped its Expo config plugin;
 		// its options now live in the `enriched-markdown` block of package.json.
@@ -472,6 +616,15 @@ const config: ExpoConfig = {
 		'./plugins/with-xcuitest-target',
 		'./plugins/with-binary-stripping',
 		'./plugins/with-inhibit-pod-warnings',
+		// Android's Material 3 theme, with Material You's dynamic colour, and
+		// the fixed day/night colours @frogpond/colors reads as resources there.
+		// JSON, as this file cannot import the TypeScript that exports them.
+		['./plugins/with-material-theme', {colors: adaptiveColors}],
+		// The launcher's name, which Expo would otherwise take from `name` above.
+		['./plugins/with-android-app-name', {name: variant.displayName}],
+		// Play's upload key for a release build when CI provides one, and the
+		// debug key otherwise; see .github/workflows/android-release.yml.
+		'./plugins/with-android-release-signing',
 	],
 }
 

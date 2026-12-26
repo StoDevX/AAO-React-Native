@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Decide whether a pull request's changes can reach the UITests at all.
+ * Decide whether a pull request's changes, or a push to master's, can reach
+ * the UITests at all.
  *
  * Three macOS shards is the most expensive thing a pull request does, and a
  * change to a Markdown file or a Jest test cannot alter what a UITest sees. The
@@ -9,6 +10,8 @@
  */
 
 import {readFileSync} from 'node:fs'
+
+import {dropInertBumps} from './inert-versions.mjs'
 
 /**
  * Paths that cannot change what the app under test does.
@@ -39,6 +42,17 @@ const INERT = [
 	/^renovate\.json$/u,
 	/^jest\.config\.js$/u,
 	/^scripts\/jest-setup\.js$/u,
+	// What only the Android app builds from; Metro leaves .android files out of
+	// the iOS bundle. source/android-ui/ is not here, as shared screens import
+	// its symbols.
+	/^modules\/[^/]+\/android\//u,
+	/^assets\/android\//u,
+	/^(modules|source)\/.*\.android\.tsx?$/u,
+	// The Mac apps, the radio transcriber and the data editor's helper are
+	// programs of their own; the iOS app takes nothing from them.
+	/^macos\//u,
+	/^scripts\/radio\//u,
+	/^scripts\/(build-)?data-editor/u,
 ]
 
 /**
@@ -49,14 +63,43 @@ function isInertWorkflow(file) {
 }
 
 /**
- * `mise run bundle-data` compiles data/ into docs/, and the app imports that
- * output directly -- e.g. app/settings/privacy.tsx renders docs/privacy.json,
- * compiled from data/privacy.md. So no pattern keyed on extension (`.md$`,
- * among others) may call a file under data/ inert. data/_schemas/ is the one
- * exception: only the validation scripts read it, never the app.
+ * What data/ holds that the app never bundles: it fetches these from the
+ * server, and under test it reads recordings of them kept in source/. The lint
+ * rule `no-restricted-imports` stops the app importing one.
+ *
+ * sources.yaml is left out, as the app ships a copy of it
+ * (modules/data-sources/bundled.json). A new entry runs the suite until it is
+ * listed here, whatever its extension.
  */
+const INERT_DATA = new Set([
+	'_datasets.yaml',
+	'_schemas',
+	'_scrapes',
+	'a-to-z',
+	'breaks.yaml',
+	'building-directory',
+	'building-hours',
+	'bus-times',
+	'color-printers.yaml',
+	'contact-info',
+	'dictionary',
+	'faqs.yaml',
+	'features.yaml',
+	'help',
+	'ksto-schedule.yaml',
+	'map-categories.yaml',
+	'news-styles.css',
+	'org-categories.yaml',
+	'pause-menu.yaml',
+	'privacy.md',
+	'student-wages.yaml',
+	'student-work-areas.yaml',
+	'transportation',
+	'webcams',
+])
+
 function isInertData(file) {
-	return file.startsWith('data/_schemas/')
+	return INERT_DATA.has(file.split('/')[1])
 }
 
 /**
@@ -84,7 +127,10 @@ export function uitestsNeeded(changedFiles) {
 function main() {
 	const listPath = process.argv[2]
 	const changedFiles = listPath ? readFileSync(listPath, 'utf8').split('\n').filter(Boolean) : []
-	const needed = uitestsNeeded(changedFiles)
+	// Nothing left to test means skip, but a list that was empty to begin with
+	// means the diff failed, and runs the suite.
+	const relevant = dropInertBumps(changedFiles, process.argv[3])
+	const needed = changedFiles.length === 0 || (relevant.length > 0 && uitestsNeeded(relevant))
 
 	// The message is not machine-readable, so it goes to stderr; stdout is
 	// exactly one line, `needed=true` or `needed=false`, so the workflow can

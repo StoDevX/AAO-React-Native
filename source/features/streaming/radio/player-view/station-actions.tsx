@@ -1,11 +1,11 @@
 import * as React from 'react'
-import {StyleSheet, View} from 'react-native'
+import {Platform, StyleSheet, View} from 'react-native'
 import {openUrl} from '@frogpond/open-url'
 
 import {callPhone} from '../../../../components/call-phone'
 import {track} from '../../../telemetry/track'
 import {captionsButtonLabel, type Panel} from '../captions/captions-panel'
-import {useCaptionsAvailability} from '../captions/use-captions'
+import {useCaptionsAvailability} from '../captions/use-captions-availability'
 import type {Station} from '../stations'
 import {ActionButton} from './action-button'
 import {AirPlayButton} from './airplay-button'
@@ -32,7 +32,7 @@ export function StationActionRow({
 		<View style={styles.row}>
 			<ActionButton
 				accessibilityLabel={`Call ${station.stationName}`}
-				icon="phone"
+				icon={{ios: 'phone', android: 'call'}}
 				label="Call"
 				onPress={() => {
 					track({name: 'radio.action', attributes: {action: 'call', station: station.id}})
@@ -41,29 +41,32 @@ export function StationActionRow({
 			/>
 			<ActionButton
 				accessibilityLabel={chatUrl ? `Chat with ${station.stationName}` : 'Chat unavailable'}
-				icon="bubble.left.and.text.bubble.right"
+				icon={{ios: 'bubble.left.and.text.bubble.right', android: 'forum'}}
 				label="Chat"
 				onPress={
 					chatUrl
 						? () => {
 								track({name: 'radio.action', attributes: {action: 'chat', station: station.id}})
-								openUrl(chatUrl)
+								void openUrl(chatUrl)
 							}
 						: undefined
 				}
 				role="link"
 			/>
 			<AirPlayButton />
-			<ActionButton
-				accessibilityLabel={captionsButtonLabel(availability, station.stationName)}
-				icon="captions.bubble"
-				label="Captions"
-				onPress={availability === 'available' ? () => onSelectPanel('captions') : undefined}
-				selected={panel === 'captions'}
-			/>
+			{/* Captions need Apple's speech engine. */}
+			{Platform.OS === 'android' ? null : (
+				<ActionButton
+					accessibilityLabel={captionsButtonLabel(availability, station.stationName)}
+					icon="captions.bubble"
+					label="Captions"
+					onPress={availability === 'available' ? () => onSelectPanel('captions') : undefined}
+					selected={panel === 'captions'}
+				/>
+			)}
 			<ActionButton
 				accessibilityLabel="Today's schedule"
-				icon="calendar.day.timeline.trailing"
+				icon={{ios: 'calendar.day.timeline.trailing', android: 'calendar_view_day'}}
 				label="Schedule"
 				onPress={() => {
 					track({name: 'radio.action', attributes: {action: 'schedule', station: station.id}})

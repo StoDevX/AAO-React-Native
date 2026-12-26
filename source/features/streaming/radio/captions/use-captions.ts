@@ -10,7 +10,7 @@ import {
 import {useStationSources} from '../sources'
 import type {Station} from '../stations'
 import {useRadioStore, useStationPlayback} from '../store'
-import {captionsAvailability, shouldRunCaptions, type CaptionsAvailability} from './captions-panel'
+import {shouldRunCaptions} from './captions-panel'
 import {CAPTION_DISPLAY_DELAY_MS} from './caption-delay'
 import {useRadioDevStore} from '../dev-settings/store'
 import {EMPTY_CAPTIONS, type CaptionsState} from './reduce-captions'
@@ -21,13 +21,6 @@ export {CAPTION_DISPLAY_DELAY_MS}
 
 /** The stations are English-language, and the app has no locale setting for speech. */
 const CAPTIONS_LOCALE = 'en-US'
-
-/** Whether `station`, the one the sheet shows, can be captioned now; see `captionsAvailability`. */
-export function useCaptionsAvailability(station: Station): CaptionsAvailability {
-	let {playState} = useStationPlayback(station.id)
-	let viewedIsPlaying = useRadioStore((state) => state.stationId === station.id)
-	return captionsAvailability({station, viewedIsPlaying, playState})
-}
 
 /**
  * Runs the caption engine on `station`'s stream while `active` (the captions

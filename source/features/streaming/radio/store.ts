@@ -2,8 +2,19 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import {create} from 'zustand'
 import {createJSONStorage, persist} from 'zustand/middleware'
 import {currentCampus} from '../../campus/store'
-import {STATION_LIST, stationsOffered, type StationId} from './stations'
+import type {ReminderPermission} from './reminders/notifications'
+import {sameShowTitle} from './show-titles'
+import {refreshFeatureSwitches} from '../../../lib/feature-switches'
+import {stationOnNow} from './station-flags'
+import {STATION_LIST, STATIONS, stationsOffered, type StationId} from './stations'
 import type {HtmlAudioError, RadioPlayState} from './types'
+
+/** A show someone follows: reminded before each airing of `title` on `stationId`. */
+export type FollowedShow = {stationId: StationId; title: string}
+
+function isSameShow(a: FollowedShow, b: FollowedShow): boolean {
+	return a.stationId === b.stationId && sameShowTitle(a.title, b.title)
+}
 
 type RadioStore = {
 	/** The station the player has loaded; null when nothing is loaded. */
@@ -23,6 +34,8 @@ type RadioStore = {
 	fullScheduleOpen: boolean
 	/** Whether the radio's dev settings are stacked over the Now Playing sheet. */
 	devSettingsOpen: boolean
+	/** Whether the list of followed shows is stacked over the Now Playing sheet. */
+	remindersOpen: boolean
 
 	/** Whether Home's Now Playing bar shows while nothing is loaded. Persisted. */
 	showOnHome: boolean
@@ -30,6 +43,15 @@ type RadioStore = {
 	captionsOn: boolean
 	/** The logo each station last showed, by its place in the station's logos. Persisted. */
 	logoIndexes: Partial<Record<StationId, number>>
+	/** The shows reminded before each airing. Persisted. */
+	followedShows: FollowedShow[]
+	/** Whether reminders can reach the person, as last read from iOS; null until read. */
+	reminderPermission: ReminderPermission | null
+	/**
+	 * Whether Android has been asked to let reminders arrive on the minute
+	 * ("Alarms & reminders"), so it is offered once, not on every follow. Persisted.
+	 */
+	onTimeAsked: boolean
 	/** Whether the saved preferences have been read, or could not be. */
 	hydrated: boolean
 
@@ -63,6 +85,9 @@ type RadioStore = {
 	/** Stacks the radio's dev settings over the sheet. */
 	openDevSettings: () => void
 	closeDevSettings: () => void
+	/** Stacks the list of followed shows over the sheet. */
+	openReminders: () => void
+	closeReminders: () => void
 	/** Shows `stationId` in the sheet without touching playback. */
 	browse: (stationId: StationId) => void
 
@@ -71,8 +96,15 @@ type RadioStore = {
 
 	/** Turning it off also stops the radio. */
 	setShowOnHome: (on: boolean) => void
-	/** Selects the captions panel in the sheet, and keeps the choice across launches. */
+	/** Selects the captions panel in the sheet. The choice is kept until the app quits. */
 	setCaptionsOn: (on: boolean) => void
+
+	/** Follows `show`; following one already followed changes nothing. */
+	follow: (show: FollowedShow) => void
+	unfollow: (show: FollowedShow) => void
+	setReminderPermission: (permission: ReminderPermission) => void
+	/** Records that Android has been asked about on-time reminders. */
+	markOnTimeAsked: () => void
 }
 
 /** Whether the station is starting or playing, which is when Pause has something to do. */
@@ -82,12 +114,12 @@ export function isRunning(playState: RadioPlayState): boolean {
 
 /**
  * The radio that plays across the whole app. Only the Home switch, each
- * station's logo and the station last viewed are persisted: a relaunch should
- * never start audio by itself.
+ * station's logo, the station last viewed and the shows followed are
+ * persisted: a relaunch should never start audio by itself.
  */
 /** `stationId` if the active campus offers it, or else that campus's first station. */
 function offeredOrFirst(stationId: StationId): StationId {
-	let offered = stationsOffered(currentCampus())
+	let offered = stationsOffered(currentCampus(), stationOnNow)
 	if (offered.some((station) => station.id === stationId)) return stationId
 	return offered[0]?.id ?? stationId
 }
@@ -109,23 +141,34 @@ export const useRadioStore = create<RadioStore>()(
 				sheetOpen: false,
 				fullScheduleOpen: false,
 				devSettingsOpen: false,
+				remindersOpen: false,
 				showOnHome: true,
 				captionsOn: false,
 				logoIndexes: {},
+				followedShows: [],
+				reminderPermission: null,
+				onTimeAsked: false,
 				hydrated: false,
 
-				play: (stationId) =>
+				// Each start checks the switches afresh; RadioHost stops a station
+				// that has been switched off.
+				play: (stationId) => {
 					set((state) => ({
 						stationId,
 						playState: 'starting',
 						error: null,
 						playerKey: state.playerKey + 1,
-					})),
+					}))
+					void refreshFeatureSwitches()
+				},
 				pause: () => {
 					if (isRunning(get().playState)) set({playState: 'paused'})
 				},
 				resume: () => {
-					if (get().playState === 'paused') set({playState: 'starting'})
+					if (get().playState === 'paused') {
+						set({playState: 'starting'})
+						void refreshFeatureSwitches()
+					}
 				},
 				stop: () => set({stationId: null, playState: 'stopped', error: null}),
 
@@ -151,9 +194,17 @@ export const useRadioStore = create<RadioStore>()(
 						sheetOpen: true,
 						viewedStationId: stationId ?? state.stationId ?? offeredOrFirst(state.viewedStationId),
 					})),
-				closeSheet: () => set({sheetOpen: false, fullScheduleOpen: false, devSettingsOpen: false}),
+				closeSheet: () =>
+					set({
+						sheetOpen: false,
+						fullScheduleOpen: false,
+						remindersOpen: false,
+						devSettingsOpen: false,
+					}),
 				openFullSchedule: () => set({fullScheduleOpen: true}),
 				closeFullSchedule: () => set({fullScheduleOpen: false}),
+				openReminders: () => set({remindersOpen: true}),
+				closeReminders: () => set({remindersOpen: false}),
 				openDevSettings: () => set({devSettingsOpen: true}),
 				closeDevSettings: () => set({devSettingsOpen: false}),
 				browse: (stationId) => set({viewedStationId: stationId}),
@@ -165,8 +216,19 @@ export const useRadioStore = create<RadioStore>()(
 					set({showOnHome: on})
 					if (!on) get().stop()
 				},
-				/** Selects the captions panel in the sheet, and keeps the choice across launches. */
+				/** Selects the captions panel in the sheet. The choice is kept until the app quits. */
 				setCaptionsOn: (on) => set({captionsOn: on}),
+
+				follow: (show) => {
+					if (get().followedShows.some((each) => isSameShow(each, show))) return
+					set((state) => ({followedShows: [...state.followedShows, show]}))
+				},
+				unfollow: (show) =>
+					set((state) => ({
+						followedShows: state.followedShows.filter((each) => !isSameShow(each, show)),
+					})),
+				setReminderPermission: (permission) => set({reminderPermission: permission}),
+				markOnTimeAsked: () => set({onTimeAsked: true}),
 			}
 		},
 		{
@@ -177,7 +239,21 @@ export const useRadioStore = create<RadioStore>()(
 				showOnHome: state.showOnHome,
 				logoIndexes: state.logoIndexes,
 				viewedStationId: state.viewedStationId,
+				followedShows: state.followedShows,
+				onTimeAsked: state.onTimeAsked,
 			}),
+			// A follow on a station a later release dropped has no schedule to read
+			// and no row to unfollow it from, so it is left behind.
+			merge: (persisted, current) => {
+				let saved = (persisted ?? {}) as Partial<RadioStore>
+				return {
+					...current,
+					...saved,
+					followedShows: (saved.followedShows ?? current.followedShows).filter(
+						(show) => show.stationId in STATIONS,
+					),
+				}
+			},
 			// Persist reports a failed read only here, never through its own
 			// `hasHydrated`, so a corrupt value would otherwise leave the app waiting.
 			onRehydrateStorage: () => () => useRadioStore.setState({hydrated: true}),
@@ -209,4 +285,23 @@ export function useStationPlayback(stationId: StationId): {
 	let playState = useRadioStore((state) => (loaded ? state.playState : 'stopped'))
 	let error = useRadioStore((state) => (loaded ? state.error : null))
 	return {playState, error}
+}
+
+/**
+ * Whether `show` will be reminded: followed, with notifications allowed. A
+ * follow that cannot reach the person never reads as reminding.
+ */
+export function isReminding(
+	state: Pick<RadioStore, 'followedShows' | 'reminderPermission'>,
+	show: FollowedShow,
+): boolean {
+	return (
+		state.reminderPermission === 'granted' &&
+		state.followedShows.some((each) => isSameShow(each, show))
+	)
+}
+
+/** Whether `show` will be reminded, as `isReminding` decides. */
+export function useIsReminding(show: FollowedShow): boolean {
+	return useRadioStore((state) => isReminding(state, show))
 }

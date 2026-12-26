@@ -67,6 +67,15 @@ describe('addKickstartSdkPackage', () => {
 		assert.equal(targetProducts(project, 'AllAboutAnything').length, 1)
 	})
 
+	// Prebuild patches an existing ios/ in place, so a pin written by an older checkout is still there.
+	it('moves a package already on the project to the pinned release', () => {
+		let project = addKickstartSdkPackage(loadProject(), 'AllAboutAnything')
+		let pinned = project.writeSync()
+		let [reference] = Object.values(records(project, 'XCRemoteSwiftPackageReference'))
+		reference.requirement = {kind: 'exactVersion', version: '0.0.1'}
+		assert.equal(addKickstartSdkPackage(project, 'AllAboutAnything').writeSync(), pinned)
+	})
+
 	it('names the target when it is missing', () => {
 		assert.throws(() => addKickstartSdkPackage(loadProject(), 'Missing'), /Missing/u)
 	})

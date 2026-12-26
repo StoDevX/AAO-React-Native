@@ -29,7 +29,7 @@ export const KRLX: Station = {
 	schedule: 'krlx',
 	chatUrl: 'https://minnit.chat/KRLX',
 	stationName: '88.1 KRLX-FM',
-	stationNumber: '+15072224455',
+	stationNumber: '+15072224127',
 	captionsSupported: true,
 	title: 'Carleton College Radio',
 }

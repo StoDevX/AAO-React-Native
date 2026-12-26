@@ -11,4 +11,6 @@ schedule:
     hours:
       - {days: [Mo, Tu, We, Th, Fr, Sa, Su], from: '5:00pm', to: '12:00am'}
 
-breakSchedule: {}
+breakSchedule:
+  pauseKitchenClosure:
+    - {title: Hours, isPhysicallyOpen: false, hours: [], notes: Closed}

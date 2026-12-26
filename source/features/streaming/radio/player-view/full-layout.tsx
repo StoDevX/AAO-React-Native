@@ -4,7 +4,9 @@ import type {EventType} from '@frogpond/event-type'
 import {TouchClaimView} from '@frogpond/touch-claim'
 
 import {CaptionsView, useCaptions, type Panel} from '../captions'
+import {ScheduleEventSheet} from '../schedule-event-sheet'
 import {ScratchableLogo} from '../scratchable-logo'
+import {SheetHost} from '../sheet-host'
 import {logoImage, type Station} from '../stations'
 import {useStationPlayback} from '../store'
 import {useNowPlaying} from '../use-now-playing'
@@ -68,13 +70,25 @@ export function FullLayout({
 	let songArtwork = nowPlaying.isSong && nowPlaying.artworkUri !== logoImage(logo).uri
 	// The engine runs only while its panel shows.
 	let captions = useCaptions(station, panel === 'captions')
+	// The show is kept past its sheet's closing, so it does not empty while sliding away.
+	let [show, setShow] = React.useState<EventType | null>(null)
+	let [showOpen, setShowOpen] = React.useState(false)
+	let openShow = React.useCallback((tapped: EventType) => {
+		setShow(tapped)
+		setShowOpen(true)
+	}, [])
 
 	return (
 		<View onLayout={onLayout} style={styles.screen}>
 			<StationPicker />
 			<View style={[styles.artwork, {height: artwork}]}>
 				{panel === 'schedule' ? (
-					<ScheduleList status={schedule.status} upcoming={schedule.upcoming} />
+					<ScheduleList
+						onPressShow={openShow}
+						station={station}
+						status={schedule.status}
+						upcoming={schedule.upcoming}
+					/>
 				) : panel === 'captions' ? (
 					<CaptionsView engine={captions.engine} state={captions.state} />
 				) : (
@@ -107,6 +121,14 @@ export function FullLayout({
 			</View>
 			<VolumeSlider />
 			<StationActionRow onSelectPanel={onSelectPanel} panel={panel} station={station} />
+			<SheetHost>
+				<ScheduleEventSheet
+					event={show}
+					isPresented={showOpen}
+					onClose={() => setShowOpen(false)}
+					station={station}
+				/>
+			</SheetHost>
 		</View>
 	)
 }

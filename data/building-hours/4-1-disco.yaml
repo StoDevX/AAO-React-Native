@@ -15,4 +15,7 @@ schedule:
       - {days: [Sa], from: '12:00pm', to: '4:00pm'}
       - {days: [Su], from: '12:00pm', to: '9:00pm'}
 
-breakSchedule: {}
+# https://wp.stolaf.edu/lits/about/building-hours/ (December 24–27, checked 2026-12-25)
+breakSchedule:
+  winterLitsClosure:
+    - {title: Hours, isPhysicallyOpen: false, hours: [], notes: Closed for Winter Break}

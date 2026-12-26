@@ -9,4 +9,5 @@ export {
 	type CaptionsAvailability,
 	type Panel,
 } from './captions-panel'
-export {useCaptions, useCaptionsAvailability} from './use-captions'
+export {useCaptions} from './use-captions'
+export {useCaptionsAvailability} from './use-captions-availability'

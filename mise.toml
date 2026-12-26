@@ -1,11 +1,25 @@
+# mise.lock is written by mise 2026.11.1, the oldest mise that writes it as
+# the project wants: 2026.10.2 stopped recording owner IDs, and 2026.10.20
+# stopped keeping platforms an `os` option excludes. An older mise rewrites
+# the lock on its next write, so contributors on one would see it change.
+min_version = "2026.11.1"
+
+# `mise install` without this rewrites mise.lock whenever the local mise
+# resolves a tool differently from the committed lock, so every contributor
+# on another mise version or host would see the file change. Locked, install
+# uses the lock as it is and fails rather than edit it; `mise lock` still
+# regenerates it on purpose.
+[settings]
+locked = true
+
 [tools]
 node = "24.22.0"
 pnpm = "12.15.0"
-hk = "2.8.1"
+hk = "2.19.0"
 shellcheck = "0.11.0"
 zizmor = "1.31.1"
 ruby = "3.4.11"
-"gem:bundler" = "4.0.22"
+"gem:bundler" = "4.1.4"
 "aqua:mgdm/htmlq" = "0.4.0"
 "npm:@changesets/cli" = "3.0.3"
 "npm:source-map-explorer" = "2.5.3"
@@ -32,6 +46,13 @@ done
 codesign --force --sign - --timestamp=none "$MISE_TOOL_INSTALL_PATH/axe"
 """
 
+# Turns off the simulator's background services the app never uses; see
+# ios_scripts/simslim.json. macOS on Apple silicon only: it drives simctl, and
+# its releases carry no Intel build.
+[tools."github:MobAI-App/simslim"]
+version = "0.19.0"
+os = ["macos/arm64"]
+
 # Sentry's Xcode build phases upload source maps and dSYMs with this, found
 # through SENTRY_CLI_EXECUTABLE, rather than the npm @sentry/cli that
 # pnpm-workspace.yaml drops. Pinned to the version @sentry/react-native pins.
@@ -43,6 +64,11 @@ os = ["macos"]
 # Shrinks the icon previews `mise run icons` renders. macOS only, as ictool is.
 [tools.oxipng]
 version = "10.2.1"
+os = ["macos"]
+
+# Generates the Mac apps' Xcode projects from macos/*/project.yml.
+[tools.xcodegen]
+version = "2.46.0"
 os = ["macos"]
 
 [env]
@@ -125,20 +151,30 @@ eval "set -- $usage_args"
 expo run:ios ${usage_device:+--device "$usage_device"} "$@"
 '''
 
+# `on` leaves a shutdown simulator booted, and reboots a booted one if anything
+# changes. The setting outlives reboots; `simslim off <udid>` undoes it.
+[tasks."simulator:slim"]
+description = "Turn off the iOS services the app never uses on a simulator, to save memory"
+usage = '''
+  arg "<udid>" help="The simulator's UDID, from `simslim list`" env="SIMULATOR_UDID"
+'''
+run = 'simslim on "${usage_udid?}" --profile ios_scripts/simslim.json'
+
 [tasks.start]
 description = "Start Metro bundler"
 run = "expo start"
 
 # ccc-server runs in the background so Metro keeps the terminal, and with it the
 # keys that reload the app and open the debugger; under `depends` both would
-# lose the TTY. The server advertises itself over mDNS, so a device finds it in
-# Settings -> Server URL. It runs in its own process group (`set -m`) so the
-# trap can stop mise and the server it spawned together; Ctrl-C then reaches
-# only Metro, and the trap stops the server. ccc-server is looked for beside
-# the main checkout, which a linked worktree is not: git's common directory
-# is the main checkout's .git for a clone and a worktree alike.
+# lose the TTY. The Worker advertises one server per campus over mDNS, so a
+# device finds them in Developer -> Server URL. It runs in its own process
+# group (`set -m`) so the trap can stop mise and the server it spawned
+# together; Ctrl-C then reaches only Metro, and the trap stops the server.
+# ccc-server is looked for beside the main checkout, which a linked worktree is
+# not: git's common directory is the main checkout's .git for a clone and a
+# worktree alike.
 [tasks."start:with-server"]
-description = "Start ccc-server for St. Olaf and Metro together"
+description = "Start ccc-server's Worker and Metro together"
 run = '''
 #!/usr/bin/env bash
 if test -z "${CCC_SERVER_DIR:-}"; then
@@ -151,7 +187,7 @@ if test ! -f "$CCC_SERVER_DIR/.config/mise.toml"; then
 fi
 
 set -m
-mise --cd "$CCC_SERVER_DIR" run stolaf-college:mdns &
+mise --cd "$CCC_SERVER_DIR" run dev &
 server=$!
 trap 'kill -- -"$server" 2>/dev/null' EXIT
 
@@ -300,6 +336,10 @@ run = [
 	] },
 ]
 
+[tasks.xcodegen]
+description = "Generate the Mac apps' Xcode projects from their project.yml"
+run = 'for spec in macos/*/project.yml; do xcodegen generate --spec "$spec"; done'
+
 # --- Code quality ---
 
 # mise runs a task's dependencies in parallel.
@@ -392,7 +432,19 @@ if ! command -v claude >/dev/null; then
 	echo "claude is not installed; skipping the Claude Code mod tests"
 	exit 0
 fi
-claude plugin test .claude/skills/test-writing-reminder
+
+# Claude Code refuses to test a mod where its settings turn hooks off, as in
+# a cloud session. Nothing ran, so say so and pass; any other failure fails.
+status=0
+output="$(claude plugin test .claude/skills/test-writing-reminder 2>&1)" || status=$?
+printf '%s\n' "$output"
+case "$status:$output" in
+0:*) ;;
+*"hooks modules are turned off here"*)
+	echo "skipped: the Claude Code mod tests did not run"
+	;;
+*) exit "$status" ;;
+esac
 '''
 
 # --- Data ---
@@ -400,7 +452,17 @@ claude plugin test .claude/skills/test-writing-reminder
 [tasks."bundle-data"]
 description = "Bundle data files"
 wait_for = ["pnpm:install:*"]
-run = "node scripts/bundle-data.mjs data/ docs/"
+run = "node scripts/bundle-data.mjs --bundle-into-app data/ docs/"
+
+[tasks."data-editor:helper"]
+description = "Bundle the Mac data editor's helper for JavaScriptCore, as the data deploy publishes it"
+wait_for = ["pnpm:install:*"]
+run = "node scripts/build-data-editor-helper.mjs"
+
+[tasks."data-editor:runtime"]
+description = "Build what the Mac data editor bundles: oxfmt, and the preview's Node and ccc-server pins"
+wait_for = ["pnpm:install:*"]
+run = "macos/DataEditor/scripts/embed-runtime.sh"
 
 [tasks.docs]
 description = "Build the DocC site from documentation/ into docs/documentation/"
@@ -693,6 +755,7 @@ depends = [
 	"lint",
 	"tsc",
 	"test",
+	"test:claude-mods",
 	"validate-catalog-refs",
 	"validate-deps",
 	"validate-expo-versions",

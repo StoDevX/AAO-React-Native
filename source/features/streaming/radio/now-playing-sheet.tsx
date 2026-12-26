@@ -18,8 +18,10 @@ import {
 } from './captions'
 import {RadioDevSettingsSheet} from './dev-settings/dev-settings-sheet'
 import {FullScheduleSheet} from './full-schedule-sheet'
+import {ShowRemindersSheet} from './reminders/show-reminders-sheet'
 import {FullLayout, tintGradient, useFitOrScroll, useLogoCycle} from './player-view'
 import {STATIONS} from './stations'
+import {useShownStationId} from './use-shown-station'
 import {useRadioStore} from './store'
 
 /**
@@ -37,7 +39,7 @@ const SHEET_CORNER_RADIUS = 38
  */
 export function RadioNowPlayingSheet(): React.ReactNode {
 	let open = useRadioStore((state) => state.sheetOpen)
-	let viewed = useRadioStore((state) => state.viewedStationId)
+	let viewed = useShownStationId()
 	let closeSheet = useRadioStore((state) => state.closeSheet)
 	let captionsOn = useRadioStore((state) => state.captionsOn)
 	let setCaptionsOn = useRadioStore((state) => state.setCaptionsOn)
@@ -100,6 +102,7 @@ export function RadioNowPlayingSheet(): React.ReactNode {
 								/>
 								<FullScheduleSheet />
 								<RadioDevSettingsSheet />
+								<ShowRemindersSheet />
 							</ScrollView>
 						</RNHostView>
 					</ZStack>

@@ -7,6 +7,7 @@ import {timezone} from '@frogpond/constants'
 import {SheetCloseButton} from '../../../source/components/sheet-close-button'
 import {BuildingDetailSwiftUI} from '../../../source/features/building-hours/detail/building-detail'
 import {buildingByNameOptions} from '../../../source/features/building-hours/query'
+import {queryScreenState} from '../../../source/lib/query-screen-state'
 import {useCampusParam} from '../../../source/features/campus/campus-param'
 import {LoadErrorView, LoadingView, NoticeView} from '@frogpond/notice'
 import {useAppDispatch, useAppSelector} from '../../../source/redux/hooks'
@@ -16,6 +17,10 @@ import {
 	toggleFavoriteBuilding,
 } from '../../../source/redux/parts/buildings'
 import {requiresSection} from '../../../source/features/campus/section-gate'
+import feedbackIcon from '@expo/material-symbols/feedback.xml'
+import favoriteIcon from '@expo/material-symbols/favorite.xml'
+import favoriteFilledIcon from '../../../source/android-ui/symbols/favorite_fill.xml'
+import {uiCase} from '../../../source/lib/ui-case'
 
 function HoursDetailPage(): React.ReactNode {
 	let dispatch = useAppDispatch()
@@ -23,7 +28,15 @@ function HoursDetailPage(): React.ReactNode {
 
 	let {name, campus: campusParam} = useLocalSearchParams<{name: string; campus?: string}>()
 	let campus = useCampusParam(campusParam)
-	let {data: building, isLoading, error, refetch} = useQuery(buildingByNameOptions(campus, name))
+	let {
+		data: building,
+		isPending,
+		fetchStatus,
+		isError,
+		error,
+		refetch,
+	} = useQuery(buildingByNameOptions(campus, name))
+	let state = queryScreenState({data: building, isPending, fetchStatus, isError})
 
 	let favorites = useAppSelector(selectFavoriteBuildings)
 
@@ -52,19 +65,27 @@ function HoursDetailPage(): React.ReactNode {
 			<Stack.Toolbar placement="right">
 				<Stack.Toolbar.Button
 					accessibilityLabel={favorited ? 'Remove from Favorites' : 'Add to Favorites'}
-					icon={favorited ? 'heart.fill' : 'heart'}
+					icon={
+						favorited
+							? process.env.EXPO_OS === 'ios'
+								? 'heart.fill'
+								: favoriteFilledIcon
+							: process.env.EXPO_OS === 'ios'
+								? 'heart'
+								: favoriteIcon
+					}
 					onPress={onFavorite}
 				/>
 				<Stack.Toolbar.Button
 					accessibilityLabel="Report a Problem"
-					icon="exclamationmark.bubble"
+					icon={process.env.EXPO_OS === 'ios' ? 'exclamationmark.bubble' : feedbackIcon}
 					onPress={reportProblem}
 				/>
 			</Stack.Toolbar>
 		</>
 	)
 
-	if (isLoading) {
+	if (state === 'loading') {
 		return (
 			<>
 				{screen}
@@ -73,7 +94,7 @@ function HoursDetailPage(): React.ReactNode {
 		)
 	}
 
-	if (error) {
+	if (state === 'error') {
 		return (
 			<>
 				{screen}
@@ -89,7 +110,7 @@ function HoursDetailPage(): React.ReactNode {
 				<NoticeView
 					description={`Nothing is called “${name}”.`}
 					systemImage="building.2"
-					title="Building Not Found"
+					title={uiCase('Building Not Found')}
 				/>
 			</>
 		)
