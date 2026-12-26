@@ -33,9 +33,9 @@ url = "https://github.com/mgdm/htmlq/releases/download/v0.4.0/htmlq-x86_64-windo
 url_api = "https://api.github.com/repos/mgdm/htmlq/releases/assets/53128332"
 
 [[tools."gem:bundler"]]
-version = "4.0.22"
+version = "4.1.4"
 backend = "gem:bundler"
-specifiers = ["4.0.22"]
+specifiers = ["4.1.4"]
 
 [[tools."github:cameroncooke/AXe"]]
 version = "1.8.0"
