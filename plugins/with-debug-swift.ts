@@ -10,6 +10,12 @@ const PACKAGE_URL = 'https://github.com/DebugSwift/DebugSwift.git'
 const PACKAGE_COMMENT = 'XCRemoteSwiftPackageReference "DebugSwift"'
 const PRODUCT_NAME = 'DebugSwift'
 
+/**
+ * The release the package is pinned to. It must match the version in
+ * `ios_scripts/Package.resolved`, which CI compares with a fresh resolve.
+ */
+const PACKAGE_VERSION = '1.21.0'
+
 /** The package's code, built as one object file for Xcode to link. */
 const PACKAGE_OBJECT = 'DebugSwift.o'
 
@@ -69,15 +75,19 @@ export function addDebugSwiftPackage(project: XcodeProject, targetName: string):
 	let packages = sectionNamed(project, 'XCRemoteSwiftPackageReference')
 	let products = sectionNamed(project, 'XCSwiftPackageProductDependency')
 
-	let alreadyAdded = Object.values(packages).some(
+	let requirement = {kind: 'exactVersion', version: PACKAGE_VERSION}
+	let existing = Object.values(packages).find(
 		(entry) => typeof entry !== 'string' && entry.repositoryURL === `"${PACKAGE_URL}"`,
 	)
-	if (!alreadyAdded) {
+	if (typeof existing === 'object') {
+		// Prebuild patches an existing ios/ in place, so its pin may be an older one.
+		existing.requirement = requirement
+	} else {
 		let packageKey = project.generateUuid()
 		packages[packageKey] = {
 			isa: 'XCRemoteSwiftPackageReference',
 			repositoryURL: `"${PACKAGE_URL}"`,
-			requirement: {kind: 'upToNextMajorVersion', minimumVersion: '1.0.0'},
+			requirement,
 		}
 		packages[`${packageKey}_comment`] = PACKAGE_COMMENT
 
