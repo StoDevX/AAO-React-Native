@@ -19,7 +19,7 @@ const USERNAME_SEGMENT = /\/users\/[^/?#]+/gu
 export function scrubUrl(url: string): string {
 	let end = url.search(/[?#]/u)
 	let path = end === -1 ? url : url.slice(0, end)
-	return path.replace(USERNAME_SEGMENT, '/users/[username]')
+	return path.replaceAll(USERNAME_SEGMENT, '/users/[username]')
 }
 
 /**

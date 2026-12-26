@@ -16,13 +16,13 @@ function loadProject(): XcodeProject {
 function settingsFor(project: XcodeProject, target: string) {
 	let key = project.findTargetKey(target) as string
 	let native = project.pbxNativeTargetSection()[key]
-	if (typeof native === 'string') throw new Error('no target')
+	if (typeof native === 'string') throw new TypeError('no target')
 	let list = project.pbxXCConfigurationList()[native.buildConfigurationList]
-	if (typeof list === 'string') throw new Error('no configuration list')
+	if (typeof list === 'string') throw new TypeError('no configuration list')
 	let section = project.pbxXCBuildConfigurationSection()
 	return list.buildConfigurations.map((entry) => {
 		let configuration = section[entry.value]
-		if (typeof configuration === 'string') throw new Error('no configuration')
+		if (typeof configuration === 'string') throw new TypeError('no configuration')
 		return configuration.buildSettings as Record<string, string>
 	})
 }

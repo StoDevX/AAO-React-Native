@@ -13,7 +13,7 @@ export function syntaxHighlight(json: string): string {
 	const replaceRegex =
 		/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+-]?\d+)?)/gu
 
-	return json.replace(replaceRegex, function (match) {
+	return json.replaceAll(replaceRegex, function (match) {
 		let cls = 'number'
 		if (match.startsWith('"')) {
 			if (match.endsWith(':')) {

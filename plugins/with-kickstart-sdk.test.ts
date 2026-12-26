@@ -34,7 +34,7 @@ function records(project: XcodeProject, name: string): Record<string, Record<str
 
 function targetProducts(project: XcodeProject, target: string): Reference[] {
 	let native = project.pbxNativeTargetSection()[project.findTargetKey(target) as string]
-	if (typeof native === 'string') throw new Error('no target')
+	if (typeof native === 'string') throw new TypeError('no target')
 	return native.packageProductDependencies as Reference[]
 }
 
