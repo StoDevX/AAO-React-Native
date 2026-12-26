@@ -53,6 +53,12 @@ plan, written by `plugins/with-xcuitest-target.ts`, turns that off. To get
 them for a failure you are chasing, pass `-collect-test-diagnostics on-failure`
 and expect the wait.
 
+**CI's simulator runs fewer services than yours.** It turns off the ones
+`ios_scripts/simslim.json` does not keep. `mise run simulator:slim $UDID` does
+the same to a local simulator, which also takes far less memory;
+`simslim off $UDID` puts it back. If a system screen fails only on CI, try it
+on a slim simulator first.
+
 ## Sharing a machine with other checkouts
 
 A Debug build with no bundle inside asks `localhost:8081` for its JavaScript,
