@@ -972,8 +972,8 @@ importers:
         specifier: 6.0.1
         version: 6.0.1
       domutils:
-        specifier: 4.0.2
-        version: 4.0.2
+        specifier: 4.1.0
+        version: 4.1.0
       html-entities:
         specifier: 2.6.0
         version: 2.6.0
@@ -3908,8 +3908,8 @@ packages:
     resolution: {integrity: sha512-gYzvtM72ZtxQO0T048kd6HWSbbGCNOUwcnfQ01cqIJ4X2IYKFFHZ5mKvrQETcFXxsRObZulDaKmy//R7TPtsBg==}
     engines: {node: '>=20.19.0'}
 
-  domutils@4.0.2:
-    resolution: {integrity: sha512-qI4JLRKnSzqFqr7hAlS5xQDusBCjKSEG4t4+7aNrIQMHBcsC2TGEhuyABJdYkgSewL57PNLYEiibY2iPKhKpaA==}
+  domutils@4.1.0:
+    resolution: {integrity: sha512-2j2Mg7u7z5tx9Ib2er82239ScSssxVTk5xcRpjXUoohgWuroi7azJ7w7DmBaFlEUmKRX1OGHFei2aym+EO5l6g==}
     engines: {node: '>=20.19.0'}
 
   dotenv@17.4.2:
@@ -4411,6 +4411,7 @@ packages:
   glob@13.0.6:
     resolution: {integrity: sha512-Wjlyrolmm8uDpm/ogGyXZXb1Z+Ca2B8NbJwqBVg0axK9GbBeoS7yGV6vjXnYdGm6X53iehEuxxbyiKp8QmN4Vw==}
     engines: {node: 18 || 20 || >=22}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   graceful-fs@4.2.11:
     resolution: {integrity: sha512-RbJ5/jmFcNNCcDV5o9eTnBLJ/HszWV0P73bc+Ff4nS/rJj+YaS6IGyiOL0VoBYX+l1Wrl3k63h/KrH+nhJ0XvQ==}
@@ -8607,7 +8608,7 @@ snapshots:
       boolbase: 2.0.0
       css-what: 8.0.0
       domhandler: 6.0.1
-      domutils: 4.0.2
+      domutils: 4.1.0
       nth-check: 3.0.1
 
   css-what@8.0.0: {}
@@ -8684,7 +8685,7 @@ snapshots:
     dependencies:
       domelementtype: 3.0.0
 
-  domutils@4.0.2:
+  domutils@4.1.0:
     dependencies:
       dom-serializer: 3.1.1
       domelementtype: 3.0.0
@@ -9283,7 +9284,7 @@ snapshots:
     dependencies:
       domelementtype: 3.0.0
       domhandler: 6.0.1
-      domutils: 4.0.2
+      domutils: 4.1.0
       entities: 8.1.0
 
   http-errors@2.0.1:
