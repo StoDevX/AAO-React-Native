@@ -6,12 +6,14 @@
 
 import {readFileSync} from 'node:fs'
 
+import {dropInertBumps} from '../inert-versions.mjs'
 import {CODE_FILE, CONFIG_FILE} from './native-changes.mjs'
 
 /**
  * Paths whose change can change what Xcode builds into the app. The iOS
  * workflow's cached-app key (.github/workflows/ios.yml, "Check for cached iOS
- * app") hashes the same set; a path that belongs in one belongs in the other.
+ * app") covers the same set, the files of versions through
+ * scripts/inert-versions.mjs; a path that belongs in one belongs in the other.
  */
 const NATIVE = [
 	CONFIG_FILE,
@@ -53,5 +55,7 @@ if (import.meta.main) {
 	let files = readFileSync(process.argv[2], 'utf8')
 		.split('\n')
 		.filter((line) => line !== '')
-	console.log(`needed=${archiveNeeded(files)}`)
+	let relevant = dropInertBumps(files, process.argv[3])
+	let needed = files.length === 0 || (relevant.length > 0 && archiveNeeded(relevant))
+	console.log(`needed=${needed}`)
 }

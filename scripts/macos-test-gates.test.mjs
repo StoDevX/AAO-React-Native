@@ -98,4 +98,23 @@ describe('the gates on macOS tests', () => {
 		let {uitests} = decide(move(colors, mock), {push: true})
 		assert.deepEqual(uitests, {files: [mock, colors], output: 'needed=true'})
 	})
+
+	it('compare the versions in mise.toml, rather than count any change to it', () => {
+		let tools = (versions) =>
+			write('mise.toml', `[tools]\n${versions.map((line) => `${line}\n`).join('')}`)
+		tools(['node = "24.0.0"', 'hk = "1.0.0"'])()
+		git('add', '--all')
+		git('commit', '--quiet', '--message', 'tools')
+
+		for (let push of [true, false]) {
+			let bump = push ? '2.0.0' : '3.0.0'
+			let hk = decide(tools(['node = "24.0.0"', `hk = "${bump}"`]), {push})
+			assert.deepEqual(hk.uitests, {files: ['mise.toml'], output: 'needed=false'})
+			assert.deepEqual(hk.editor, {files: ['mise.toml'], output: 'needed=false'})
+		}
+
+		let node = decide(tools(['node = "25.0.0"', 'hk = "3.0.0"']), {push: true})
+		assert.equal(node.uitests.output, 'needed=true')
+		assert.equal(node.editor.output, 'needed=true')
+	})
 })
