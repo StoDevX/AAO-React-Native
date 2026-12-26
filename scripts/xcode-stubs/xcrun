@@ -1,0 +1,13 @@
+#!/bin/bash
+# Stands in for Xcode's xcrun, so `pod install` runs on Linux. expo-modules-jsi
+# compiles an empty library, which CocoaPods reads to learn that the framework
+# is dynamic. The bytes below are an arm64 Mach-O header whose file type is
+# "dylib", with nothing after it. Anything else fails.
+if [[ "$*" == "--sdk macosx clang "*" -dynamiclib -o "* ]]; then
+	while [[ "$1" != -o ]]; do shift; done
+	printf '\xcf\xfa\xed\xfe\x0c\x00\x00\x01\x00\x00\x00\x00\x06\x00\x00\x00' >"$2"
+	printf '\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00' >>"$2"
+	exit
+fi
+echo "xcrun stub: no answer for '$*'" >&2
+exit 1

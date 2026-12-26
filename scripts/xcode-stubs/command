@@ -1,0 +1,4 @@
+#!/bin/sh
+# macOS has `command` as a program as well as a shell builtin, and React
+# Native's pod scripts run it as one, to look for ccache.
+command "$@"

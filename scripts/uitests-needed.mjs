@@ -42,6 +42,12 @@ const INERT = [
 	/^renovate\.json$/u,
 	/^jest\.config\.js$/u,
 	/^scripts\/jest-setup\.js$/u,
+	// What only the Android app builds from; Metro leaves .android files out of
+	// the iOS bundle. source/android-ui/ is not here, as shared screens import
+	// its symbols.
+	/^modules\/[^/]+\/android\//u,
+	/^assets\/android\//u,
+	/^(modules|source)\/.*\.android\.tsx?$/u,
 	// The Mac apps, the radio transcriber and the data editor's helper are
 	// programs of their own; the iOS app takes nothing from them.
 	/^macos\//u,

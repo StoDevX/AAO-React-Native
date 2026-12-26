@@ -59,6 +59,22 @@ describe('uitestsNeeded', () => {
 		)
 	})
 
+	it('skips what only the Android app builds from', () => {
+		assert.equal(
+			uitestsNeeded([
+				'modules/selectable-text/android/build.gradle',
+				'assets/android/notification-icon.png',
+				'source/features/carleton/convocation-tabs.android.tsx',
+				'modules/colors/platform.android.ts',
+			]),
+			false,
+		)
+	})
+
+	it('runs for source/android-ui/, whose symbols shared screens import', () => {
+		assert.equal(uitestsNeeded(['source/android-ui/symbol-table.ts']), true)
+	})
+
 	it('runs for the script that writes the copy of data/ the app ships', () => {
 		assert.equal(uitestsNeeded(['scripts/build-sources.mjs']), true)
 	})
