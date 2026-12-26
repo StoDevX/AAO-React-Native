@@ -471,6 +471,25 @@ describe('useCaptions', () => {
 		expect(result.current.state.lines.map((line) => line.text)).toEqual(['Slightly early'])
 	})
 
+	test('keeps no more timers waiting the longer someone talks', async () => {
+		play('playing')
+		await renderHook(() => useCaptions(STATIONS.krlx, true))
+		let timersAfterTalking = () => {
+			for (let i = 0; i < 50; i++) {
+				captionListeners[0]?.({kind: 'volatile', text: `Word ${i}`})
+				jest.advanceTimersByTime(100)
+			}
+			return jest.getTimerCount()
+		}
+		let counts: number[] = []
+
+		await act(() => {
+			counts = [timersAfterTalking(), timersAfterTalking()]
+		})
+
+		expect(counts[1]).toBe(counts[0])
+	})
+
 	test('clears the line being spoken while reconnecting or on music', async () => {
 		play('playing')
 		let {result} = await renderHook(() => useCaptions(STATIONS.krlx, true))

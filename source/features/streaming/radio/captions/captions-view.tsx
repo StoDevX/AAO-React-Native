@@ -251,8 +251,9 @@ export function CaptionsView({
 						onMomentumScrollEnd={({nativeEvent}) => {
 							pinned.current = isNearEnd(nativeEvent)
 						}}
-						onScrollBeginDrag={({nativeEvent}) => {
-							pinned.current = isNearEnd(nativeEvent)
+						// Not followed mid-drag, so a new line cannot pull the viewer back down.
+						onScrollBeginDrag={() => {
+							pinned.current = false
 						}}
 						onScrollEndDrag={({nativeEvent}) => {
 							pinned.current = isNearEnd(nativeEvent)

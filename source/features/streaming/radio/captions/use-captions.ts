@@ -68,29 +68,25 @@ export function useCaptions(
 		// Each effect run is one engine: its events are dropped once it has ended.
 		let current = true
 		useCaptionsStore.getState().begin(station.id)
-		// What waits to show, oldest first. Each timer shows what is due, oldest first, so the
-		// order is the engine's whatever order the timers fire in.
+		// What waits to show, oldest first, with one timer for the first of them.
 		let waiting: {due: number; show: () => void}[] = []
-		let timers = new Set<ReturnType<typeof setTimeout>>()
+		let timer: ReturnType<typeof setTimeout> | null = null
 		// Shows what is due, and wakes again for the next item if the clock is
 		// not there yet: a timer can fire a little before `Date.now` reaches its time.
 		let wake = () => {
+			timer = null
 			while (waiting[0] !== undefined && waiting[0].due <= Date.now()) waiting.shift()?.show()
 			if (waiting[0] !== undefined) arm(Math.max(1, waiting[0].due - Date.now()))
 		}
 		let arm = (delay: number) => {
-			let timer = setTimeout(() => {
-				timers.delete(timer)
-				wake()
-			}, delay)
-			timers.add(timer)
+			timer = setTimeout(wake, delay)
 		}
 		let showLater = (show: () => void) => {
 			// The delay in force when it arrives, so a change applies to what comes
 			// after it; an item never shows before the ones ahead of it.
 			let delay = useRadioDevStore.getState().captionDelayMs
 			waiting.push({due: Date.now() + delay, show})
-			arm(delay)
+			if (timer === null) arm(delay)
 		}
 		let removeCaption = addCaptionListener((event) => {
 			if (current) {
@@ -134,8 +130,7 @@ export function useCaptions(
 		})
 		return () => {
 			current = false
-			for (let timer of timers) clearTimeout(timer)
-			timers.clear()
+			if (timer !== null) clearTimeout(timer)
 			let radio = useRadioStore.getState()
 			let stillPlaying = radio.stationId === station.id && radio.playState !== 'stopped'
 			for (let item of stillPlaying ? waiting : []) item.show()
