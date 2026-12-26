@@ -15,14 +15,23 @@ import {execFileSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 
-/** Tools in mise.toml that no job building or testing the iOS app runs. */
+/**
+ * Tools in mise.toml whose new version needs no Mac to check.
+ *
+ * Most never touch the app. Ruby and Bundler only run CocoaPods, and nothing of
+ * theirs ends up in it, so what a new version can break is `pod install`, which
+ * the CocoaPods job in check.yml runs on Linux. CocoaPods itself writes the
+ * project Xcode builds, so Gemfile.lock counts in full.
+ */
 export const INERT_TOOLS = [
 	'aqua:mgdm/htmlq',
+	'gem:bundler',
 	'github:cameroncooke/AXe',
 	'hk',
 	'npm:@changesets/cli',
 	'npm:source-map-explorer',
 	'oxipng',
+	'ruby',
 	'shellcheck',
 	'xcodegen',
 	'zizmor',

@@ -36,14 +36,16 @@ describe('mise files', () => {
 	let retool = (line) => (text) =>
 		text.replace(line, (match) => match.replace(/"[^"]+"$/u, '"99.0.0"'))
 
-	it('hide a new version of a tool that only lints or releases', () => {
+	it('hide a new version of a tool that needs no Mac to check', () => {
+		assert.equal(shows('mise.toml', retool(/^ruby = .*$/mu)), false)
+		assert.equal(shows('mise.toml', retool(/^"gem:bundler" = .*$/mu)), false)
 		assert.equal(shows('mise.toml', retool(/^hk = .*$/mu)), false)
 		assert.equal(shows('mise.toml', retool(/^"npm:@changesets\/cli" = .*$/mu)), false)
 		assert.equal(shows('mise.lock', retool(/(?<=^\[\[tools\.hk\]\]\n)version = .*$/mu)), false)
 	})
 
 	it('show a new version of a tool that builds the app', () => {
-		for (let tool of ['node', 'pnpm', 'ruby', '"gem:bundler"']) {
+		for (let tool of ['node', 'pnpm']) {
 			assert.equal(shows('mise.toml', retool(new RegExp(`^${tool} = .*$`, 'mu'))), true, tool)
 		}
 		assert.equal(shows('mise.lock', retool(/(?<=^\[\[tools\.node\]\]\n)version = .*$/mu)), true)
