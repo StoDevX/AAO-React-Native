@@ -11,6 +11,8 @@
 
 import {readFileSync} from 'node:fs'
 
+import {dropInertBumps} from './inert-versions.mjs'
+
 /**
  * Paths that cannot change what the app under test does.
  *
@@ -119,7 +121,10 @@ export function uitestsNeeded(changedFiles) {
 function main() {
 	const listPath = process.argv[2]
 	const changedFiles = listPath ? readFileSync(listPath, 'utf8').split('\n').filter(Boolean) : []
-	const needed = uitestsNeeded(changedFiles)
+	// Nothing left to test means skip, but a list that was empty to begin with
+	// means the diff failed, and runs the suite.
+	const relevant = dropInertBumps(changedFiles, process.argv[3])
+	const needed = changedFiles.length === 0 || (relevant.length > 0 && uitestsNeeded(relevant))
 
 	// The message is not machine-readable, so it goes to stderr; stdout is
 	// exactly one line, `needed=true` or `needed=false`, so the workflow can

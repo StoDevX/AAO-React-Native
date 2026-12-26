@@ -141,25 +141,26 @@ jobs:
             | sed 's/^/fingerprint=/' \
             | tee -a "$GITHUB_OUTPUT"
 
-      # package.json holds native build settings outside any dependency:
+      # The files that pin what the app is built from: mise.toml, package.json,
+      # pnpm-lock.yaml and pnpm-workspace.yaml. Hashed whole, a new version of
+      # hk or oxlint would cost a build on a Mac, so the script leaves out the
+      # versions it lists as unable to reach the app.
+      #
+      # package.json also holds native build settings outside any dependency:
       # autolinking reads its "expo" key (ios.exclude there decides which pods
       # are linked into the app at all), and react-native-enriched-markdown's
       # podspec reads "enriched-markdown" to choose what it compiles. Other
-      # packages may read keys of their own, so fingerprint all of it but
+      # packages may read keys of their own, so the script keeps all of it but
       # "version", which only stamps CFBundleShortVersionString and changes on
-      # every release. A dependency change rewrites pnpm-lock.yaml anyway.
-      - name: Fingerprint package.json's native settings
-        id: package-json
+      # every release.
+      - name: Fingerprint the versions the build uses
+        id: versions
         run: |
           set -o pipefail
-          jq -S 'del(.version)' package.json \
-            | sha256sum \
-            | cut -d ' ' -f 1 \
-            | sed 's/^/fingerprint=/' \
-            | tee -a "$GITHUB_OUTPUT"
+          node scripts/inert-versions.mjs | tee -a "$GITHUB_OUTPUT"
 
-      # pnpm-lock.yaml belongs in this hash even though it doesn't live under
-      # ios/: patched dependencies (patches/*.patch, applied by pnpm itself)
+      # pnpm-lock.yaml belongs in that fingerprint even though it doesn't live
+      # under ios/: patched dependencies (patches/*.patch, applied by pnpm itself)
       # rewrite node_modules sources that CocoaPods copies into ios/Pods at
       # build time, so they change the compiled binary without touching any
       # tracked iOS file, and pnpm-lock.yaml records each patch's checksum.
@@ -178,7 +179,8 @@ jobs:
       # project (assets/android/ only feeds the Android build), and
       # Gemfile.lock pins the CocoaPods that generates the Pods project.
       # scripts/pr-report/app-size-paths.mjs keeps the same list for the size
-      # report; a path that belongs in one belongs in the other.
+      # report, with the files fingerprinted above; a path that belongs in one
+      # belongs in the other.
       #
       # Restores rather than merely looking up, so that a hit can be republished
       # as this run's artifact below. On a miss there is nothing to download and
@@ -188,9 +190,9 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ios/build/Build/Products/
-          key: ios-app/e=${{ env.cache_epoch }}/host=macOS@27/target=ios/xcode=${{ env.xcode_version }}/job=${{ steps.build-job.outputs.fingerprint }}/package=${{ steps.package-json.outputs.fingerprint }}/ref=${{ github.head_ref || github.ref_name }}/hash=${{ hashFiles('app.config.ts', 'plugins/**', 'uitests/**', 'images/**', 'assets/**', '!assets/android/**', 'modules/**/ios/**', 'modules/**/*.podspec', 'modules/**/expo-module.config.json', 'react-native.config.js', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'mise.toml', 'Gemfile.lock') }}
+          key: ios-app/e=${{ env.cache_epoch }}/host=macOS@27/target=ios/xcode=${{ env.xcode_version }}/job=${{ steps.build-job.outputs.fingerprint }}/versions=${{ steps.versions.outputs.fingerprint }}/ref=${{ github.head_ref || github.ref_name }}/hash=${{ hashFiles('app.config.ts', 'plugins/**', 'uitests/**', 'images/**', 'assets/**', '!assets/android/**', 'modules/**/ios/**', 'modules/**/*.podspec', 'modules/**/expo-module.config.json', 'react-native.config.js', 'Gemfile.lock') }}
           restore-keys: |
-            ios-app/e=${{ env.cache_epoch }}/host=macOS@27/target=ios/xcode=${{ env.xcode_version }}/job=${{ steps.build-job.outputs.fingerprint }}/package=${{ steps.package-json.outputs.fingerprint }}/ref=master/hash=${{ hashFiles('app.config.ts', 'plugins/**', 'uitests/**', 'images/**', 'assets/**', '!assets/android/**', 'modules/**/ios/**', 'modules/**/*.podspec', 'modules/**/expo-module.config.json', 'react-native.config.js', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'mise.toml', 'Gemfile.lock') }}
+            ios-app/e=${{ env.cache_epoch }}/host=macOS@27/target=ios/xcode=${{ env.xcode_version }}/job=${{ steps.build-job.outputs.fingerprint }}/versions=${{ steps.versions.outputs.fingerprint }}/ref=master/hash=${{ hashFiles('app.config.ts', 'plugins/**', 'uitests/**', 'images/**', 'assets/**', '!assets/android/**', 'modules/**/ios/**', 'modules/**/*.podspec', 'modules/**/expo-module.config.json', 'react-native.config.js', 'Gemfile.lock') }}
 
       # ios-build is skipped on a hit, so nothing else would publish an
       # artifact for the shards and they would be back to restoring a cache
@@ -459,7 +461,7 @@ jobs:
               # make xargs invoke this once per chunk, each printing its own
               # `needed=` line -- changed.txt goes in as a path instead, so this
               # always runs the script exactly once.
-              if needed_line=$(node scripts/uitests-needed.mjs changed.txt); then
+              if needed_line=$(node scripts/uitests-needed.mjs changed.txt "$RANGE"); then
                 echo "$needed_line"
               else
                 echo "scripts/uitests-needed.mjs failed; running the suite."

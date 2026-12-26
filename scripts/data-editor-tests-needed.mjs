@@ -12,6 +12,8 @@
 
 import {readFileSync} from 'node:fs'
 
+import {dropInertBumps, INERT_TOOLS} from './inert-versions.mjs'
+
 /** Paths the editor, its helper or its toolchain read. */
 const INPUTS = [
 	/^macos\/DataEditor\//u,
@@ -53,7 +55,16 @@ export function dataEditorTestsNeeded(changedFiles, {push = false} = {}) {
 function main() {
 	const listPath = process.argv[2]
 	const changedFiles = listPath ? readFileSync(listPath, 'utf8').split('\n').filter(Boolean) : []
-	const needed = dataEditorTestsNeeded(changedFiles, {push: process.argv.includes('--push')})
+	// The editor formats with oxfmt and reads YAML with js-yaml, so for it every
+	// package counts. Of the tools, xcodegen writes its project.
+	const relevant = dropInertBumps(changedFiles, process.argv[3], {
+		tools: INERT_TOOLS.filter((tool) => tool !== 'xcodegen'),
+		packages: [],
+	})
+	const needed =
+		changedFiles.length === 0 ||
+		(relevant.length > 0 &&
+			dataEditorTestsNeeded(relevant, {push: process.argv.includes('--push')}))
 
 	console.error(
 		needed ? 'The data editor tests are needed.' : 'No changed file can reach the data editor.',

@@ -65,7 +65,7 @@ jobs:
             # new path alone, and the editor's loss of it goes unseen. Unquoted
             # paths, or git escapes the ø in Rølvaag and no pattern matches.
             if git -c core.quotePath=false diff --no-renames --name-only "$RANGE" > changed.txt; then
-              if needed_line=$(node scripts/data-editor-tests-needed.mjs changed.txt $PUSH); then
+              if needed_line=$(node scripts/data-editor-tests-needed.mjs changed.txt "$RANGE" $PUSH); then
                 echo "$needed_line"
               else
                 echo "scripts/data-editor-tests-needed.mjs failed; running the tests."
