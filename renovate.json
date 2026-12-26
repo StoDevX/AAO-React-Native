@@ -119,5 +119,27 @@
       "rangeStrategy": "replace"
     }
   ],
+  "customManagers": [
+    {
+      "description": "the Swift packages our config plugins add to the Xcode project, which Renovate's swift manager cannot see; strict semver ignores DebugSwift's rc-1.22.8 style tags",
+      "customType": "regex",
+      "managerFilePatterns": ["/^plugins/with-[a-z-]+\\.ts$/"],
+      "matchStrings": [
+        "const PACKAGE_URL = 'https://github\\.com/(?<depName>[^']+)\\.git'[\\s\\S]*?const PACKAGE_VERSION = '(?<currentValue>[^']+)'"
+      ],
+      "datasourceTemplate": "github-tags",
+      "versioningTemplate": "semver"
+    },
+    {
+      "description": "the same packages' resolved commits, which must match the plugins or the iOS build fails; MapLibre is left out, because its npm package sets that version",
+      "customType": "regex",
+      "managerFilePatterns": ["/^ios_scripts/Package\\.resolved$/"],
+      "matchStrings": [
+        "https://github\\.com/(?<depName>DebugSwift/DebugSwift|twostraws/KickstartSDK)\\.git\",\\s*\"state\" : \\{\\s*\"revision\" : \"(?<currentDigest>[a-f0-9]{40})\",\\s*\"version\" : \"(?<currentValue>[^\"]+)\""
+      ],
+      "datasourceTemplate": "github-tags",
+      "versioningTemplate": "semver"
+    }
+  ],
   "prConcurrentLimit": 4
 }
