@@ -123,6 +123,19 @@
       "matchPackageNames": ["oxlint", "oxlint-tsgolint"],
       "groupName": "oxlint",
       "schedule": ["at any time"]
+    },
+    {
+      "description": "look androidx up in Google's Maven repository, the only one that has it: the modules' build.gradle files name just mavenCentral(), whose rate limiting then fails the lookup, and Renovate leaves every grouped update alone in a run where any lookup fails",
+      "matchDatasources": ["maven"],
+      "matchPackageNames": ["androidx.**"],
+      "registryUrls": ["https://dl.google.com/android/maven2"]
+    },
+    {
+      "description": "hold Jetpack Compose in one group on the dashboard: our modules' views render inside @expo/ui's Host, so its versions follow @expo/ui's rather than the newest release",
+      "matchDatasources": ["maven"],
+      "matchPackageNames": ["androidx.compose.**"],
+      "groupName": "jetpack compose",
+      "dependencyDashboardApproval": true
     }
   ],
   "customManagers": [
