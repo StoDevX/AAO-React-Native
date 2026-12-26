@@ -1027,8 +1027,8 @@ importers:
   modules/legacy-contracts:
     dependencies:
       zod:
-        specifier: 4.6.5
-        version: 4.6.5
+        specifier: 4.6.6
+        version: 4.6.6
     devDependencies:
       '@jest/globals':
         specifier: 30.5.2

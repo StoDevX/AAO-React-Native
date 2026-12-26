@@ -9,7 +9,7 @@
     "test": "jest"
   },
   "dependencies": {
-    "zod": "4.6.5"
+    "zod": "4.6.6"
   },
   "devDependencies": {
     "@jest/globals": "30.5.2"
