@@ -83,11 +83,13 @@ function settingsByConfiguration(project: XcodeProject, target: string) {
 }
 
 describe('addDebugSwiftPackage', () => {
-	it('references the DebugSwift package from 1.0.0 up to the next major version', () => {
+	// A new DebugSwift release must not make the committed Package.resolved stale.
+	it('pins the DebugSwift package to a release', () => {
 		let project = addDebugSwiftPackage(loadProject(), 'AllAboutAnything')
 		let [reference] = Object.values(packageReferences(project))
 		assert.equal(reference.repositoryURL, '"https://github.com/DebugSwift/DebugSwift.git"')
-		assert.deepEqual(reference.requirement, {kind: 'upToNextMajorVersion', minimumVersion: '1.0.0'})
+		assert.equal(reference.requirement.kind, 'exactVersion')
+		assert.match(reference.requirement.version ?? '', /^\d+\.\d+\.\d+$/u)
 	})
 
 	it('lists the package on the project', () => {
@@ -165,6 +167,15 @@ describe('addDebugSwiftPackage', () => {
 		let project = addDebugSwiftPackage(loadProject(), 'AllAboutAnything')
 		let once = project.writeSync()
 		assert.equal(addDebugSwiftPackage(project, 'AllAboutAnything').writeSync(), once)
+	})
+
+	// Prebuild patches an existing ios/ in place, so a pin written by an older checkout is still there.
+	it('moves a package already on the project to the pinned release', () => {
+		let project = addDebugSwiftPackage(loadProject(), 'AllAboutAnything')
+		let pinned = project.writeSync()
+		let [reference] = Object.values(packageReferences(project))
+		reference.requirement = {kind: 'upToNextMajorVersion', minimumVersion: '1.0.0'}
+		assert.equal(addDebugSwiftPackage(project, 'AllAboutAnything').writeSync(), pinned)
 	})
 
 	it('throws when the target is missing', () => {
