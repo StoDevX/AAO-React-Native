@@ -411,7 +411,19 @@ if ! command -v claude >/dev/null; then
 	echo "claude is not installed; skipping the Claude Code mod tests"
 	exit 0
 fi
-claude plugin test .claude/skills/test-writing-reminder
+
+# Claude Code refuses to test a mod where its settings turn hooks off, as in
+# a cloud session. Nothing ran, so say so and pass; any other failure fails.
+status=0
+output="$(claude plugin test .claude/skills/test-writing-reminder 2>&1)" || status=$?
+printf '%s\n' "$output"
+case "$status:$output" in
+0:*) ;;
+*"hooks modules are turned off here"*)
+	echo "skipped: the Claude Code mod tests did not run"
+	;;
+*) exit "$status" ;;
+esac
 '''
 
 # --- Data ---
@@ -722,6 +734,7 @@ depends = [
 	"lint",
 	"tsc",
 	"test",
+	"test:claude-mods",
 	"validate-catalog-refs",
 	"validate-deps",
 	"validate-expo-versions",

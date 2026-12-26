@@ -1,3 +1,8 @@
+---
+name: add-screen
+description: Use when adding a screen or route to the app - where the route file goes, how its title and loading states are laid out, and how it gets a Home tile on each campus
+---
+
 # Add Screen Skill
 
 This skill provides a comprehensive guide for adding new screens to the All About Olaf React Native application. It covers all necessary steps including component creation, routing, TypeScript types, and integration with the app's existing architecture.
@@ -29,15 +34,17 @@ Before using this skill, ensure you have:
 - Icon and gradient for the home screen tile (if applicable)
 - Any sub-screens or related components
 
-**Determine where its route file goes.** There is one stack, declared in
-`app/_layout.tsx`, and no route groups:
+**Determine where its route file goes.** The main stack is declared in
+`app/_layout.tsx`, and there are no route groups. A few folders, such as
+`app/customize/`, have a `_layout.tsx` of their own for a sheet's stack or a
+set of tabs:
 - `app/` for a screen of its own, e.g. one opened from a Home tile
 - under another screen's folder when only that screen opens it
   (`app/student-work/job/description.tsx` is opened only from the job)
 
 ### Step 2: Create the Route File
 
-The app uses expo-router 57's file-based routing. **The route file IS the
+The app uses expo-router's file-based routing. **The route file IS the
 screen** — there is no separate view directory and no wrapper component to
 register elsewhere.
 
@@ -103,8 +110,11 @@ calls that must not fire until the loader's data resolves. See
 shape, and `app/about/privacy.tsx` for the simple chrome-plus-body shape.
 
 **Nothing may be added to `app/` that is not a route.** Every `.ts`/`.tsx`
-file under `app/` becomes a route in expo-router 57 — no test files, no
+file under `app/` becomes a route in expo-router — no test files, no
 helpers, no types there, even ones that feel private to one screen.
+
+**Then run `mise run chaos-routes`** and commit the regenerated
+`uitests/Chaos/ChaosRoutes.swift`. A test fails until it lists the new route.
 
 ### Step 3: Add Support Code to `source/features/`
 
@@ -140,15 +150,18 @@ let router = useRouter()
 router.navigate({pathname: '/directory/named/[title]', params: {title: contactTitle}})
 ```
 
-Any `.navigate(literal)` call site needs
-`useNavigation<NavigationProp<LegacyRootParamList>>()` for its typed generic;
-`router.navigate()` call sites don't need one.
-
 ### Step 5: Add to Home Screen Menu (if applicable)
 
-**Update `source/features/views.ts`:**
-- Add an entry to the `HomeViews()` array whose `view` is the route's path
-  (e.g. `'/screen-name'`), matching the file/folder name under `app/`.
+Each campus lists its own tiles, in order, in
+`source/campuses/<campus>/home-tiles.ts`: `edu-stolaf`, `edu-carleton`, and
+`example-college` for Wiki Monkeys, the made-up campus the UI tests run on.
+
+- Add an entry to the list of each campus that should show the screen. Its
+  `view` is the route's path (e.g. `'/screen-name'`), matching the file or
+  folder name under `app/`.
+- A tile's type is `ViewType`, in `source/features/views.ts`.
+- `source/campuses/__tests__/home-routes.test.ts` checks that every tile opens
+  a route that exists.
 
 **Example view addition:**
 
@@ -213,8 +226,11 @@ Any `.navigate(literal)` call site needs
 ### Common Issues
 
 **Screen not appearing in the home menu:**
-- Check that the `view` path in `source/features/views.ts` matches the route
-  file's path exactly
+- Check that the tile is in the `home-tiles.ts` of the campus the app is on
+- Check that its `view` opens the route file: a dynamic segment takes a real
+  value (`/schedule/sumo` opens `app/schedule/[id].tsx`), and a query such as
+  `?campus=edu.stolaf` may follow the path
+- Check that the tile is not `disabled`, or `devOnly` with dev mode off
 - Verify the route file is at the path the `view` names
 
 **A stray file broke the build:**
@@ -261,14 +277,15 @@ Use this checklist to ensure you've completed all necessary steps when adding a 
 - [ ] Component follows React Native and project patterns
 - [ ] Added proper TypeScript types
 - [ ] No test files, helpers, or non-route files added under `app/`
+- [ ] Ran `mise run chaos-routes` and committed the result
 
 ## Support Code
 - [ ] Non-route code (queries, types, row components, helpers) lives in `source/features/<feature>/`
 - [ ] Route file imports support code by relative path
 
 ## Home Screen Integration (if applicable)
-- [ ] Added an entry to `HomeViews()` in `source/features/views.ts`
-- [ ] The entry's `view` path matches the route file's path
+- [ ] Added a tile to `source/campuses/<campus>/home-tiles.ts` for each campus that shows it
+- [ ] The entry's `view` opens the route file, with a real value for any dynamic segment
 - [ ] Chose appropriate SF Symbol for `icon`
 - [ ] Selected appropriate `gradient` from `@frogpond/colors`
 
@@ -292,7 +309,7 @@ Use this checklist to ensure you've completed all necessary steps when adding a 
 ## Common Issues to Check
 
 ### Routing Issues
-- The route's `view` path in `source/features/views.ts` matches the file path under `app/`
+- The tile's `view` in `home-tiles.ts` opens the route file under `app/`
 - Dynamic segments (`[param].tsx`) match the params used in `useLocalSearchParams` and `router.navigate`
 - Screen is nested under the screen that opens it
 
