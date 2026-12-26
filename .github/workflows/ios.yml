@@ -5,16 +5,20 @@ on:
   pull_request:
   merge_group:
   workflow_dispatch:
+  # A push to master skips the tests its changes cannot reach. This runs the whole suite
+  # every night whatever changed, at about 3 or 4 am in Northfield.
+  schedule:
+    - cron: '23 9 * * *'
 
 permissions:
   contents: read
 
 concurrency:
-  # Each push to master gets its own group and is never cancelled, so every
-  # master commit keeps a result. Same-group runs would otherwise supersede
-  # one another.
-  group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
-  cancel-in-progress: ${{ github.event_name != 'push' }}
+  # Nothing on master is ever cancelled: each run there gets its own group. A
+  # push is tested only for its own changes, so if a later push could cancel
+  # it, native code followed by a lint update would never be tested.
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/master' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 
 env:
   # app.config.ts requires it; CI builds and tests All About Olaf.
@@ -405,9 +409,9 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # Only a pull request gets to skip. A push to master and a merge-queue run
-      # always run the whole suite, so a gate that is wrong is caught before it
-      # ships rather than after.
+      # A pull request and a push to master can skip, each judged on its own
+      # changes. A merge-queue run and the nightly one always run the whole
+      # suite, so a gate that is wrong is caught within a day.
       #
       # `if: always()` so this still runs after a failed checkout, and every
       # path below ends by reporting the `needed=true` set on line one --
@@ -416,20 +420,27 @@ jobs:
       - name: Decide
         id: gate
         if: always()
+        env:
+          # What to diff: a pull request against its merge base, a push against
+          # master's tip before it. Empty for any other event, which runs the
+          # suite, as does a diff that fails.
+          RANGE: >-
+            ${{ github.event_name == 'pull_request'
+            && format('{0}...{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha)
+            || github.event_name == 'push' && format('{0}..{1}', github.event.before, github.sha)
+            || '' }}
         run: |
           set -o pipefail
           needed_line=needed=true
 
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
+          if [ -n "$RANGE" ]; then
             # --no-renames, or a moved file is listed by its new path alone, and
-            # app code moved into __tests__/ would look inert.
-            if git diff --no-renames --name-only \
-              '${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}' \
-              > changed.txt
-            then
+            # app code moved into __tests__/ would look inert. Unquoted paths, or
+            # git escapes the ø in Rølvaag and an inert file is not recognised.
+            if git -c core.quotePath=false diff --no-renames --name-only "$RANGE" > changed.txt; then
               echo "Changed files:"
               cat changed.txt
-              # A pull request large enough to blow past a shell's ARG_MAX would
+              # A change large enough to blow past a shell's ARG_MAX would
               # make xargs invoke this once per chunk, each printing its own
               # `needed=` line -- changed.txt goes in as a path instead, so this
               # always runs the script exactly once.
@@ -456,8 +467,10 @@ jobs:
     needs: [uitest-gate]
     # Anything other than an explicit "false" from the gate means run it --
     # empty (the gate died before it could answer) defaults to needed, same
-    # as 'true' does.
+    # as 'true' does. !cancelled(), because without a status function GitHub
+    # adds success(), which would skip this whenever the gate failed.
     if: |
+      !cancelled() &&
       needs.uitest-gate.outputs.needed != 'false' &&
       !contains(github.event.pull_request.labels.*.name, 'ci/skip-e2e')
     outputs:
