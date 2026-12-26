@@ -5,6 +5,7 @@ import {TouchClaimView} from '@frogpond/touch-claim'
 
 import {FILLED_SYMBOL_WEIGHT} from '../../../../lib/filled-symbol-weight'
 import {HostedReminderPermissionSheet, useFollowToggle} from '../reminders'
+import type {Panel} from '../captions/captions-panel'
 import {ScratchableLogo} from '../scratchable-logo'
 import {logoImage, type Station} from '../stations'
 import {useRadioStore, useStationPlayback} from '../store'
@@ -50,8 +51,8 @@ export function FullLayout({
 	station: Station
 	logo: RadioLogo
 	showNextLogo?: () => void
-	showingSchedule?: boolean
-	onToggleSchedule?: () => void
+	panel?: Panel
+	onSelectPanel?: (panel: 'schedule' | 'captions') => void
 	viewportHeight?: number
 }): React.ReactNode {
 	let {playState} = useStationPlayback(station.id)
