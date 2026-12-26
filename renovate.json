@@ -131,6 +131,12 @@
       "registryUrls": ["https://dl.google.com/android/maven2"]
     },
     {
+      "description": "hold every androidx update on the dashboard: Expo's packages choose the versions the Android app builds with, so ours move when Expo's do rather than on each release",
+      "matchDatasources": ["maven"],
+      "matchPackageNames": ["androidx.**"],
+      "dependencyDashboardApproval": true
+    },
+    {
       "description": "hold Jetpack Compose in one group on the dashboard: our modules' views render inside @expo/ui's Host, so its versions follow @expo/ui's rather than the newest release",
       "matchDatasources": ["maven"],
       "matchPackageNames": ["androidx.compose.**"],
