@@ -4,44 +4,61 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import {after, before, describe, it} from 'node:test'
+import {parse} from 'yaml'
 
-import {dataEditorTestsNeeded} from './data-editor-tests-needed.mjs'
 import {REPO_ROOT} from './paths.mjs'
-import {uitestsNeeded} from './uitests-needed.mjs'
 
-/** The command a workflow lists a change's files with, taken from its Decide step. */
-function listCommand(workflow) {
+/** The step that decides whether a workflow's macOS tests run. */
+function gateStep(workflow, job) {
 	let text = fs.readFileSync(path.join(REPO_ROOT, '.github/workflows', workflow), 'utf8')
-	let command = text.match(/if (git .*"\$RANGE") > changed\.txt; then/u)?.[1]
-	assert.ok(command, `${workflow} lists no changed files`)
-	return command
+	return parse(text).jobs[job].steps.find((step) => step.id === 'gate')
 }
 
-// The gates read paths as git prints them, so these run the workflows' own
-// commands on a real repository.
-describe('the files a workflow gives its gate', () => {
+// The scripts' own tests give them clean paths. These run the workflows' steps
+// as written on a real repository, so they also cover the command that lists
+// the changed files and the flags a step passes.
+describe('the gates on macOS tests', () => {
 	let repo
 
 	let git = (...args) => execFileSync('git', args, {cwd: repo, encoding: 'utf8', stdio: 'pipe'})
 
-	/** Commits `change`, and gives the files `workflow` lists for it. */
-	function filesListed(workflow, change) {
+	/** Commits `change`, and gives the files each gate lists and what it decides. */
+	function decide(change, {push}) {
 		let from = git('rev-parse', 'HEAD').trim()
 		change()
 		git('add', '--all')
 		git('commit', '--quiet', '--message', 'change')
-		return execFileSync('bash', ['-c', listCommand(workflow)], {
-			cwd: repo,
-			encoding: 'utf8',
-			env: {...process.env, RANGE: `${from}..HEAD`},
-		})
-			.split('\n')
-			.filter(Boolean)
+		return {
+			editor: run(gateStep('data-editor.yml', 'gate'), from, push),
+			uitests: run(gateStep('ios.yml', 'uitest-gate'), from, push),
+		}
 	}
 
-	function write(file, text) {
+	function run(step, from, push) {
+		// What GitHub would work out for the variables the step declares.
+		let values = {RANGE: `${from}..HEAD`, PUSH: push ? '--push' : ''}
+		let declared = Object.keys(step.env).map((name) => [name, values[name]])
+		let output = path.join(repo, '.git/output')
+		fs.writeFileSync(output, '')
+		execFileSync('bash', ['-e', '-c', step.run], {
+			cwd: repo,
+			stdio: 'pipe',
+			env: {...process.env, ...Object.fromEntries(declared), GITHUB_OUTPUT: output},
+		})
+		return {
+			files: fs.readFileSync(path.join(repo, 'changed.txt'), 'utf8').split('\n').filter(Boolean),
+			output: fs.readFileSync(output, 'utf8').trim(),
+		}
+	}
+
+	let write = (file, text) => () => {
 		fs.mkdirSync(path.dirname(path.join(repo, file)), {recursive: true})
 		fs.writeFileSync(path.join(repo, file), text)
+	}
+
+	let move = (from, to) => () => {
+		fs.mkdirSync(path.dirname(path.join(repo, to)), {recursive: true})
+		fs.renameSync(path.join(repo, from), path.join(repo, to))
 	}
 
 	before(() => {
@@ -50,37 +67,35 @@ describe('the files a workflow gives its gate', () => {
 		git('config', 'user.name', 'Test')
 		git('config', 'user.email', 'test@example.com')
 		git('config', 'commit.gpgsign', 'false')
-		write('macos/DataEditor/AppModel.swift', 'struct AppModel {}\n')
-		write('source/lib/colors.ts', 'export const gold = "#8B7512"\n')
+		// The steps run the scripts from the checkout's root.
+		fs.symlinkSync(path.join(REPO_ROOT, 'scripts'), path.join(repo, 'scripts'))
+		write('.git/info/exclude', '/scripts\n/changed.txt\n')()
+		write('macos/DataEditor/AppModel.swift', 'struct AppModel {}\n')()
+		write('source/lib/colors.ts', 'export const gold = "#8B7512"\n')()
 		git('add', '--all')
 		git('commit', '--quiet', '--message', 'start')
 	})
 
 	after(() => fs.rmSync(repo, {recursive: true, force: true}))
 
-	it('names a file whose name is not ASCII as it is', () => {
+	it('read a file name that is not ASCII, and test data on a push alone', () => {
 		let library = 'data/building-hours/4-3-rølvaag-library.yaml'
 
-		let files = filesListed('data-editor.yml', () => write(library, 'name: one\n'))
-		assert.equal(dataEditorTestsNeeded(files, {push: true}), true)
+		let push = decide(write(library, 'name: one\n'), {push: true})
+		assert.deepEqual(push.editor, {files: [library], output: 'needed=true'})
+		assert.deepEqual(push.uitests, {files: [library], output: 'needed=false'})
 
-		files = filesListed('ios.yml', () => write(library, 'name: two\n'))
-		assert.equal(uitestsNeeded(files), false)
+		let pullRequest = decide(write(library, 'name: two\n'), {push: false})
+		assert.deepEqual(pullRequest.editor, {files: [library], output: 'needed=false'})
 	})
 
-	it('names where a moved file came from', () => {
-		let move = (from, to) => () => {
-			fs.mkdirSync(path.dirname(path.join(repo, to)), {recursive: true})
-			fs.renameSync(path.join(repo, from), path.join(repo, to))
-		}
+	it('see where a moved file came from', () => {
+		let [model, moved] = ['macos/DataEditor/AppModel.swift', 'docs/AppModel.swift']
+		let {editor} = decide(move(model, moved), {push: true})
+		assert.deepEqual(editor, {files: [moved, model], output: 'needed=true'})
 
-		let files = filesListed(
-			'data-editor.yml',
-			move('macos/DataEditor/AppModel.swift', 'docs/AppModel.swift'),
-		)
-		assert.equal(dataEditorTestsNeeded(files, {push: true}), true)
-
-		files = filesListed('ios.yml', move('source/lib/colors.ts', 'source/lib/__tests__/colors.ts'))
-		assert.equal(uitestsNeeded(files), true)
+		let [colors, mock] = ['source/lib/colors.ts', 'source/lib/__tests__/colors.ts']
+		let {uitests} = decide(move(colors, mock), {push: true})
+		assert.deepEqual(uitests, {files: [mock, colors], output: 'needed=true'})
 	})
 })
