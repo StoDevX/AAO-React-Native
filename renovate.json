@@ -99,6 +99,12 @@
       "dependencyDashboardApproval": true
     },
     {
+      "description": "hold the metro packages pnpm-workspace.yaml overrides, and move them as one PR: they must match the version @expo/metro pins, because Expo's metro bundles the app and metro-runtime ends up inside that bundle, so they move when Expo does",
+      "matchPackageNames": ["metro-runtime", "metro-source-map", "metro-symbolicate"],
+      "groupName": "metro",
+      "dependencyDashboardApproval": true
+    },
+    {
       "description": "let expo's own patch releases open a pull request weekly, rather than waiting on the dashboard: the SDK ships around twenty-two of them a cycle, and holding every one is how the app ends up several patches behind. Expect the pull request to be red -- validate-expo-versions names the packages the new SDK moved, and that list is the work order. Its own group, so it never waits behind an SDK package the dashboard is holding. The SDK major stays a decision.",
       "matchPackageNames": ["expo"],
       "matchUpdateTypes": ["patch"],
