@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.10.1
+
+### Patch Changes
+
+- 89f9901: Places that are closed for a break now say "Closed" in the hours list and on the map.
+
 ## 2.10.0
 
 ### Minor Changes
