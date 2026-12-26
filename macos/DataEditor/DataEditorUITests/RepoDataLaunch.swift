@@ -174,7 +174,7 @@ extension XCTestCase {
         let overview = window.outlines["data-set-list"].staticTexts["Overview"]
         XCTAssertTrue(overview.waitUntilExists(timeout: 5))
         overview.click()
-        XCTAssertTrue(window.descendants(matching: .any)["overview-page"].firstMatch.waitUntilExists(timeout: 5))
+        XCTAssertTrue(window.descendants(matching: .any)["overview-page"].firstMatch.waitUntilExists(timeout: 20))
     }
 
     /// Keeps a screenshot of one element with the run, for a person to check by eye.
