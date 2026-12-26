@@ -301,6 +301,9 @@ jobs:
           # lost exactly when it would say what was hanging. 2>&1 so warnings
           # and errors go through the formatter with everything else instead
           # of interleaving raw.
+          #
+          # ARCHS, because with no destination named xcodebuild compiles every
+          # file for Intel as well, and the shards' runners are arm64.
           NSUnbufferedIO=YES xcodebuild build-for-testing \
             -workspace ios/AllAboutAnything.xcworkspace \
             -scheme AllAboutAnything \
@@ -308,6 +311,7 @@ jobs:
             -sdk iphonesimulator \
             -derivedDataPath ios/build \
             -only-testing:AllAboutAnythingUITests \
+            ARCHS=arm64 \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
