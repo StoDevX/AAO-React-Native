@@ -13,12 +13,13 @@ schedule:
       - {days: [Su, Mo, Tu, We, Th], from: '7:00am', to: '12:00am'}
       - {days: [Fr, Sa], from: '7:00am', to: '1:00am'}
 
-# https://wp.stolaf.edu/current-students/breaks/ (winter 2026–27, checked 2026-12-12)
+# https://wp.stolaf.edu/current-students/breaks/ (winter 2026–27, checked 2026-12-25)
 breakSchedule:
   winter:
     - title: Hours
       hours:
-        - {days: [Mo, Tu, We], from: '11:00am', to: '6:00pm'}
+        - {days: [Mo], from: '11:00am', to: '8:00pm'}
+        - {days: [Tu, We], from: '11:00am', to: '6:00pm'}
   winterFirstDay:
     - title: Hours
       hours:

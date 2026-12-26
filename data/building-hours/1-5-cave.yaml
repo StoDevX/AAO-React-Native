@@ -12,7 +12,8 @@ schedule:
       - {days: [Sa, Su], from: '1:00pm', to: '9:00pm'}
 
 # https://stolaf.cafebonappetit.com/cafe/the-cave/ lists 1–9pm December 16–21, 2026
-# (checked 2026-12-12). It gives nothing for winter break.
+# (checked 2026-12-12). Its special hours list December 23–January 2 as closed
+# and January 3, 2027 as 5–9pm (checked 2026-12-25).
 breakSchedule:
   finals:
     - title: Hours
@@ -24,3 +25,9 @@ breakSchedule:
       hours:
         - {days: [Sa, Su, Mo], from: '1:00pm', to: '9:00pm'}
         - {days: [Tu], from: '11:00am', to: '9:00pm'}
+  winter:
+    - {title: Hours, isPhysicallyOpen: false, hours: [], notes: Closed for Winter Break}
+  winterLastDay:
+    - title: Hours
+      hours:
+        - {days: [Su], from: '5:00pm', to: '9:00pm'}

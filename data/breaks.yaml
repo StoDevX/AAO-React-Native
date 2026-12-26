@@ -61,10 +61,19 @@ breaks:
   winterFirstDay:
     name: First day of Winter Break
     date: '2026-12-23'
+  # https://wp.stolaf.edu/lits/about/building-hours/ lists closures through December 27 only.
+  winterLitsClosure:
+    name: Library and IT Services holiday closure
+    start: '2026-12-24'
+    end: '2026-12-27'
   winterBetweenHolidays:
     name: Between Christmas and New Year's Day
     start: '2026-12-28'
     end: '2026-12-31'
+  # https://wp.stolaf.edu/current-students/breaks/ (checked 2026-12-25)
+  winterPackagePickup:
+    name: Winter Break package pickup
+    date: '2026-12-30'
   winterLastDay:
     name: Last day of Winter Break
     date: '2027-01-03'
