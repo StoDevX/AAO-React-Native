@@ -303,7 +303,7 @@ const INLINE_PUNCTUATION = /([\\`*_[\]])/gu
 function escapeInline(text: string): string {
 	// A non-breaking space is a space as far as markdown is concerned, and
 	// leaving it in defeats every trim downstream.
-	return text.replaceAll('\xA0', ' ').replace(INLINE_PUNCTUATION, '\\$1')
+	return text.replaceAll('\xA0', ' ').replaceAll(INLINE_PUNCTUATION, '\\$1')
 }
 
 /** Escapes punctuation that only means something at the start of a line, so

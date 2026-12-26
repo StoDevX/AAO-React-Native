@@ -9,6 +9,7 @@ import * as ReactNative from 'react-native'
  */
 export function loadBeforeTests(...names: Array<keyof typeof ReactNative>): void {
 	for (let name of names) {
+		// oxlint-disable-next-line typescript/no-meaningless-void-operator -- reading the export is what loads it
 		void ReactNative[name]
 	}
 }

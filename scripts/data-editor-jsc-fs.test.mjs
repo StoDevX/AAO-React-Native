@@ -27,6 +27,7 @@ describe("the JavaScriptCore stand-in for node:fs, against Node's own", () => {
 		try {
 			for (let call of ['readFileSync', 'readdirSync', 'statSync', 'lstatSync']) {
 				assert.deepEqual(
+					// oxlint-disable-next-line import/namespace -- the loop above names only functions the stand-in exports
 					shape(() => standIn[call](missing)),
 					shape(() => nodeFs[call](missing)),
 					call,

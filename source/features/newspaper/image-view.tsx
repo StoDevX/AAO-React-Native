@@ -19,7 +19,7 @@ import {RemotePhoto} from './remote-photo'
 import type {MessStory, Photo} from './types'
 
 /** A hairline rule and a soft shadow, as a print is mounted on a page. */
-const FRAMED = [border({color: faded, width: 1}), shadow({color: printShadow, radius: 4, y: 2})]
+const FRAMED = [border({content: faded, width: 1}), shadow({color: printShadow, radius: 4, y: 2})]
 
 type FramedPhotoProps = {url: string; width: number; height: number}
 

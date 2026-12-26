@@ -13,7 +13,7 @@ const severitySchema = z
 
 const platformSchema = z.union([z.literal('ios'), z.literal('android'), z.literal('native')])
 
-const campusSchema = z.string().refine(isCampusId, {message: 'Not a campus id'})
+const campusSchema = z.string().refine(isCampusId, {error: 'Not a campus id'})
 
 const dateTimeString = z
 	.string()
@@ -41,7 +41,7 @@ const conditionRuleSchema = z
 				value.startDate ??
 				value.endDate,
 			),
-		{message: 'Condition rule must include at least one filter'},
+		{error: 'Condition rule must include at least one filter'},
 	)
 
 type ConditionInput =

@@ -45,6 +45,8 @@ export const ServerUrlSection = ({campus}: Props): React.ReactElement => {
 
 	React.useEffect(() => {
 		if (serverUrlQuery.data !== undefined) {
+			// The field starts from the stored URL, which arrives after the first render.
+			// oxlint-disable-next-line react/set-state-in-effect
 			setServerAddress(serverUrlQuery.data)
 			serverAddressState.set(serverUrlQuery.data)
 		}
