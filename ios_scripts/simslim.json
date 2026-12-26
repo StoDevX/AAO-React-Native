@@ -1,0 +1,6 @@
+{
+  "name": "all-about-olaf",
+  "description": "Services the app and its UI tests never use. Kept: web views and universal links (web), the photo picker (assetsd), and the Add to Calendar editor (calaccessd, contactsd).",
+  "except": ["web"],
+  "keep": ["com.apple.assetsd", "com.apple.calaccessd", "com.apple.contactsd"]
+}

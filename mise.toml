@@ -46,6 +46,13 @@ done
 codesign --force --sign - --timestamp=none "$MISE_TOOL_INSTALL_PATH/axe"
 """
 
+# Turns off the simulator's background services the app never uses; see
+# ios_scripts/simslim.json. macOS on Apple silicon only: it drives simctl, and
+# its releases carry no Intel build.
+[tools."github:MobAI-App/simslim"]
+version = "0.19.0"
+os = ["macos/arm64"]
+
 # Sentry's Xcode build phases upload source maps and dSYMs with this, found
 # through SENTRY_CLI_EXECUTABLE, rather than the npm @sentry/cli that
 # pnpm-workspace.yaml drops. Pinned to the version @sentry/react-native pins.
@@ -143,6 +150,15 @@ run = '''
 eval "set -- $usage_args"
 expo run:ios ${usage_device:+--device "$usage_device"} "$@"
 '''
+
+# `on` leaves a shutdown simulator booted, and reboots a booted one if anything
+# changes. The setting outlives reboots; `simslim off <udid>` undoes it.
+[tasks."simulator:slim"]
+description = "Turn off the iOS services the app never uses on a simulator, to save memory"
+usage = '''
+  arg "<udid>" help="The simulator's UDID, from `simslim list`" env="SIMULATOR_UDID"
+'''
+run = 'simslim on "${usage_udid?}" --profile ios_scripts/simslim.json'
 
 [tasks.start]
 description = "Start Metro bundler"
