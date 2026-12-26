@@ -103,7 +103,7 @@ catalog:
   # moves too, and downward always. Naming the version once removes the
   # question.
   react: '19.3.0'
-  react-native: '0.88.0'
+  react-native: '0.88.2'
 
 # dependency version overrides (used to live in package.json)
 overrides:
@@ -117,9 +117,9 @@ overrides:
   'metro-source-map@': '0.87.1'
   'metro-symbolicate@': '0.87.1'
   '@react-native/metro-config': '-'
-  # expo-system-ui asks for ^0.88.1 and floats past the 0.88.0 react-native
+  # expo-system-ui asks for ^0.88.1 and can float past the 0.88.2 react-native
   # ships with, installing a second copy of the same colour parser.
-  '@react-native/normalize-colors': '0.88.0'
+  '@react-native/normalize-colors': '0.88.2'
   '@react-native/community-cli-plugin': '-'
   # others
   'babel-jest@29': '30.5.2'
@@ -202,7 +202,7 @@ patchedDependencies:
   react-native-change-icon@5.0.0: patches/react-native-change-icon@5.0.0.patch
   react-native-screens@4.30.0: patches/react-native-screens@4.30.0.patch
   react-native-webview@14.0.1: patches/react-native-webview@14.0.1.patch
-  react-native@0.88.0: patches/react-native@0.88.0.patch
+  react-native@0.88.2: patches/react-native@0.88.2.patch
 permissions:
   expo-sqlite:
     skills: true

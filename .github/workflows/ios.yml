@@ -259,10 +259,17 @@ jobs:
       - name: Zero the ccache statistics
         run: ccache --zero-stats
 
+      # Expo compiles Reanimated, Worklets and a few other libraries for the
+      # React Native versions its SDK recommends, and pod install downloads
+      # those only when told where they are; this is the address EAS Build uses.
+      # The path names the exact library, React Native and Hermes versions, and
+      # one Expo has not published is built from source. Only this job's
+      # simulator build sets it: the downloads are not checked by checksum.
       - name: Generate the native project
         run: mise run prebuild
         env:
           USE_CCACHE: '1'
+          EXPO_PRECOMPILED_MODULES_BASE_URL: https://storage.googleapis.com/eas-build-precompiled-modules/
 
       # Xcode Cloud resolves Swift packages with automatic resolution off, so
       # it insists on a Package.resolved inside the .xcworkspace. That path is
