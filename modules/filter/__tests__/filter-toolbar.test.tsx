@@ -8,6 +8,7 @@ import type {Filter, ListFilterOption} from '../types'
 
 // Loaded now rather than in the first test to render one: Jest's stand-in for
 // a ScrollView is slow enough to load to time a test out on a busy machine.
+// oxlint-disable-next-line typescript/no-meaningless-void-operator -- reading the export is what loads it
 void ScrollView
 
 type Item = {isVegetarian: boolean; dietaryTags: string[]}

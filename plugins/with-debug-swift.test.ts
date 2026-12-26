@@ -54,7 +54,7 @@ function projectPackages(project: XcodeProject): Reference[] {
 
 function targetProducts(project: XcodeProject, target: string): Reference[] {
 	let native = project.pbxNativeTargetSection()[project.findTargetKey(target) as string]
-	if (typeof native === 'string') throw new Error('no target')
+	if (typeof native === 'string') throw new TypeError('no target')
 	return native.packageProductDependencies as Reference[]
 }
 
@@ -69,14 +69,14 @@ function removalPhase(project: XcodeProject): {shellScript: string} | undefined 
 function settingsByConfiguration(project: XcodeProject, target: string) {
 	let key = project.findTargetKey(target) as string
 	let native = project.pbxNativeTargetSection()[key]
-	if (typeof native === 'string') throw new Error('no target')
+	if (typeof native === 'string') throw new TypeError('no target')
 	let list = project.pbxXCConfigurationList()[native.buildConfigurationList]
-	if (typeof list === 'string') throw new Error('no configuration list')
+	if (typeof list === 'string') throw new TypeError('no configuration list')
 	let section = project.pbxXCBuildConfigurationSection()
 	return Object.fromEntries(
 		list.buildConfigurations.map((entry) => {
 			let configuration = section[entry.value]
-			if (typeof configuration === 'string') throw new Error('no configuration')
+			if (typeof configuration === 'string') throw new TypeError('no configuration')
 			return [configuration.name, configuration.buildSettings as Record<string, string>]
 		}),
 	)
@@ -134,7 +134,7 @@ describe('addDebugSwiftPackage', () => {
 
 		let native =
 			project.pbxNativeTargetSection()[project.findTargetKey('AllAboutAnything') as string]
-		if (typeof native === 'string') throw new Error('no target')
+		if (typeof native === 'string') throw new TypeError('no target')
 		assert.ok(native.buildPhases.some((entry) => entry.comment === REMOVAL_PHASE))
 	})
 
@@ -142,7 +142,7 @@ describe('addDebugSwiftPackage', () => {
 		let project = loadProject()
 		let native =
 			project.pbxNativeTargetSection()[project.findTargetKey('AllAboutAnything') as string]
-		if (typeof native === 'string') throw new Error('no target')
+		if (typeof native === 'string') throw new TypeError('no target')
 		project.getFirstProject().firstProject.packageReferences = [{value: 'EXISTINGPACKAGE'}]
 		native.packageProductDependencies = [{value: 'EXISTINGPRODUCT'}]
 

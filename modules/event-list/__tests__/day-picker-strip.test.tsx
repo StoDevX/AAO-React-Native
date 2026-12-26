@@ -8,6 +8,7 @@ import {DayPickerStrip} from '../day-picker-strip'
 
 // Loaded now rather than in the first test to render one: Jest's stand-in for
 // a ScrollView is slow enough to load to time a test out on a busy machine.
+// oxlint-disable-next-line typescript/no-meaningless-void-operator -- reading the export is what loads it
 void ScrollView
 
 // A Sunday, so "this week" runs 2026-08-23 (Sun) through 2026-08-29 (Sat).

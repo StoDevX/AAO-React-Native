@@ -101,7 +101,12 @@ function FaqView(): React.ReactNode {
 			contentContainerStyle={styles.container}
 			contentInsetAdjustmentBehavior="automatic"
 			refreshControl={
-				<RefreshControl onRefresh={async () => void (await refetch())} refreshing={isRefetching} />
+				<RefreshControl
+					onRefresh={async () => {
+						await refetch()
+					}}
+					refreshing={isRefetching}
+				/>
 			}
 			style={styles.scrollView}
 		>

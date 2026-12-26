@@ -39,7 +39,9 @@ export default function WebcamsPage(): React.ReactNode {
 				contentInsetAdjustmentBehavior="automatic"
 				refreshControl={
 					<RefreshControl
-						onRefresh={async () => void (await refetch())}
+						onRefresh={async () => {
+							await refetch()
+						}}
 						refreshing={isRefetching}
 					/>
 				}
