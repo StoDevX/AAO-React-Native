@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Decide whether a pull request's changes can reach the Mac data editor.
+ * Decide whether a pull request's changes, or a push to master's, can reach
+ * the Mac data editor.
  *
  * The editor's tests take a macOS runner, and most pull requests touch only
  * the phone app or the data. The rule is the reverse of the UI-test gate's:

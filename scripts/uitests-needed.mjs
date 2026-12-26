@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Decide whether a pull request's changes can reach the UITests at all.
+ * Decide whether a pull request's changes, or a push to master's, can reach
+ * the UITests at all.
  *
  * Three macOS shards is the most expensive thing a pull request does, and a
  * change to a Markdown file or a Jest test cannot alter what a UITest sees. The
