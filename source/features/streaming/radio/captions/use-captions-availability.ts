@@ -1,6 +1,7 @@
 import type {Station} from '../stations'
 import {useRadioStore, useStationPlayback} from '../store'
 import {captionsAvailability, type CaptionsAvailability} from './captions-panel'
+import {useCaptionsSwitch} from './captions-switch'
 
 /**
  * Whether `station`, the one the sheet shows, can be captioned now; see
@@ -10,5 +11,6 @@ import {captionsAvailability, type CaptionsAvailability} from './captions-panel'
 export function useCaptionsAvailability(station: Station): CaptionsAvailability {
 	let {playState} = useStationPlayback(station.id)
 	let viewedIsPlaying = useRadioStore((state) => state.stationId === station.id)
-	return captionsAvailability({station, viewedIsPlaying, playState})
+	let switchedOn = useCaptionsSwitch()
+	return switchedOn ? captionsAvailability({station, viewedIsPlaying, playState}) : 'off'
 }

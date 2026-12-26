@@ -13,7 +13,8 @@ import {AirPlayButton} from './airplay-button'
 /**
  * The bottom row, after Music's: Call, Chat, AirPlay, and the schedule where
  * the queue sits, each labelled. Chat shows dimmed for a station without one,
- * and so does Captions, unless the station is loaded and can be captioned.
+ * and so does Captions, unless the station is loaded and can be captioned;
+ * switched off, Captions is left out.
  * Schedule and Captions each pick the panel that takes the record's place.
  */
 export function StationActionRow({
@@ -54,8 +55,8 @@ export function StationActionRow({
 				role="link"
 			/>
 			<AirPlayButton />
-			{/* Captions need Apple's speech engine. */}
-			{Platform.OS === 'android' ? null : (
+			{/* Captions need Apple's speech engine, and can be switched off from the server. */}
+			{Platform.OS === 'android' || availability === 'off' ? null : (
 				<ActionButton
 					accessibilityLabel={captionsButtonLabel(availability, station.stationName)}
 					icon="captions.bubble"

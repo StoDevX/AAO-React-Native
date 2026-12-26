@@ -475,8 +475,9 @@ two differ, and takes over again once KSTO edits the post.
 
 `data/features.yaml` turns a feature on or off in App Store builds without a
 release. Today it holds one switch per radio station, which follows each
-station's agreement to be played in the app. Every app reads the same file,
-from St. Olaf's server (`/v1/features`, a redirect to Pages).
+station's agreement to be played in the app, and one for the radio's live
+captions. Every app reads the same file, from St. Olaf's server
+(`/v1/features`, a redirect to Pages).
 
 A station is on only when the file says `enabled: true`. Until a fetch
 succeeds, or for a station the file leaves out, it is off; a failed fetch keeps
@@ -488,7 +489,8 @@ though it does show the Now Playing bar.
 Play and resume fetch the file afresh; otherwise it is fetched when the app
 comes back after an hour. Pages caches it for ten minutes, so a merged change
 takes that long to reach phones. `source/lib/feature-switches.ts` fetches it,
-and a feature reads its own key (the radio's is `station-flags.ts`).
+and a feature reads its own key (the radio's is `station-flags.ts`, its
+captions' `captions/captions-switch.ts`).
 
 To see a switch work on a simulator, without a Release build:
 

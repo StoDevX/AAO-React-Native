@@ -5,8 +5,11 @@ import type {RadioPlayState} from '../types'
 /** What takes the record's place in the sheet: the record itself, today's schedule, or the captions. */
 export type Panel = 'record' | 'schedule' | 'captions'
 
-/** Whether captions can run for the viewed station, and if not, why. */
-export type CaptionsAvailability = 'available' | 'unsupported' | 'not-playing'
+/**
+ * Whether captions can run for the viewed station, and if not, why. `off` is
+ * captions switched off in `data/features.yaml`, which hides their button.
+ */
+export type CaptionsAvailability = 'available' | 'unsupported' | 'not-playing' | 'off'
 
 type StationState = {
 	station: Pick<Station, 'captionsSupported'>
@@ -32,7 +35,7 @@ export function captionsAvailability({
 
 /** The Captions button's accessibility label: its name, or why it is dimmed. */
 export function captionsButtonLabel(
-	availability: CaptionsAvailability,
+	availability: Exclude<CaptionsAvailability, 'off'>,
 	stationName: string,
 ): string {
 	switch (availability) {
