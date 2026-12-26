@@ -266,10 +266,18 @@ jobs:
       # one Expo has not published is built from source. Only this job's
       # simulator build sets it: the downloads are not checked by checksum.
       - name: Generate the native project
-        run: mise run prebuild
+        run: |
+          set -o pipefail
+          mise run prebuild 2>&1 | tee "$RUNNER_TEMP/prebuild.log"
         env:
           USE_CCACHE: '1'
           EXPO_PRECOMPILED_MODULES_BASE_URL: https://storage.googleapis.com/eas-build-precompiled-modules/
+
+      # Reanimated and Worklets crash the app at launch when only one of them is
+      # precompiled (expo/expo#47799), and building both from source is the slow
+      # build the downloads are there to avoid. Neither fails pod install.
+      - name: Check Reanimated and Worklets came precompiled
+        run: node scripts/check-precompiled-pods.mjs "$RUNNER_TEMP/prebuild.log" RNReanimated RNWorklets
 
       # Xcode Cloud resolves Swift packages with automatic resolution off, so
       # it insists on a Package.resolved inside the .xcworkspace. That path is
