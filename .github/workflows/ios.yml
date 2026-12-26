@@ -435,8 +435,9 @@ jobs:
 
           if [ -n "$RANGE" ]; then
             # --no-renames, or a moved file is listed by its new path alone, and
-            # app code moved into __tests__/ would look inert.
-            if git diff --no-renames --name-only "$RANGE" > changed.txt; then
+            # app code moved into __tests__/ would look inert. Unquoted paths, or
+            # git escapes the ø in Rølvaag and an inert file is not recognised.
+            if git -c core.quotePath=false diff --no-renames --name-only "$RANGE" > changed.txt; then
               echo "Changed files:"
               cat changed.txt
               # A change large enough to blow past a shell's ARG_MAX would

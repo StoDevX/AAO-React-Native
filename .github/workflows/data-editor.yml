@@ -62,8 +62,9 @@ jobs:
 
           if [ -n "$RANGE" ]; then
             # --no-renames, or a file moved out of the editor is listed by its
-            # new path alone, and the editor's loss of it goes unseen.
-            if git diff --no-renames --name-only "$RANGE" > changed.txt; then
+            # new path alone, and the editor's loss of it goes unseen. Unquoted
+            # paths, or git escapes the ø in Rølvaag and no pattern matches.
+            if git -c core.quotePath=false diff --no-renames --name-only "$RANGE" > changed.txt; then
               if needed_line=$(node scripts/data-editor-tests-needed.mjs changed.txt $PUSH); then
                 echo "$needed_line"
               else
@@ -80,7 +81,9 @@ jobs:
   test:
     name: Test the data editor
     needs: [gate]
-    if: always() && needs.gate.outputs.needed != 'false'
+    # !cancelled() rather than always(), which would keep this job waiting for
+    # a Mac after its run was superseded, and the newer run waiting behind it.
+    if: ${{ !cancelled() && needs.gate.outputs.needed != 'false' }}
     runs-on: xcode-27
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
