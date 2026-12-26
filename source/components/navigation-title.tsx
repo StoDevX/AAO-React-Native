@@ -1,5 +1,5 @@
 import * as React from 'react'
-import {StyleSheet} from 'react-native'
+import {Platform, StyleSheet} from 'react-native'
 import {Stack} from 'expo-router'
 import {Host, Text, VStack} from '@expo/ui/swift-ui'
 import {
@@ -57,8 +57,10 @@ export function TitleStack(props: {
 	subtitle: React.ReactNode
 	titleModifiers?: ModifierConfig[]
 }): React.ReactNode {
+	// Android's top app bar sets its title at the start, after the navigation
+	// icon; iOS centres it.
 	return (
-		<VStack spacing={0}>
+		<VStack alignment={Platform.OS === 'android' ? 'leading' : 'center'} spacing={0}>
 			<Text modifiers={props.titleModifiers ?? TITLE_MODIFIERS}>{props.name}</Text>
 			{props.subtitle}
 		</VStack>
@@ -114,7 +116,7 @@ export function NavigationTitle({
 				{/* An explicit size rather than `matchContents`: a navigation bar
 				    gives its title view no size to match, so a self-sizing host
 				    collapses and takes the title with it. */}
-				<Host style={TITLE_HOST_STYLE}>
+				<Host alignment="center" style={TITLE_HOST_STYLE}>
 					<VStack
 						modifiers={[
 							...readAsOneTitle(spoken, {isButton: false}),
@@ -145,5 +147,9 @@ const styles = StyleSheet.create({
 	},
 })
 
-/** The size of a two-line title's host, for a title drawn by hand around `TitleStack`. */
+/**
+ * The size of a two-line title's host, for a title drawn by hand around `TitleStack`.
+ * Give the host `alignment="center"` too: a `Host` puts content smaller than
+ * itself in its top leading corner.
+ */
 export const TITLE_HOST_STYLE = styles.host

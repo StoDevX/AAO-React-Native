@@ -1,13 +1,22 @@
 import * as React from 'react'
 import {Section, Text, TextField, useNativeState} from '@expo/ui/swift-ui'
-import {disabled, onSubmit, submitLabel} from '@expo/ui/swift-ui/modifiers'
+import {
+	autocorrectionDisabled,
+	disabled,
+	keyboardType,
+	onSubmit,
+	submitLabel,
+	textInputAutocapitalization,
+} from '@expo/ui/swift-ui/modifiers'
 import {Restart} from 'react-native-restart-newarch'
 import * as storage from '../../lib/storage'
 import type {CampusDefinition} from '../../campuses'
 import {useMutation, useQuery} from '@tanstack/react-query'
 import {serverUrlOptions} from './query'
 import {useServerDiscovery} from './use-server-discovery'
+import {WorkerPreviewsSection} from './worker-previews-section'
 import {ActionRow, NavigationRow} from '../../components/rows'
+import {uiCase} from '../../lib/ui-case'
 
 const isHttpUrl = (value: string): boolean => {
 	try {
@@ -32,10 +41,12 @@ export const ServerUrlSection = ({campus}: Props): React.ReactElement => {
 	let serverUrlQuery = useQuery(urlOptions)
 	let {isLoading} = serverUrlQuery
 
-	const discoveredServers = useServerDiscovery()
+	const discoveredServers = useServerDiscovery(campus.id)
 
 	React.useEffect(() => {
 		if (serverUrlQuery.data !== undefined) {
+			// The field starts from the stored URL, which arrives after the first render.
+			// oxlint-disable-next-line react/set-state-in-effect
 			setServerAddress(serverUrlQuery.data)
 			serverAddressState.set(serverUrlQuery.data)
 		}
@@ -51,6 +62,11 @@ export const ServerUrlSection = ({campus}: Props): React.ReactElement => {
 	})
 
 	let reload = () => storeServerAddress.mutate()
+
+	const chooseServer = (url: string) => {
+		setServerAddress(url)
+		serverAddressState.set(url)
+	}
 
 	const isUrlValid = isHttpUrl(serverAddress)
 	const isValid = isUrlValid || serverAddress.length === 0
@@ -68,6 +84,9 @@ export const ServerUrlSection = ({campus}: Props): React.ReactElement => {
 					<>
 						<TextField
 							modifiers={[
+								keyboardType('url'),
+								textInputAutocapitalization('never'),
+								autocorrectionDisabled(),
 								submitLabel('done'),
 								onSubmit(reload),
 								disabled(storeServerAddress.isPending),
@@ -85,19 +104,21 @@ export const ServerUrlSection = ({campus}: Props): React.ReactElement => {
 				)}
 			</Section>
 			{discoveredServers.length > 0 && (
-				<Section footer={<Text>Tap a server to use it.</Text>} title="Local Servers">
+				<Section title={uiCase('Local Servers')}>
 					{discoveredServers.map((server) => (
 						<NavigationRow
 							key={server.url}
-							onPress={() => {
-								setServerAddress(server.url)
-								serverAddressState.set(server.url)
-							}}
+							onPress={() => chooseServer(server.url)}
 							title={server.url}
 						/>
 					))}
 				</Section>
 			)}
+			<WorkerPreviewsSection
+				campus={campus.id}
+				currentUrl={serverAddress}
+				onSelect={chooseServer}
+			/>
 		</>
 	)
 }

@@ -1,3 +1,4 @@
+import {Platform} from 'react-native'
 import Constants from 'expo-constants'
 
 /** Which app a build is: All About Olaf, CARLS, or All About Anything. */
@@ -30,3 +31,11 @@ export const PRIMARY_ICON: string | null =
 	typeof Constants.expoConfig?.extra?.primaryIcon === 'string'
 		? Constants.expoConfig.extra.primaryIcon
 		: null
+
+/**
+ * Whether this app has a feature request board: the variant has a key, as
+ * app.config.ts says, and the platform has the board. KickstartSignal ships
+ * for iOS alone.
+ */
+export const FEATURE_REQUESTS: boolean =
+	Platform.OS === 'ios' && Constants.expoConfig?.extra?.featureRequests === true

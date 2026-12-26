@@ -30,15 +30,20 @@ import {Stack, useNavigationContainerRef} from 'expo-router'
 import * as Sentry from '@sentry/react-native'
 
 import {LoadingView} from '@frogpond/notice'
-import {StatusBar, useColorScheme} from 'react-native'
+import {Platform, StatusBar, useColorScheme} from 'react-native'
 
 import {RootErrorBoundary} from '../source/components/root-error-boundary'
 import {ScreenErrorFallback} from '../source/components/screen-error-boundary'
 import {SHEET_RESTING_FRACTION} from '../source/lib/constants'
-import {RadioHost, RadioNowPlayingSheet} from '../source/features/streaming/radio'
+import {
+	RadioHost,
+	RadioNowPlayingSheet,
+	ShowRemindersHost,
+} from '../source/features/streaming/radio'
 import {useUITestReset} from '../source/lib/uitest-reset'
 import {useCampusStore} from '../source/features/campus/store'
 import {CampusPicker} from '../source/features/campus/campus-picker'
+import {uiCase} from '../source/lib/ui-case'
 
 /**
  * How every detail sheet in the app presents: a building's hours, a dictionary
@@ -61,13 +66,34 @@ import {CampusPicker} from '../source/features/campus/campus-picker'
  * The upper detent is a shade under 1 so the sheet keeps the inset that tells
  * a reader it is a sheet at all.
  */
-const DETAIL_SHEET: React.ComponentProps<typeof Stack.Screen>['options'] = {
+const IOS_DETAIL_SHEET: React.ComponentProps<typeof Stack.Screen>['options'] = {
 	presentation: 'formSheet',
 	headerShown: false,
 	sheetAllowedDetents: [SHEET_RESTING_FRACTION, 0.999],
 	sheetGrabberVisible: true,
 	sheetLargestUndimmedDetentIndex: 'none',
 }
+
+/**
+ * The same routes on Android, as full screens pushed onto the stack, each with
+ * a top app bar drawn by its own nested stack: a back arrow, its title, and
+ * its actions at the trailing edge.
+ *
+ * Not a bottom sheet. react-native-screens' Android `formSheet` is a Material
+ * `BottomSheetBehavior` that draws no header and cannot host a nested stack,
+ * and every one of these routes nests one -- for a title, for actions, and in
+ * most for screens pushed inside it (an entry's editor, a building's problem
+ * report, the app-icon gallery). Presented as a sheet, the nested stack never
+ * appears and the reader sees only the dimmed screen behind. Material keeps
+ * bottom sheets for supplementary content besides, not for flows with their
+ * own app bar and further screens, which Android pushes as screens.
+ */
+const ANDROID_DETAIL_SCREEN: React.ComponentProps<typeof Stack.Screen>['options'] = {
+	headerShown: false,
+}
+
+/** How this platform presents those detail routes. */
+const DETAIL_SHEET = Platform.OS === 'android' ? ANDROID_DETAIL_SCREEN : IOS_DETAIL_SHEET
 
 /**
  * Keeps the home screen beneath whatever a cold-start deep link opens, so
@@ -98,7 +124,7 @@ function RootLayout(): React.ReactNode {
 	React.useEffect(() => startQuickActionSync(), [])
 	React.useEffect(() => startFloatingButtonSync(), [])
 	React.useEffect(() => {
-		reportLaunch()
+		void reportLaunch()
 	}, [])
 
 	React.useEffect(() => {
@@ -121,6 +147,7 @@ function RootLayout(): React.ReactNode {
 							{/* Before the stack, so its hidden player sits beneath every screen. */}
 							<RadioHost />
 							<RadioNowPlayingSheet />
+							<ShowRemindersHost />
 							{/* A screen that fails to render shows ScreenErrorFallback in its own place,
 							    so the stack, its headers, and every other screen carry on. Expo Router
 							    wraps each screen, nested stacks' included, in a boundary of its own. */}
@@ -135,9 +162,12 @@ function RootLayout(): React.ReactNode {
 									screenOptions={{headerBackButtonDisplayMode: 'minimal'}}
 									unstable_screenErrorBoundary={ScreenErrorFallback}
 								>
-									<Stack.Screen name="menus" options={{title: 'Menus'}} />
+									<Stack.Screen name="menus" options={{title: 'Menus', headerTransparent: false}} />
 									<Stack.Screen name="menu-item-detail" options={DETAIL_SHEET} />
-									<Stack.Screen name="streaming-media" options={{title: 'Streaming Media'}} />
+									<Stack.Screen
+										name="streaming-media"
+										options={{title: uiCase('Streaming Media'), headerTransparent: false}}
+									/>
 									<Stack.Screen
 										name="edu.carleton/convocations"
 										options={{title: 'Convocations'}}
@@ -205,6 +235,7 @@ function RootLayout(): React.ReactNode {
 									<Stack.Screen name="customize" options={DETAIL_SHEET} />
 									<Stack.Screen name="newspaper/customize" options={DETAIL_SHEET} />
 									<Stack.Screen name="report-problem" options={{presentation: 'modal'}} />
+									<Stack.Screen name="feature-requests" options={{headerShown: false}} />
 								</Stack>
 							)}
 						</ChaosGuard>

@@ -37,7 +37,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: jdx/mise-action@2d8d4cafcbd33be2ea37d2b6f5ad595363d1f1ca # v5.1.1
+      - uses: jdx/mise-action@82a612c5ab8bcda7cc5db6b7e81a8e7584c3dc6e # v5.2.3
         # Keyed on mise.lock rather than mise.toml -- see the note in check.yml.
         with:
           cache_key: mise-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.lock') }}
@@ -52,6 +52,11 @@ jobs:
 
       - name: Bundle the data
         run: mise run bundle-data
+
+      # The Mac data editor downloads its helper with the data, so the two
+      # always come from one commit.
+      - name: Build the data editor's helper
+        run: node scripts/build-data-editor-helper.mjs --out docs/data-editor --commit "$GITHUB_SHA"
 
       # Pages replaces the whole site on each deploy, so the documentation
       # rides along every time. docs.yml cached it, on a Mac if it had changed.

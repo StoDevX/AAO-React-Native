@@ -1,4 +1,5 @@
 import * as React from 'react'
+import {Platform} from 'react-native'
 import {Stack} from 'expo-router'
 import * as c from '@frogpond/colors'
 import {Host, HStack, Image, Menu, Section, Text as UIText, Toggle, VStack} from '@expo/ui/swift-ui'
@@ -18,6 +19,7 @@ import {
 	TitleStack,
 } from '../../components/navigation-title'
 import {menuSubtitle, spokenTime, SUBTITLE_SEPARATOR} from './lib/header-title'
+import filterListIcon from '@expo/material-symbols/filter_list.xml'
 
 /**
  * What a menu screen puts in its navigation bar: the cafe it is showing, the
@@ -216,7 +218,7 @@ export function MenuHeaderHost(): React.ReactNode {
 				    day, the meal and its window -- `Sun • Lunch • 11AM – 1:30PM` --
 				    the longest line the bar holds, so it scales itself down past
 				    this width rather than crowd the buttons either side. */}
-				<Host style={TITLE_HOST_STYLE}>
+				<Host alignment="center" style={TITLE_HOST_STYLE}>
 					{header.meals ? (
 						<MealMenu date={header.date} meals={header.meals} spoken={spoken}>
 							<TitleStack name={header.name} subtitle={subtitle} />
@@ -232,7 +234,7 @@ export function MenuHeaderHost(): React.ReactNode {
 				<Stack.Toolbar placement="right">
 					<Stack.Toolbar.Button
 						accessibilityLabel="Filters"
-						icon="line.3.horizontal.decrease"
+						icon={process.env.EXPO_OS === 'ios' ? 'line.3.horizontal.decrease' : filterListIcon}
 						onPress={header.filters.toggle}
 						selected={header.filters.visible}
 					/>
@@ -296,7 +298,12 @@ function MealMenu(props: {
 			label={
 				<HStack modifiers={readAsOneTitle(spoken, {isButton: true})} spacing={6}>
 					{children}
-					<Image modifiers={CHEVRON_MODIFIERS} systemName="chevron.down" />
+					{/* Android's dropdown caret is a filled triangle, as a title
+					    that opens a menu draws it there (Calendar's month). */}
+					<Image
+						modifiers={CHEVRON_MODIFIERS}
+						systemName={Platform.OS === 'android' ? 'arrowtriangle.down.fill' : 'chevron.down'}
+					/>
 				</HStack>
 			}
 		>

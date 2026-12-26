@@ -1,11 +1,26 @@
+# mise.lock is written by mise 2026.11.1, the oldest mise that writes it as
+# the project wants: 2026.10.2 stopped recording owner IDs, and 2026.10.20
+# stopped keeping platforms an `os` option excludes. An older mise rewrites
+# the lock on its next write, so contributors on one would see it change.
+min_version = "2026.11.1"
+
+# `mise install` without this rewrites mise.lock whenever the local mise
+# resolves a tool differently from the committed lock, so every contributor
+# on another mise version or host would see the file change. Locked, install
+# uses the lock as it is and fails rather than edit it; `mise lock` still
+# regenerates it on purpose.
+[settings]
+locked = true
+
 [tools]
-node = "24.21.0"
-pnpm = "12.10.0"
-hk = "2.5.0"
+node = "24.22.0"
+pnpm = "12.15.0"
+hk = "2.19.0"
 shellcheck = "0.11.0"
-zizmor = "1.30.1"
+zizmor = "1.31.1"
 ruby = "3.4.11"
-"gem:bundler" = "4.0.22"
+"gem:bundler" = "4.1.4"
+"aqua:mgdm/htmlq" = "0.4.0"
 "npm:@changesets/cli" = "3.0.3"
 "npm:source-map-explorer" = "2.5.3"
 # Uploads the UI-test shards' results to flakiness.io; those jobs run no
@@ -13,15 +28,13 @@ ruby = "3.4.11"
 # approved by hand: one maintainer, aslushnikov, who also publishes the
 # @flakiness/* reporters, and its dependencies are the @flakiness packages
 # and common CLI libraries.
-"npm:flakiness" = { version = "0.311.0", allow_low_downloads = true }
+"npm:flakiness" = { version = "0.318.0", allow_low_downloads = true }
 
 # Taps and types on a simulator, which simctl cannot do -- see the
 # run-on-simulator skill. macOS only: it drives CoreSimulator, so it has
 # nothing to talk to on the Linux jobs.
 [tools."github:cameroncooke/AXe"]
 version = "1.8.0"
-exe = "axe"
-extract_all = "true"
 os = ["macos"]
 # The release tarball is unsigned, and macOS kills an unsigned arm64 binary on
 # exec -- SIGKILL, exit 137, no message. The homebrew formula ad-hoc signs it
@@ -32,6 +45,13 @@ for framework in "$MISE_TOOL_INSTALL_PATH"/Frameworks/*.framework; do
 done
 codesign --force --sign - --timestamp=none "$MISE_TOOL_INSTALL_PATH/axe"
 """
+
+# Turns off the simulator's background services the app never uses; see
+# ios_scripts/simslim.json. macOS on Apple silicon only: it drives simctl, and
+# its releases carry no Intel build.
+[tools."github:MobAI-App/simslim"]
+version = "0.19.0"
+os = ["macos/arm64"]
 
 # Sentry's Xcode build phases upload source maps and dSYMs with this, found
 # through SENTRY_CLI_EXECUTABLE, rather than the npm @sentry/cli that
@@ -44,6 +64,11 @@ os = ["macos"]
 # Shrinks the icon previews `mise run icons` renders. macOS only, as ictool is.
 [tools.oxipng]
 version = "10.2.1"
+os = ["macos"]
+
+# Generates the Mac apps' Xcode projects from macos/*/project.yml.
+[tools.xcodegen]
+version = "2.46.0"
 os = ["macos"]
 
 [env]
@@ -126,20 +151,30 @@ eval "set -- $usage_args"
 expo run:ios ${usage_device:+--device "$usage_device"} "$@"
 '''
 
+# `on` leaves a shutdown simulator booted, and reboots a booted one if anything
+# changes. The setting outlives reboots; `simslim off <udid>` undoes it.
+[tasks."simulator:slim"]
+description = "Turn off the iOS services the app never uses on a simulator, to save memory"
+usage = '''
+  arg "<udid>" help="The simulator's UDID, from `simslim list`" env="SIMULATOR_UDID"
+'''
+run = 'simslim on "${usage_udid?}" --profile ios_scripts/simslim.json'
+
 [tasks.start]
 description = "Start Metro bundler"
 run = "expo start"
 
 # ccc-server runs in the background so Metro keeps the terminal, and with it the
 # keys that reload the app and open the debugger; under `depends` both would
-# lose the TTY. The server advertises itself over mDNS, so a device finds it in
-# Settings -> Server URL. It runs in its own process group (`set -m`) so the
-# trap can stop mise and the server it spawned together; Ctrl-C then reaches
-# only Metro, and the trap stops the server. ccc-server is looked for beside
-# the main checkout, which a linked worktree is not: git's common directory
-# is the main checkout's .git for a clone and a worktree alike.
+# lose the TTY. The Worker advertises one server per campus over mDNS, so a
+# device finds them in Developer -> Server URL. It runs in its own process
+# group (`set -m`) so the trap can stop mise and the server it spawned
+# together; Ctrl-C then reaches only Metro, and the trap stops the server.
+# ccc-server is looked for beside the main checkout, which a linked worktree is
+# not: git's common directory is the main checkout's .git for a clone and a
+# worktree alike.
 [tasks."start:with-server"]
-description = "Start ccc-server for St. Olaf and Metro together"
+description = "Start ccc-server's Worker and Metro together"
 run = '''
 #!/usr/bin/env bash
 if test -z "${CCC_SERVER_DIR:-}"; then
@@ -152,7 +187,7 @@ if test ! -f "$CCC_SERVER_DIR/.config/mise.toml"; then
 fi
 
 set -m
-mise --cd "$CCC_SERVER_DIR" run stolaf-college:mdns &
+mise --cd "$CCC_SERVER_DIR" run dev &
 server=$!
 trap 'kill -- -"$server" 2>/dev/null' EXIT
 
@@ -301,6 +336,10 @@ run = [
 	] },
 ]
 
+[tasks.xcodegen]
+description = "Generate the Mac apps' Xcode projects from their project.yml"
+run = 'for spec in macos/*/project.yml; do xcodegen generate --spec "$spec"; done'
+
 # --- Code quality ---
 
 # mise runs a task's dependencies in parallel.
@@ -388,7 +427,19 @@ if ! command -v claude >/dev/null; then
 	echo "claude is not installed; skipping the Claude Code mod tests"
 	exit 0
 fi
-claude plugin test .claude/skills/test-writing-reminder
+
+# Claude Code refuses to test a mod where its settings turn hooks off, as in
+# a cloud session. Nothing ran, so say so and pass; any other failure fails.
+status=0
+output="$(claude plugin test .claude/skills/test-writing-reminder 2>&1)" || status=$?
+printf '%s\n' "$output"
+case "$status:$output" in
+0:*) ;;
+*"hooks modules are turned off here"*)
+	echo "skipped: the Claude Code mod tests did not run"
+	;;
+*) exit "$status" ;;
+esac
 '''
 
 # --- Data ---
@@ -396,7 +447,17 @@ claude plugin test .claude/skills/test-writing-reminder
 [tasks."bundle-data"]
 description = "Bundle data files"
 wait_for = ["pnpm:install:*"]
-run = "node scripts/bundle-data.mjs data/ docs/"
+run = "node scripts/bundle-data.mjs --bundle-into-app data/ docs/"
+
+[tasks."data-editor:helper"]
+description = "Bundle the Mac data editor's helper for JavaScriptCore, as the data deploy publishes it"
+wait_for = ["pnpm:install:*"]
+run = "node scripts/build-data-editor-helper.mjs"
+
+[tasks."data-editor:runtime"]
+description = "Build what the Mac data editor bundles: oxfmt, and the preview's Node and ccc-server pins"
+wait_for = ["pnpm:install:*"]
+run = "macos/DataEditor/scripts/embed-runtime.sh"
 
 [tasks.docs]
 description = "Build the DocC site from documentation/ into docs/documentation/"
@@ -426,6 +487,11 @@ run = "node scripts/validate-data.mjs"
 [tasks."scrape-dining"]
 description = "Update data/building-hours/ from Bon Appétit's café pages"
 run = "node scripts/scrape-bonapp.mjs"
+
+# Needs the network, so it stays out of validate-data, as scrape-dining does.
+[tasks."watch-lions-pantry"]
+description = "Report when the Lion's Pantry hours line on the Taylor Center page changes or goes missing"
+run = "scripts/watch-lions-pantry.sh"
 
 [tasks.icons]
 description = "Render the in-app icon previews from assets/*.icon, and the Retro app icon set"
@@ -536,19 +602,6 @@ run = "node scripts/validate-workspace-deps.mjs"
 [tasks."validate-single-copy"]
 description = "Check that watched packages resolve to one version in the lockfile"
 run = "node scripts/validate-single-copy.mjs"
-
-# Renovate has no Expo datasource, so it only ever offers the newest release
-# and will walk a package past the range this SDK was tested against. The
-# ceilings it needs come from the installed SDK's own list, which changes only
-# when package.json does -- so they are generated and committed here, the same
-# way bundle-data commits bundled.json, rather than by a job on a timer.
-[tasks."bundle-renovate-expo"]
-description = "Write Renovate a version ceiling per package the Expo SDK pins"
-wait_for = ["pnpm:install:*"]
-# oxfmt has opinions about JSON that JSON.stringify does not share -- it packs
-# a short array onto one line. Formatting here means the committed file is
-# byte-for-byte what CI regenerates, so `git diff --exit-code` means something.
-run = ["node scripts/bundle-renovate-expo.mjs", "oxfmt --write renovate.json"]
 
 # react and react-native are named once, in the catalog, because every module
 # declares them as peers and autoInstallPeers turns each declaration into a
@@ -697,6 +750,7 @@ depends = [
 	"lint",
 	"tsc",
 	"test",
+	"test:claude-mods",
 	"validate-catalog-refs",
 	"validate-deps",
 	"validate-expo-versions",

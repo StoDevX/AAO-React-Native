@@ -54,7 +54,7 @@ function projectPackages(project: XcodeProject): Reference[] {
 
 function targetProducts(project: XcodeProject, target: string): Reference[] {
 	let native = project.pbxNativeTargetSection()[project.findTargetKey(target) as string]
-	if (typeof native === 'string') throw new Error('no target')
+	if (typeof native === 'string') throw new TypeError('no target')
 	return native.packageProductDependencies as Reference[]
 }
 
@@ -69,25 +69,27 @@ function removalPhase(project: XcodeProject): {shellScript: string} | undefined 
 function settingsByConfiguration(project: XcodeProject, target: string) {
 	let key = project.findTargetKey(target) as string
 	let native = project.pbxNativeTargetSection()[key]
-	if (typeof native === 'string') throw new Error('no target')
+	if (typeof native === 'string') throw new TypeError('no target')
 	let list = project.pbxXCConfigurationList()[native.buildConfigurationList]
-	if (typeof list === 'string') throw new Error('no configuration list')
+	if (typeof list === 'string') throw new TypeError('no configuration list')
 	let section = project.pbxXCBuildConfigurationSection()
 	return Object.fromEntries(
 		list.buildConfigurations.map((entry) => {
 			let configuration = section[entry.value]
-			if (typeof configuration === 'string') throw new Error('no configuration')
+			if (typeof configuration === 'string') throw new TypeError('no configuration')
 			return [configuration.name, configuration.buildSettings as Record<string, string>]
 		}),
 	)
 }
 
 describe('addDebugSwiftPackage', () => {
-	it('references the DebugSwift package from 1.0.0 up to the next major version', () => {
+	// A new DebugSwift release must not make the committed Package.resolved stale.
+	it('pins the DebugSwift package to a release', () => {
 		let project = addDebugSwiftPackage(loadProject(), 'AllAboutAnything')
 		let [reference] = Object.values(packageReferences(project))
 		assert.equal(reference.repositoryURL, '"https://github.com/DebugSwift/DebugSwift.git"')
-		assert.deepEqual(reference.requirement, {kind: 'upToNextMajorVersion', minimumVersion: '1.0.0'})
+		assert.equal(reference.requirement.kind, 'exactVersion')
+		assert.match(reference.requirement.version ?? '', /^\d+\.\d+\.\d+$/u)
 	})
 
 	it('lists the package on the project', () => {
@@ -132,7 +134,7 @@ describe('addDebugSwiftPackage', () => {
 
 		let native =
 			project.pbxNativeTargetSection()[project.findTargetKey('AllAboutAnything') as string]
-		if (typeof native === 'string') throw new Error('no target')
+		if (typeof native === 'string') throw new TypeError('no target')
 		assert.ok(native.buildPhases.some((entry) => entry.comment === REMOVAL_PHASE))
 	})
 
@@ -140,7 +142,7 @@ describe('addDebugSwiftPackage', () => {
 		let project = loadProject()
 		let native =
 			project.pbxNativeTargetSection()[project.findTargetKey('AllAboutAnything') as string]
-		if (typeof native === 'string') throw new Error('no target')
+		if (typeof native === 'string') throw new TypeError('no target')
 		project.getFirstProject().firstProject.packageReferences = [{value: 'EXISTINGPACKAGE'}]
 		native.packageProductDependencies = [{value: 'EXISTINGPRODUCT'}]
 
@@ -165,6 +167,15 @@ describe('addDebugSwiftPackage', () => {
 		let project = addDebugSwiftPackage(loadProject(), 'AllAboutAnything')
 		let once = project.writeSync()
 		assert.equal(addDebugSwiftPackage(project, 'AllAboutAnything').writeSync(), once)
+	})
+
+	// Prebuild patches an existing ios/ in place, so a pin written by an older checkout is still there.
+	it('moves a package already on the project to the pinned release', () => {
+		let project = addDebugSwiftPackage(loadProject(), 'AllAboutAnything')
+		let pinned = project.writeSync()
+		let [reference] = Object.values(packageReferences(project))
+		reference.requirement = {kind: 'upToNextMajorVersion', minimumVersion: '1.0.0'}
+		assert.equal(addDebugSwiftPackage(project, 'AllAboutAnything').writeSync(), pinned)
 	})
 
 	it('throws when the target is missing', () => {

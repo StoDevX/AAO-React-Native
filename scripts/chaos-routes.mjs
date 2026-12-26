@@ -9,8 +9,11 @@ import {fileURLToPath} from 'node:url'
 const APP_DIR = new URL('../app/', import.meta.url)
 const OUTPUT = new URL('../uitests/Chaos/ChaosRoutes.swift', import.meta.url)
 
-/** Routes the monkey should not open: the canaries' own screens. */
-const SKIPPED = new Set(['chaos-crash', 'chaos-canary-targets'])
+/**
+ * Routes the monkey should not open: the canaries' own screens, and the
+ * feature request board, whose votes and submissions go to a live service.
+ */
+const SKIPPED = new Set(['chaos-crash', 'chaos-canary-targets', 'feature-requests'])
 
 /** Route prefixes the monkey should not open: internal tools no one outside the team sees. */
 const SKIPPED_PREFIXES = ['developer']
@@ -23,11 +26,14 @@ export function appRouteFiles() {
 /**
  * The routes `paths` define. Layouts, `+` special files and dotfiles define
  * none; `index` is its directory; a `(group)` segment is not part of the URL.
+ * A platform file (`.ios`, `.android`, `.native`, `.web`) is a version of the
+ * route its name without the platform names, so `_layout.android.tsx` is a
+ * layout and `cafe.android.tsx` is the same route as `cafe.tsx`.
  */
 export function routesIn(paths) {
 	let routes = new Set()
 	for (let path of paths) {
-		let match = /^(.*)\.tsx?$/u.exec(path)
+		let match = /^(.*?)(?:\.(?:ios|android|native|web))?\.tsx?$/u.exec(path)
 		if (!match) continue
 		let segments = match[1].split('/')
 		let last = segments.at(-1)

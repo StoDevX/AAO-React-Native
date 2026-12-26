@@ -1,5 +1,5 @@
 import * as React from 'react'
-import {Alert, StyleSheet} from 'react-native'
+import {Alert, Platform, StyleSheet} from 'react-native'
 import {Button, Form, Host, List, Text, TextField, useNativeState} from '@expo/ui/swift-ui'
 import {SheetSection} from '@frogpond/sheet-section'
 import {
@@ -24,6 +24,9 @@ import {
 	hasDefinition,
 	useDictionaryDraftStore,
 } from '../../../source/features/dictionary/store'
+import arrowBackIcon from '@expo/material-symbols/arrow_back.xml'
+import visibilityIcon from '@expo/material-symbols/visibility.xml'
+import {uiCase} from '../../../source/lib/ui-case'
 
 const styles = StyleSheet.create({
 	host: {flex: 1, backgroundColor: c.systemGroupedBackground},
@@ -52,15 +55,24 @@ function DictionaryEditForm(): React.ReactNode {
 	 * `PreventRemoveProvider`, a drag-down of the sheet itself, including while
 	 * a sense screen sits on top.
 	 */
-	usePreventRemove(changed && !submitted, ({data}) => {
+	// Set alongside `repeat()`, so the hook stops blocking in the same render it lets the exit through.
+	let [discarded, setDiscarded] = React.useState(false)
+	usePreventRemove(changed && !submitted && !discarded, ({repeat}) => {
 		// Before the alert, so it has no field to hand focus back to on Discard.
 		void blurFocusedField().then(() =>
 			Alert.alert(
 				'Discard changes?',
 				'You have made unsaved changes. Are you sure you want to discard them?',
 				[
-					{text: 'Edit', style: 'cancel'},
-					{text: 'Discard', style: 'destructive', onPress: () => navigation.dispatch(data.action)},
+					{text: Platform.OS === 'android' ? 'Keep editing' : 'Edit', style: 'cancel'},
+					{
+						text: 'Discard',
+						style: 'destructive',
+						onPress: () => {
+							setDiscarded(true)
+							repeat()
+						},
+					},
 				],
 			),
 		)
@@ -86,7 +98,7 @@ function DictionaryEditForm(): React.ReactNode {
 			<NoticeView
 				description="Open an entry first."
 				systemImage="character.book.closed"
-				title="Nothing to Edit"
+				title={uiCase('Nothing to Edit')}
 			/>
 		)
 	}
@@ -112,7 +124,7 @@ function DictionaryEditForm(): React.ReactNode {
 
 	return (
 		<>
-			<Stack.Title>Suggest an Edit</Stack.Title>
+			<Stack.Title>{uiCase('Suggest an Edit')}</Stack.Title>
 			{/* On device, the edge-swipe gesture did not reliably surface the
 			    unsaved-changes alert -- turned off here rather than guarded.
 			    See Hours/detail/report.tsx. */}
@@ -125,12 +137,14 @@ function DictionaryEditForm(): React.ReactNode {
 				    caught, rather than sharing a dispatch with it up front. */}
 				<Stack.Toolbar.Button
 					accessibilityLabel="Back"
-					icon="chevron.left"
+					icon={process.env.EXPO_OS === 'ios' ? 'chevron.left' : arrowBackIcon}
 					onPress={() => navigation.goBack()}
 				/>
 			</Stack.Toolbar>
 			<Stack.Toolbar placement="right">
-				{manySenses ? (
+				{/* Android moves a sense from its row's long-press menu: it has
+				    no edit mode to drag rows in. */}
+				{manySenses && Platform.OS === 'ios' ? (
 					<Stack.Toolbar.Button
 						accessibilityLabel="Reorder"
 						icon={reordering ? 'checkmark' : 'arrow.up.arrow.down'}
@@ -143,7 +157,7 @@ function DictionaryEditForm(): React.ReactNode {
 				<Stack.Toolbar.Button
 					accessibilityLabel="Preview"
 					disabled={!previewable}
-					icon="eye"
+					icon={process.env.EXPO_OS === 'ios' ? 'eye' : visibilityIcon}
 					onPress={() => router.navigate('/dictionary/entry/preview')}
 				/>
 			</Stack.Toolbar>
@@ -175,7 +189,7 @@ function DictionaryEditForm(): React.ReactNode {
 						<TextField
 							modifiers={[accessibilityLabel('Part of Speech')]}
 							onTextChange={store.setPartOfSpeech}
-							placeholder="Part of Speech"
+							placeholder={uiCase('Part of Speech')}
 							{...partOfSpeechField}
 							text={partOfSpeechText}
 						/>
@@ -190,6 +204,8 @@ function DictionaryEditForm(): React.ReactNode {
 					    has looked at. */}
 					<SheetSection footer={<Text>{footerText}</Text>} title="Senses">
 						<List.ForEach
+							data={draft.senses}
+							keyExtractor={(sense) => sense.id}
 							onDelete={(indices) =>
 								indices.forEach((index) => store.deleteSense(draft.senses[index].id))
 							}
@@ -198,14 +214,15 @@ function DictionaryEditForm(): React.ReactNode {
 							// before dragging, and a single-row drag is the only gesture
 							// SwiftUI's `onMove` offers without it.
 							onMove={(from, to) => store.moveSense(null, from[0], to)}
+							// A handful of rows, so recycling buys nothing.
+							recycling={false}
 						>
-							{draft.senses.map((sense, index) => (
+							{({item: sense, index}) => (
 								// The definition is the row's own label: no `detail` means
 								// `rowLabel` renders it bare, which is what a reorder test
 								// reads to find where a drag left a sense. The identifier is
 								// how a test addresses the row instead.
 								<DisclosureRow
-									key={sense.id}
 									identifier={`dictionary-sense-row-${index + 1}`}
 									onPress={() =>
 										router.navigate({
@@ -216,12 +233,12 @@ function DictionaryEditForm(): React.ReactNode {
 									title={sense.definition || `Sense ${index + 1}`}
 									titleLines={2}
 								/>
-							))}
+							)}
 						</List.ForEach>
 
 						{/* Adding a sense and opening it are one action: the row it
 						    appends has nowhere to type a definition. */}
-						<Button label="Add Sense" onPress={openNewSense} systemImage="plus" />
+						<Button label={uiCase('Add Sense')} onPress={openNewSense} systemImage="plus" />
 					</SheetSection>
 				</Form>
 			</Host>

@@ -12,6 +12,8 @@ import {
 } from '../views'
 import {campusById} from '../../campuses'
 
+/** Every station switched on. */
+const allOn = () => true
 /** St. Olaf's Home tiles, as its definition lists them. */
 const stolafTiles = () => campusById('edu.stolaf').home.tiles
 /** Carleton's Home tiles, as its definition lists them. */
@@ -157,10 +159,9 @@ describe("Carleton's Home tiles", () => {
 		expect(carleton().map((view) => [view.title, viewTarget(view)])).toEqual([
 			['Menus', '/menus'],
 			['Workday', 'https://www.carleton.edu/workday/'],
-			['OneCard', 'https://get.cbord.com/carletonstolaf/full/prelogin.php'],
 			['Building Hours', '/hours?campus=edu.carleton'],
 			['Calendar', '/calendar'],
-			['Directory', '/contacts'],
+			['Contacts', '/contacts'],
 			['KRLX', 'radio:krlx'],
 			['SUMO', '/schedule/sumo'],
 			['The Carletonian', '/newspaper'],
@@ -171,12 +172,15 @@ describe("Carleton's Home tiles", () => {
 			['Student Orgs', 'https://www.carleton.edu/student-organizations/'],
 			['Moodle', 'https://moodle.carleton.edu/'],
 			['Carleton News', '/news'],
+			['Directory', 'https://www.carleton.edu/directory/'],
 			['Developer', '/developer'],
 		])
 	})
 
 	test('show every tile but Developer outside dev mode', () => {
-		let titles = visibleViews(carleton(), {isDev: false}).map((view) => view.title)
+		let titles = visibleViews(carleton(), {isDev: false, stationOn: allOn}).map(
+			(view) => view.title,
+		)
 
 		expect(titles).toHaveLength(carleton().length - 1)
 		expect(titles).not.toContain('Developer')
@@ -205,6 +209,18 @@ describe('opensInBrowser for a station', () => {
 		let krlx = carletonView((v) => v.type === 'radio')
 		expect(opensInBrowser(krlx)).toBe(false)
 	})
+
+	test('is true for the Directory web link', () => {
+		let directoryLink = carletonView(
+			(v) => v.type === 'url' && v.url === 'https://www.carleton.edu/directory/',
+		)
+		expect(directoryLink).toMatchObject({
+			type: 'url',
+			url: 'https://www.carleton.edu/directory/',
+			icon: 'person.fill',
+		})
+		expect(opensInBrowser(directoryLink)).toBe(true)
+	})
 })
 
 function carletonView(matches: (view: ViewType) => boolean): ViewType {
@@ -216,8 +232,24 @@ function carletonView(matches: (view: ViewType) => boolean): ViewType {
 }
 
 describe('visibleViews', () => {
+	test('leaves out a radio tile whose station is switched off', () => {
+		let shown = visibleViews(carletonTiles(), {isDev: false, stationOn: () => false})
+
+		expect(shown.filter((view) => view.type === 'radio')).toEqual([])
+	})
+
+	test('keeps a radio tile whose station is on', () => {
+		let shown = visibleViews(carletonTiles(), {isDev: false, stationOn: (id) => id === 'krlx'})
+
+		expect(shown.filter((view) => view.type === 'radio').map((view) => view.title)).toEqual([
+			'KRLX',
+		])
+	})
+
 	test('leaves out disabled and dev-only views outside dev mode', () => {
-		let titles = visibleViews(stolafTiles(), {isDev: false}).map((view) => view.title)
+		let titles = visibleViews(stolafTiles(), {isDev: false, stationOn: allOn}).map(
+			(view) => view.title,
+		)
 
 		expect(titles).not.toContain('Athletics')
 		expect(titles).not.toContain('Developer')
@@ -225,7 +257,9 @@ describe('visibleViews', () => {
 	})
 
 	test('adds the dev-only views in dev mode, after the rest', () => {
-		let titles = visibleViews(stolafTiles(), {isDev: true}).map((view) => view.title)
+		let titles = visibleViews(stolafTiles(), {isDev: true, stationOn: allOn}).map(
+			(view) => view.title,
+		)
 
 		expect(titles.slice(-2)).toEqual(['Athletics', 'Developer'])
 	})

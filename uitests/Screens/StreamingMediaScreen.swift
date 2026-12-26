@@ -13,13 +13,6 @@ struct StreamingMediaScreen: Screen {
 		open(route: "/streaming-media", mountedWhen: mounted)
 	}
 
-	/// Tap a button labelled `label`, and wait for one labelled `marker`.
-	@discardableResult
-	func press(_ label: String, expecting marker: String) -> Self {
-		tap(app.buttonLabelled(label), until: app.buttonLabelled(marker), named: "\"\(label)\"")
-		return self
-	}
-
 	/// Check each button is one VoiceOver can name, with a target of at least
 	/// 44pt on each side.
 	@discardableResult
@@ -37,6 +30,45 @@ struct StreamingMediaScreen: Screen {
 	func openSheetFromBar(expecting play: String) -> Self {
 		tap(app.buttonLabelled(TestIdentifiers.StreamingMedia.idleBar),
 			until: app.buttonLabelled(play), named: "the Now Playing bar")
+		return self
+	}
+
+	/// From the open player, show today's schedule and then the full one.
+	@discardableResult
+	func openFullSchedule() -> Self {
+		let ids = TestIdentifiers.StreamingMedia.self
+		let link = app.element(matching: ids.fullScheduleLink)
+		tap(app.buttonLabelled(ids.todaysSchedule), until: link, named: "Today's schedule")
+		tap(link, until: app.element(matching: ids.kmnkShowBell), named: "the See full schedule link")
+		return self
+	}
+
+	/// Tap the show's bell, and check the app's own sheet asks first: iOS's
+	/// permission dialog must not be the first thing a follow shows.
+	@discardableResult
+	func followShowExpectingReminderSheet() -> Self {
+		let ids = TestIdentifiers.StreamingMedia.self
+		let title = app.elementWithLabel(startingWith: ids.reminderSheetTitle)
+		tap(app.element(matching: ids.kmnkShowBell), until: title, named: "\(ids.kmnkShow)'s bell")
+		let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+		XCTAssertFalse(springboard.alerts.firstMatch.exists, "iOS should not ask before the app's sheet does")
+		return self
+	}
+
+	/// Decline the reminder sheet, and check the bell still offers to remind:
+	/// with notifications off, it must not read as reminding.
+	@discardableResult
+	func declineReminderSheetLeavingBellOff() -> Self {
+		let ids = TestIdentifiers.StreamingMedia.self
+		let bell = app.element(matching: ids.kmnkShowBell)
+		tap(
+			app.buttonLabelled(ids.reminderSheetNotNow),
+			untilGone: app.elementWithLabel(startingWith: ids.reminderSheetTitle),
+			named: "The reminder sheet's Not Now")
+		XCTAssertTrue(
+			bell.waitForLabel(ids.notRemindingLabel, timeout: 10),
+			"\(ids.kmnkShow)'s bell should not claim reminders that cannot arrive",
+		)
 		return self
 	}
 

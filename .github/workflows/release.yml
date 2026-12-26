@@ -1,8 +1,8 @@
 name: Release
 
 # Opens (and keeps current) a "Version Packages" pull request from the
-# changesets on master. Merging it tags the release, and Xcode Cloud builds the
-# tag.
+# changesets on master. Merging it tags the release; Xcode Cloud builds the tag
+# for iOS, and this workflow starts Android Release on it for Android.
 #
 # The channel is picked on that pull request with a label, `prerelease:alpha`,
 # `prerelease:beta` or `prerelease:rc`, and `prerelease:none` for the final
@@ -21,7 +21,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  actions: write # zizmor: ignore[excessive-permissions] -- the rerun job dispatches this workflow
+  actions: write # zizmor: ignore[excessive-permissions] -- the rerun job dispatches this workflow, the release job Android Release
   contents: write # zizmor: ignore[excessive-permissions] -- the release job pushes the Version PR branch
   pull-requests: write # zizmor: ignore[excessive-permissions] -- the release job opens the Version PR
 
@@ -52,11 +52,11 @@ jobs:
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 # zizmor: ignore[artipacked] -- pushes the bot branch with the checkout credentials
-      - uses: jdx/mise-action@2d8d4cafcbd33be2ea37d2b6f5ad595363d1f1ca # v5.1.1
+      - uses: jdx/mise-action@82a612c5ab8bcda7cc5db6b7e81a8e7584c3dc6e # v5.2.3
         with:
           cache_key: mise-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.lock') }}
       - id: changesets
-        uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         with:
           version-script: node scripts/changeset-version.mjs
           publish-script: node scripts/changeset-publish.mjs
@@ -82,3 +82,18 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
           PR_NUMBER: ${{ steps.changesets.outputs.pr-number }}
+      # The tag the publish just made is what Xcode Cloud builds. A tag pushed
+      # with the default token starts no workflow, but a dispatch does, so this
+      # starts Android's build of the same tag: one run per app that ships, onto
+      # Play's internal track, to promote by hand as TestFlight builds are.
+      - name: Build the release for Android
+        if: steps.changesets.outputs.published == 'true'
+        run: |
+          set -euo pipefail
+          tag="v$(node -p "require('./package.json').version")"
+          for variant in aao carls; do
+            gh workflow run android-release.yml --repo "${GITHUB_REPOSITORY}" --ref "$tag" \
+              -f variant="$variant" -f track=internal
+          done
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}

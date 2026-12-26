@@ -1,0 +1,17 @@
+{
+	"contentType": "application/json; charset=utf-8",
+	"json": {
+		"data": {
+			"radio": {
+				"krlx": {
+					"enabled": false
+				},
+				"ksto": {
+					"enabled": false
+				}
+			}
+		}
+	},
+	"key": "GET {server:edu.stolaf}/features",
+	"status": 200
+}

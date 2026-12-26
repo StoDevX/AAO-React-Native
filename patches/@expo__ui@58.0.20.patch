@@ -1,0 +1,1166 @@
+diff --git a/android/src/main/java/expo/modules/ui/ModalBottomSheetView.kt b/android/src/main/java/expo/modules/ui/ModalBottomSheetView.kt
+index 9ca09321e7068ced9a490fdd06dac7a2d8ec3949..b77778bd67b97405c16929426b7f51a515c08458 100644
+--- a/android/src/main/java/expo/modules/ui/ModalBottomSheetView.kt
++++ b/android/src/main/java/expo/modules/ui/ModalBottomSheetView.kt
+@@ -8,6 +8,9 @@ import android.content.Context
+ import android.graphics.Color
+ import android.view.KeyEvent
+ import android.view.inputmethod.InputMethodManager
++import androidx.activity.ComponentActivity
++import androidx.activity.ComponentDialog
++import androidx.activity.OnBackPressedCallback
+ import androidx.compose.material3.BottomSheetDefaults
+ import androidx.compose.material3.ExperimentalMaterial3Api
+ import androidx.compose.material3.MaterialTheme
+@@ -94,6 +97,33 @@ private fun ForwardKeyEventsToActivity(activity: Activity?) {
+   }
+ }
+ 
++/**
++ * A sheet that Back may not dismiss passes Back on to the activity, rather
++ * than swallowing it: the screen under it still hears Back, and can close
++ * what the sheet shows or leave. Without this a sheet that is always up
++ * left Back doing nothing at all.
++ */
++@Composable
++private fun ForwardBackToActivity(activity: Activity?, enabled: Boolean) {
++  val dialog = (LocalView.current.parent as? DialogWindowProvider)?.window?.callback as? ComponentDialog
++  val host = activity as? ComponentActivity
++  if (dialog == null || host == null || !enabled) {
++    return
++  }
++
++  DisposableEffect(dialog, host) {
++    val callback = object : OnBackPressedCallback(true) {
++      override fun handleOnBackPressed() {
++        host.onBackPressedDispatcher.onBackPressed()
++      }
++    }
++    dialog.onBackPressedDispatcher.addCallback(callback)
++    onDispose {
++      callback.remove()
++    }
++  }
++}
++
+ @Composable
+ fun FunctionalComposableScope.ModalBottomSheetContent(
+   props: ModalBottomSheetViewProps,
+@@ -177,6 +207,7 @@ fun FunctionalComposableScope.ModalBottomSheetContent(
+     modifier = ModifierRegistry.applyModifiers(props.modifiers, appContext, composableScope, globalEventDispatcher)
+   ) {
+     ForwardKeyEventsToActivity(appContext.currentActivity)
++    ForwardBackToActivity(appContext.currentActivity, !props.properties.shouldDismissOnBackPress)
+     Children(UIComposableScope(), filter = { !isSlotView(it) })
+   }
+ 
+diff --git a/android/src/main/java/expo/modules/ui/ModifierRegistry.kt b/android/src/main/java/expo/modules/ui/ModifierRegistry.kt
+index 68b3df6d42fd65a982c3926e5500f5e9e06e7a56..bdf195ffe266e0568c1bb5fa1d026a4bad6f1480 100644
+--- a/android/src/main/java/expo/modules/ui/ModifierRegistry.kt
++++ b/android/src/main/java/expo/modules/ui/ModifierRegistry.kt
+@@ -22,6 +22,7 @@ import androidx.compose.foundation.clickable
+ import androidx.compose.foundation.combinedClickable
+ import androidx.compose.foundation.horizontalScroll
+ import androidx.compose.foundation.layout.IntrinsicSize
++import androidx.compose.foundation.layout.aspectRatio
+ import androidx.compose.foundation.layout.defaultMinSize
+ import androidx.compose.foundation.layout.fillMaxHeight
+ import androidx.compose.foundation.layout.fillMaxSize
+@@ -48,6 +49,7 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
+ import androidx.compose.material3.toShape
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
++import androidx.compose.runtime.remember
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.alpha
+ import androidx.compose.ui.draw.blur
+@@ -56,8 +58,14 @@ import androidx.compose.ui.draw.dropShadow
+ import androidx.compose.ui.draw.innerShadow
+ import androidx.compose.ui.draw.rotate
+ import androidx.compose.ui.draw.shadow
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.geometry.Size
+ import androidx.compose.ui.graphics.CompositingStrategy
++import androidx.compose.ui.graphics.LinearGradientShader
++import androidx.compose.ui.graphics.RadialGradientShader
+ import androidx.compose.ui.graphics.RectangleShape
++import androidx.compose.ui.graphics.Shader
++import androidx.compose.ui.graphics.ShaderBrush
+ import androidx.compose.ui.graphics.Shape
+ import androidx.compose.ui.graphics.TransformOrigin
+ import androidx.compose.ui.graphics.graphicsLayer
+@@ -182,6 +190,35 @@ data class BackgroundParams(
+   @Field val color: Color? = null
+ ) : Record
+ 
++@OptimizedRecord
++internal data class AspectRatioParams(
++  @Field val ratio: Float = 0f,
++  @Field val matchHeightConstraintsFirst: Boolean = false
++) : Record
++
++internal enum class GradientType(val value: String) : Enumerable {
++  LINEAR("linear"),
++  RADIAL("radial")
++}
++
++// Points are fractions of the view's size: (0, 0) is its top start corner and (1, 1) its bottom end.
++@OptimizedRecord
++internal data class GradientBackgroundParams(
++  @Field val type: GradientType = GradientType.LINEAR,
++  @Field val colors: List<Color> = emptyList(),
++  @Field val stops: List<Float>? = null,
++  @Field val startX: Float = 0.5f,
++  @Field val startY: Float = 0f,
++  @Field val endX: Float = 0.5f,
++  @Field val endY: Float = 1f,
++  @Field val centerX: Float = 0.5f,
++  @Field val centerY: Float = 0.5f,
++  // The radial gradient's radius in dp, or else `radiusFraction` of the view's longer side.
++  @Field val radius: Float? = null,
++  @Field val radiusFraction: Float = 0.5f,
++  @Field val shape: BuiltinShapeRecord? = null
++) : Record
++
+ // Color animation specs reuse the JS `$type` shape from `@expo/ui/jetpack-compose/modifiers/animation` (spring / tween / snap).
+ // Keyframes are float-only and aren't supported for colors.
+ private fun parseColorAnimationSpec(raw: Any?): AnimationSpec<androidx.compose.ui.graphics.Color>? {
+@@ -551,6 +588,58 @@ object ModifierRegistry {
+       }
+     }
+ 
++    register("aspectRatio") { map, _, appContext, _ ->
++      val params = recordFromMap<AspectRatioParams>(map, appContext)
++      // Compose requires a positive, finite ratio and throws on anything else.
++      if (params.ratio > 0f && params.ratio.isFinite()) {
++        Modifier.aspectRatio(params.ratio, params.matchHeightConstraintsFirst)
++      } else {
++        Modifier
++      }
++    }
++
++    register("gradientBackground") { map, _, appContext, _ ->
++      val params = recordFromMap<GradientBackgroundParams>(map, appContext)
++      val shape = params.shape?.let { resolveShape(it) } ?: RectangleShape
++      val colors = params.colors.map { it.compose }
++      // An Android gradient shader needs two colours or more, and one stop per colour.
++      if (colors.isEmpty()) {
++        return@register Modifier
++      }
++      if (colors.size == 1) {
++        return@register Modifier.background(colors[0], shape)
++      }
++      val stops = params.stops?.takeIf { it.size == colors.size }
++      val density = LocalDensity.current.density
++      val brush = remember(params, density) {
++        object : ShaderBrush() {
++          override fun createShader(size: Size): Shader {
++            return when (params.type) {
++              GradientType.LINEAR -> LinearGradientShader(
++                from = Offset(size.width * params.startX, size.height * params.startY),
++                to = Offset(size.width * params.endX, size.height * params.endY),
++                colors = colors,
++                colorStops = stops
++              )
++
++              GradientType.RADIAL -> {
++                val radius = params.radius?.let { it * density }
++                  ?: (maxOf(size.width, size.height) * params.radiusFraction)
++                RadialGradientShader(
++                  center = Offset(size.width * params.centerX, size.height * params.centerY),
++                  // A radius of zero throws; a hair's width draws the end colour throughout.
++                  radius = maxOf(radius, 0.01f),
++                  colors = colors,
++                  colorStops = stops
++                )
++              }
++            }
++          }
++        }
++      }
++      Modifier.background(brush, shape)
++    }
++
+     register("border") { map, _, appContext, _ ->
+       val params = recordFromMap<BorderParams>(map, appContext)
+       params.borderColor?.let { borderColor ->
+diff --git a/build/jetpack-compose/modifiers/index.d.ts b/build/jetpack-compose/modifiers/index.d.ts
+index 0decc53cc54b04316c0809b509df3b4a07d984b4..08be8ba5b7aaa0a2bec13234206f1f17f15ad634 100644
+--- a/build/jetpack-compose/modifiers/index.d.ts
++++ b/build/jetpack-compose/modifiers/index.d.ts
+@@ -104,6 +104,52 @@ export declare const offset: (x: number, y: number) => import("./createModifier"
+ export declare const background: (color: ColorValue, options?: {
+     animationSpec?: AnimationSpec;
+ }) => import("./createModifier").ModifierConfig;
++/**
++ * A point inside a view, as fractions of its size: `{ x: 0, y: 0 }` is its top start corner and
++ * `{ x: 1, y: 1 }` its bottom end corner.
++ */
++export type GradientPoint = {
++    x: number;
++    y: number;
++};
++/**
++ * A gradient for `gradientBackground`. `stops`, when given, places each color along the
++ * gradient, from 0 to 1, and must have one entry per color.
++ */
++export type Gradient = {
++    type: 'linear';
++    colors: ColorValue[];
++    stops?: number[];
++    /** Where the first color sits. Defaults to the middle of the top edge. */
++    start?: GradientPoint;
++    /** Where the last color sits. Defaults to the middle of the bottom edge. */
++    end?: GradientPoint;
++} | {
++    type: 'radial';
++    colors: ColorValue[];
++    stops?: number[];
++    /** Where the first color sits. Defaults to the view's center. */
++    center?: GradientPoint;
++    /** Distance from the center to the last color, in dp. */
++    radius?: number;
++    /** Distance from the center to the last color, as a fraction of the view's longer side, when `radius` is not given. Defaults to 0.5. */
++    radiusFraction?: number;
++};
++/**
++ * Paints a linear or radial gradient behind the view, inside `shape` (a rectangle by default).
++ * Points are fractions of the view's size, so `{ x: 0.5, y: 0 }` is the middle of its top edge.
++ * Backed by `Modifier.background(Brush, Shape)`.
++ * @param gradient - The gradient's kind, colors, optional stops (one per color, 0 to 1), and geometry.
++ * @param shape - The shape to fill, for example `Shapes.RoundedCorner(16)`.
++ */
++export declare const gradientBackground: (gradient: Gradient, shape?: BuiltinShape) => import("./createModifier").ModifierConfig;
++/**
++ * Sizes the view to a width-to-height ratio within the constraints it is given.
++ * Backed by `Modifier.aspectRatio`.
++ * @param ratio - Width divided by height. Must be positive; anything else leaves the view as it is.
++ * @param matchHeightConstraintsFirst - Tries the incoming height constraints before the width ones.
++ */
++export declare const aspectRatio: (ratio: number, matchHeightConstraintsFirst?: boolean) => import("./createModifier").ModifierConfig;
+ /**
+  * Adds a border around the view.
+  * @param borderWidth - Border width in dp.
+diff --git a/build/jetpack-compose/modifiers/index.js b/build/jetpack-compose/modifiers/index.js
+index e174ad8eb7469299251c29f6641c10cd8ed452bf..59c1ff01fde35ca3a54e515bfffb0532b35036d6 100644
+--- a/build/jetpack-compose/modifiers/index.js
++++ b/build/jetpack-compose/modifiers/index.js
+@@ -122,6 +122,48 @@ export { animated, spring, tween, snap, keyframes } from './animation';
+         color,
+         animationSpec: options?.animationSpec
+     });
++/**
++ * Paints a linear or radial gradient behind the view, inside `shape` (a rectangle by default).
++ * Points are fractions of the view's size, so `{ x: 0.5, y: 0 }` is the middle of its top edge.
++ * Backed by `Modifier.background(Brush, Shape)`.
++ * @param gradient - The gradient's kind, colors, optional stops (one per color, 0 to 1), and geometry.
++ * @param shape - The shape to fill, for example `Shapes.RoundedCorner(16)`.
++ */ export const gradientBackground = (gradient, shape)=>{
++    const params = {
++        type: gradient.type,
++        colors: gradient.colors
++    };
++    // Leave out what the caller left out, so native falls back to its defaults rather than
++    // receiving a null for a field that has none.
++    const set = (key, value)=>{
++        if (value !== undefined && value !== null) {
++            params[key] = value;
++        }
++    };
++    set('stops', gradient.stops);
++    if (gradient.type === 'radial') {
++        set('centerX', gradient.center?.x);
++        set('centerY', gradient.center?.y);
++        set('radius', gradient.radius);
++        set('radiusFraction', gradient.radiusFraction);
++    } else {
++        set('startX', gradient.start?.x);
++        set('startY', gradient.start?.y);
++        set('endX', gradient.end?.x);
++        set('endY', gradient.end?.y);
++    }
++    set('shape', shape);
++    return createModifier('gradientBackground', params);
++};
++/**
++ * Sizes the view to a width-to-height ratio within the constraints it is given.
++ * Backed by `Modifier.aspectRatio`.
++ * @param ratio - Width divided by height. Must be positive; anything else leaves the view as it is.
++ * @param matchHeightConstraintsFirst - Tries the incoming height constraints before the width ones.
++ */ export const aspectRatio = (ratio, matchHeightConstraintsFirst = false)=>createModifier('aspectRatio', {
++        ratio,
++        matchHeightConstraintsFirst
++    });
+ /**
+  * Adds a border around the view.
+  * @param borderWidth - Border width in dp.
+diff --git a/build/swift-ui/ContentUnavailableView/index.d.ts b/build/swift-ui/ContentUnavailableView/index.d.ts
+index eacb35e0a7a25f379e02ddeb2d45377a329e3f6e..06bd61cb5ac8d86c02c61c92cbfbb2b186756410 100644
+--- a/build/swift-ui/ContentUnavailableView/index.d.ts
++++ b/build/swift-ui/ContentUnavailableView/index.d.ts
+@@ -13,6 +13,11 @@ export interface ContentUnavailableViewProps extends CommonViewModifierProps {
+      * Description of why the content is not available.
+      */
+     description?: string;
++    /**
++     * Controls the user can act on, drawn under the description -- typically a
++     * single button that retries.
++     */
++    actions?: React.ReactNode;
+ }
+ /**
+  * Displays a native Swift UI ContentUnavailableView.
+diff --git a/build/swift-ui/ContentUnavailableView/index.js b/build/swift-ui/ContentUnavailableView/index.js
+index cb82ad470d8f3fac3fb0e69013a64c774a4b3ba0..f8ad5d85ebd5a4ddaf6c6eed965908aea3ef3c80 100644
+--- a/build/swift-ui/ContentUnavailableView/index.js
++++ b/build/swift-ui/ContentUnavailableView/index.js
+@@ -1,9 +1,10 @@
+ import { jsx as _jsx } from "react/jsx-runtime";
+ import { requireNativeView } from 'expo';
++import { Slot } from '../SlotView';
+ import { createViewModifierEventListener } from '../modifiers/utils';
+ const ContentUnavailableViewNativeView = requireNativeView('ExpoUI', 'ContentUnavailableView');
+ function transformContentUnavailableViewProps(props) {
+-    const { modifiers, ...restProps } = props;
++    const { modifiers, actions: _actions, ...restProps } = props;
+     return {
+         modifiers,
+         ...modifiers ? createViewModifierEventListener(modifiers) : undefined,
+@@ -16,7 +17,11 @@ function transformContentUnavailableViewProps(props) {
+  * @platform tvos 17.0+
+  */ export function ContentUnavailableView(props) {
+     return /*#__PURE__*/ _jsx(ContentUnavailableViewNativeView, {
+-        ...transformContentUnavailableViewProps(props)
++        ...transformContentUnavailableViewProps(props),
++        children: props.actions ? /*#__PURE__*/ _jsx(Slot, {
++            name: "actions",
++            children: props.actions
++        }) : null
+     });
+ }
+ 
+diff --git a/build/swift-ui/HangingText/index.d.ts b/build/swift-ui/HangingText/index.d.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..d08232a073aef5a8f011f7ce4e26ceaada54d8d5
+--- /dev/null
++++ b/build/swift-ui/HangingText/index.d.ts
+@@ -0,0 +1,40 @@
++import type { ColorValue } from 'react-native';
++import { type CommonViewModifierProps } from '../types';
++/**
++ * `HangingText` is drawn by UIKit, so SwiftUI `font` and `foregroundStyle`
++ * modifiers do not reach its text: its own `serif`, `color`, `linkColor` and
++ * `lineSpacing` props set it. Layout modifiers such as `padding` still apply.
++ */
++export interface HangingTextProps extends CommonViewModifierProps {
++    /**
++     * Inline Markdown: emphasis, strong emphasis and links.
++     */
++    children: string;
++    /**
++     * How far wrapped continuation lines sit past the first line, in points.
++     */
++    hangingIndent: number;
++    /**
++     * Extra space between wrapped lines, in points.
++     */
++    lineSpacing?: number;
++    /**
++     * The text colour.
++     */
++    color?: ColorValue;
++    /**
++     * The colour of a link's text.
++     */
++    linkColor?: ColorValue;
++    /**
++     * Sets the body text style in the serif design rather than the system face.
++     */
++    serif?: boolean;
++}
++/**
++ * Body text whose wrapped lines sit `hangingIndent` points past its first
++ * line, drawn by a read-only `UITextView` with a paragraph style, which
++ * SwiftUI's `Text` does not have. It follows Dynamic Type, and its links open
++ * when tapped.
++ */
++export declare function HangingText({ children, modifiers, ...props }: HangingTextProps): import("react/jsx-runtime").JSX.Element;
+diff --git a/build/swift-ui/HangingText/index.js b/build/swift-ui/HangingText/index.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..ac66d3a43bc5b7595f76132c7dac76b8092a167c
+--- /dev/null
++++ b/build/swift-ui/HangingText/index.js
+@@ -0,0 +1,17 @@
++import { jsx as _jsx } from "react/jsx-runtime";
++import { requireNativeView } from 'expo';
++import { createViewModifierEventListener } from '../modifiers/utils';
++const HangingTextNativeView = requireNativeView('ExpoUI', 'HangingTextView');
++/**
++ * Body text whose wrapped lines sit `hangingIndent` points past its first
++ * line, drawn by a read-only `UITextView` with a paragraph style, which
++ * SwiftUI's `Text` does not have. It follows Dynamic Type, and its links open
++ * when tapped.
++ */ export function HangingText({ children, modifiers, ...props }) {
++    return /*#__PURE__*/ _jsx(HangingTextNativeView, {
++        text: children,
++        modifiers: modifiers,
++        ...modifiers ? createViewModifierEventListener(modifiers) : undefined,
++        ...props
++    });
++}
+diff --git a/build/swift-ui/RNHostView.js b/build/swift-ui/RNHostView.js
+index 4b5e4ecfb7dcec4d01c9508bd785b296c273a672..5a7042f74ed5a99034234ff9a0758dfb97bfadc4 100644
+--- a/build/swift-ui/RNHostView.js
++++ b/build/swift-ui/RNHostView.js
+@@ -17,7 +17,8 @@ export function RNHostView({ matchContents, ...props }) {
+         layoutRoot: layoutRoot,
+         matchContentsHorizontal: matchContentsHorizontal,
+         matchContentsVertical: matchContentsVertical,
+-        expoInternalSizeFromChildren: matchContentsHorizontal || matchContentsVertical,
++        // expoInternalSizeFromChildren is left off: with it set, ExpoViewShadowNode
++        // measures the hosted content with no width limit (expo/expo#50216).
+         // `matchContents` can only be used once on mount
+         // So we force unmount when it changes to prevent unexpected layout
+         key: `${matchContentsHorizontal}-${matchContentsVertical}`
+diff --git a/build/swift-ui/TabView/index.d.ts b/build/swift-ui/TabView/index.d.ts
+index 8b5f6dbe4789075fa1f5caf1a2a1f3806dcfe3c0..ae52c4e56432fb950b2ca04f89a843ad10aa3ebe 100644
+--- a/build/swift-ui/TabView/index.d.ts
++++ b/build/swift-ui/TabView/index.d.ts
+@@ -15,6 +15,13 @@ export interface TabViewProps extends CommonViewModifierProps {
+      * Called when the selected tab changes.
+      */
+     onSelectionChange?: (selection: string) => void;
++    /**
++     * Called when a page-style pager comes to rest on a page, with the selected
++     * tab. A swipe reports its new selection while the page is still snapping
++     * into place; changing the set of pages before this fires can leave the
++     * pager stopped between two of them.
++     */
++    onPageSettle?: (selection: string) => void;
+     /**
+      * `<TabView.Tab>` elements defining the pages.
+      */
+diff --git a/build/swift-ui/TabView/index.js b/build/swift-ui/TabView/index.js
+index 0e8cc33d3b19e7a206672f765f15d589572d2c03..86a94529a1f0334ff20ea75019cbb19a43a20ba7 100644
+--- a/build/swift-ui/TabView/index.js
++++ b/build/swift-ui/TabView/index.js
+@@ -4,12 +4,13 @@ import { createViewModifierEventListener } from '../modifiers/utils';
+ import { Tab } from './Tab';
+ const TabViewNativeView = requireNativeView('ExpoUI', 'TabView');
+ function TabView(props) {
+-    const { modifiers, onSelectionChange, ...restProps } = props;
++    const { modifiers, onSelectionChange, onPageSettle, ...restProps } = props;
+     return /*#__PURE__*/ _jsx(TabViewNativeView, {
+         modifiers: modifiers,
+         ...modifiers ? createViewModifierEventListener(modifiers) : undefined,
+         ...restProps,
+-        onSelectionChange: onSelectionChange ? ({ nativeEvent: { selection } })=>onSelectionChange(selection) : undefined
++        onSelectionChange: onSelectionChange ? ({ nativeEvent: { selection } })=>onSelectionChange(selection) : undefined,
++        onPageSettle: onPageSettle ? ({ nativeEvent: { selection } })=>onPageSettle(selection) : undefined
+     });
+ }
+ /**
+diff --git a/build/swift-ui/index.d.ts b/build/swift-ui/index.d.ts
+index abf47ae882861880e8206b8fa077318800d76ba9..63edc5d1e7e56ab16fa36d3096d7c4b753a2c4a0 100644
+--- a/build/swift-ui/index.d.ts
++++ b/build/swift-ui/index.d.ts
+@@ -10,6 +10,7 @@ export * from './ControlGroup';
+ export * from './ContextMenu';
+ export * from './DatePicker';
+ export * from './Divider';
++export * from './HangingText';
+ export * from './DisclosureGroup';
+ export * from './Form';
+ export * from './Gauge';
+diff --git a/build/swift-ui/index.js b/build/swift-ui/index.js
+index 96ca69155a7770d5e8f9096b1ce27e8e294f8dda..dab6ae341d02d5b75f15495f7a1efe81d18917e4 100644
+--- a/build/swift-ui/index.js
++++ b/build/swift-ui/index.js
+@@ -10,6 +10,7 @@ export * from './ControlGroup';
+ export * from './ContextMenu';
+ export * from './DatePicker';
+ export * from './Divider';
++export * from './HangingText';
+ export * from './DisclosureGroup';
+ export * from './Form';
+ export * from './Gauge';
+diff --git a/build/swift-ui/modifiers/index.d.ts b/build/swift-ui/modifiers/index.d.ts
+index 0de5cd2557155bcb25ba88fc02e88478e3aa4547..b226d5a29a0aba94760763e77da8d7334e61cbe1 100644
+--- a/build/swift-ui/modifiers/index.d.ts
++++ b/build/swift-ui/modifiers/index.d.ts
+@@ -1113,6 +1113,17 @@ export declare const font: (params: {
+      * Dynamic Type setting.
+      */
+     textStyle?: "largeTitle" | "title" | "title2" | "title3" | "headline" | "subheadline" | "body" | "callout" | "footnote" | "caption" | "caption2";
++    /**
++     * Draws lowercase letters as small capitals, using the font's own small-cap
++     * glyphs. Mirrors SwiftUI's `Font.smallCaps()`.
++     */
++    smallCaps?: boolean;
++    /**
++     * The space between lines of text in this font, relative to its standard
++     * leading. Mirrors SwiftUI's `Font.leading(_:)`, so it scales with Dynamic
++     * Type where a fixed `lineHeight` would not.
++     */
++    leading?: "standard" | "tight" | "loose";
+ }) => ModifierConfig;
+ /**
+  * A standard size for Dynamic Type, from `xSmall` through the five
+diff --git a/ios/ContentUnavailableView.swift b/ios/ContentUnavailableView.swift
+index 3e07eceecb782b3c924ee9e3d5ec20424ef7f491..190d26a536036f9be84322536ce92d80ea3243e1 100644
+--- a/ios/ContentUnavailableView.swift
++++ b/ios/ContentUnavailableView.swift
+@@ -18,7 +18,21 @@ public struct ContentUnavailableView: ExpoSwiftUI.View {
+ 
+   public var body: some View {
+     if #available(iOS 17.0, tvOS 17.0, *) {
+-      SwiftUI.ContentUnavailableView(props.title, systemImage: props.systemImage, description: Text(props.description))
++      SwiftUI.ContentUnavailableView {
++        if props.systemImage.isEmpty {
++          Text(props.title)
++        } else {
++          Label(props.title, systemImage: props.systemImage)
++        }
++      } description: {
++        if !props.description.isEmpty {
++          Text(props.description)
++        }
++      } actions: {
++        if let actions = props.children?.slot("actions") {
++          actions
++        }
++      }
+     }
+   }
+ }
+diff --git a/ios/ExpoUIModule.swift b/ios/ExpoUIModule.swift
+index 265f3186bb9e52f5b8d1f7dc7a95fa12e593459b..542b407fa02f11e285fdcf81577490f0c3097bb9 100644
+--- a/ios/ExpoUIModule.swift
++++ b/ios/ExpoUIModule.swift
+@@ -200,6 +200,7 @@ public final class ExpoUIModule: Module {
+     ExpoUIView(CircleView.self)
+     ExpoUIView(ConcentricRectangleView.self)
+     ExpoUIView(DividerView.self)
++    ExpoUIView(HangingTextView.self)
+     ExpoUIView(PopoverView.self)
+     ExpoUIView(OverlayView.self)
+     ExpoUIView(BackgroundView.self)
+diff --git a/ios/HangingTextView.swift b/ios/HangingTextView.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..2c04f3920f054dfca5fc76d612c1c5249bfca635
+--- /dev/null
++++ b/ios/HangingTextView.swift
+@@ -0,0 +1,163 @@
++// A line of text whose wrapped continuation lines sit further in than its first
++// line -- a hanging indent. SwiftUI's `Text` has no paragraph style, so this
++// draws through a read-only UITextView with an NSParagraphStyle instead, which
++// also keeps its links tappable and announced as links.
++
++import SwiftUI
++import UIKit
++import ExpoModulesCore
++
++public final class HangingTextViewProps: UIBaseViewProps {
++  /// Inline Markdown: emphasis, strong and links.
++  @Field public var text: String = ""
++  /// How far continuation lines sit past the first, in points.
++  @Field public var hangingIndent: Double = 0
++  /// Extra space between wrapped lines, in points.
++  @Field public var lineSpacing: Double = 0
++  @Field public var color: UIColor?
++  @Field public var linkColor: UIColor?
++  /// Sets the body text style in the serif design (New York) rather than the system face.
++  @Field public var serif: Bool = false
++
++  override var defaultFrameAlignment: Alignment { .leading }
++}
++
++/// The ASCII punctuation CommonMark lets a backslash escape.
++private let escapable = Set("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~")
++
++/// Markdown source with its backslash escapes removed, for when it cannot be parsed.
++private func unescaped(_ markdown: String) -> String {
++  var result = ""
++  var pendingBackslash = false
++  for character in markdown {
++    if pendingBackslash {
++      if !escapable.contains(character) { result.append("\\") }
++      result.append(character)
++      pendingBackslash = false
++    } else if character == "\\" {
++      pendingBackslash = true
++    } else {
++      result.append(character)
++    }
++  }
++  if pendingBackslash { result.append("\\") }
++  return result
++}
++
++public struct HangingTextView: ExpoSwiftUI.View {
++  @ObservedObject public var props: HangingTextViewProps
++  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
++
++  public init(props: HangingTextViewProps) {
++    self.props = props
++  }
++
++  public var body: some View {
++    HangingLabel(text: attributedText(), linkColor: props.linkColor ?? UIColor.link)
++  }
++
++  private func bodyFont(bold: Bool, italic: Bool) -> UIFont {
++    var traits = UITraitCollection.current
++    if #available(iOS 17.0, tvOS 17.0, *) {
++      traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(dynamicTypeSize))
++    }
++    var descriptor = UIFontDescriptor.preferredFontDescriptor(withTextStyle: .body, compatibleWith: traits)
++    if props.serif, let serif = descriptor.withDesign(.serif) {
++      descriptor = serif
++    }
++    var symbolic = descriptor.symbolicTraits
++    if bold { symbolic.insert(.traitBold) }
++    if italic { symbolic.insert(.traitItalic) }
++    descriptor = descriptor.withSymbolicTraits(symbolic) ?? descriptor
++    return UIFont(descriptor: descriptor, size: 0)
++  }
++
++  private func attributedText() -> NSAttributedString {
++    let options = AttributedString.MarkdownParsingOptions(
++      interpretedSyntax: .inlineOnlyPreservingWhitespace
++    )
++    let parsed = (try? AttributedString(markdown: props.text, options: options))
++      ?? AttributedString(unescaped(props.text))
++
++    let paragraph = NSMutableParagraphStyle()
++    paragraph.firstLineHeadIndent = 0
++    paragraph.headIndent = props.hangingIndent
++    paragraph.lineSpacing = props.lineSpacing
++    paragraph.lineBreakMode = .byWordWrapping
++
++    let result = NSMutableAttributedString()
++    for run in parsed.runs {
++      let intent = run.inlinePresentationIntent ?? []
++      var attributes: [NSAttributedString.Key: Any] = [
++        .font: bodyFont(bold: intent.contains(.stronglyEmphasized), italic: intent.contains(.emphasized)),
++        .paragraphStyle: paragraph,
++        .foregroundColor: props.color ?? UIColor.label,
++      ]
++      // The text view draws a link in its `linkTextAttributes`, and opens it when tapped.
++      if let link = run.link {
++        attributes[.link] = link
++      }
++      result.append(NSAttributedString(string: String(parsed[run.range].characters), attributes: attributes))
++    }
++    return result
++  }
++}
++
++/// A read-only, unscrolled UITextView that tells SwiftUI how tall it is at the width it is offered.
++private struct HangingLabel: UIViewRepresentable {
++  let text: NSAttributedString
++  let linkColor: UIColor
++
++  func makeCoordinator() -> Coordinator {
++    Coordinator()
++  }
++
++  func makeUIView(context: Context) -> UITextView {
++    let view = UITextView()
++    view.delegate = context.coordinator
++    view.isEditable = false
++    view.isScrollEnabled = false
++    view.backgroundColor = .clear
++    view.textContainerInset = .zero
++    view.textContainer.lineFragmentPadding = 0
++    view.textContainer.lineBreakMode = .byWordWrapping
++    view.adjustsFontForContentSizeCategory = false
++    view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
++    view.setContentHuggingPriority(.defaultLow, for: .horizontal)
++    return view
++  }
++
++  func updateUIView(_ view: UITextView, context: Context) {
++    context.coordinator.openURL = context.environment.openURL
++    view.linkTextAttributes = [.foregroundColor: linkColor]
++    view.attributedText = text
++  }
++
++  func sizeThatFits(_ proposal: ProposedViewSize, uiView view: UITextView, context: Context) -> CGSize? {
++    let width = proposal.width ?? .greatestFiniteMagnitude
++    let fitted = view.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
++    return CGSize(width: min(width, ceil(fitted.width)), height: ceil(fitted.height))
++  }
++
++  /// Sends a tapped web link to SwiftUI's `openURL` action, as a SwiftUI `Text` link goes, so an
++  /// `openURLAction` modifier above this view decides where it opens. A UITextView otherwise
++  /// opens its links itself, in Safari. Any other scheme, such as `mailto:`, keeps the text
++  /// view's own action.
++  final class Coordinator: NSObject, UITextViewDelegate {
++    var openURL: OpenURLAction?
++
++    // The pod builds for older iOS than the app, which targets 27.0, so the app always has this.
++    @available(iOS 17.0, *)
++    func textView(
++      _ textView: UITextView,
++      primaryActionFor textItem: UITextItem,
++      defaultAction: UIAction
++    ) -> UIAction? {
++      guard case .link(let url) = textItem.content,
++            let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
++            let openURL
++      else { return defaultAction }
++      return UIAction { _ in openURL(url) }
++    }
++  }
++}
+diff --git a/ios/Modifiers/FontModifier.swift b/ios/Modifiers/FontModifier.swift
+index 094cee1a9b3ff97f38777c38d44f79391fa2c9db..1d0781d4dbe23301fe16195c15d69b67748e89a8 100644
+--- a/ios/Modifiers/FontModifier.swift
++++ b/ios/Modifiers/FontModifier.swift
+@@ -29,6 +29,20 @@ internal enum FontWeight: String, Enumerable {
+   }
+ }
+ 
++internal enum FontLeading: String, Enumerable {
++  case standard
++  case tight
++  case loose
++
++  func toSwiftUI() -> Font.Leading {
++    switch self {
++    case .standard: .standard
++    case .tight: .tight
++    case .loose: .loose
++    }
++  }
++}
++
+ internal enum FontDesign: String, Enumerable {
+   case `default`
+   case rounded
+@@ -81,6 +95,8 @@ internal struct FontModifier: ViewModifier, Record {
+   @Field var weight: FontWeight?
+   @Field var design: FontDesign?
+   @Field var textStyle: FontTextStyle?
++  @Field var smallCaps: Bool?
++  @Field var leading: FontLeading?
+ 
+   func body(content: Content) -> some View {
+     content.font(resolveFont())
+@@ -90,6 +106,17 @@ internal struct FontModifier: ViewModifier, Record {
+   // same `Font` as the view path, instead of a fixed-size `Font.custom` that
+   // drops `relativeTo` (Dynamic Type) and `weight`.
+   func resolveFont() -> Font {
++    var font = resolveBaseFont()
++    if smallCaps == true {
++      font = font.smallCaps()
++    }
++    if let leading {
++      font = font.leading(leading.toSwiftUI())
++    }
++    return font
++  }
++
++  private func resolveBaseFont() -> Font {
+     if let family = family {
+       let baseSize = size ?? 17
+       var font: Font = if let textStyle = textStyle {
+diff --git a/ios/Modifiers/ScrollPositionModifier.swift b/ios/Modifiers/ScrollPositionModifier.swift
+index 2b9e034d0c6aff0255d44c36de08733ffca5e892..9f6733772e31741e848cfc70b970c5a259e6fbc9 100644
+--- a/ios/Modifiers/ScrollPositionModifier.swift
++++ b/ios/Modifiers/ScrollPositionModifier.swift
+@@ -37,16 +37,64 @@ private struct ScrollPositionWrapper<C: View>: View {
+   let eventDispatcher: EventDispatcher?
+   @ViewBuilder let content: () -> C
+ 
++  /// The id `.scrollPosition(id:)` is holding, which is non-nil only while a
++  /// programmatic scroll is on its way.
++  ///
++  /// A held id is re-applied every time this body runs, and applying it aligns
++  /// the content to that item. A scroll view reports its leading item as the
++  /// reader drags, so binding the modifier straight to the reported value made
++  /// every report re-align the content mid-gesture -- measured on a horizontal
++  /// strip as a clean drag with a half-cell jump backwards in the middle of
++  /// it. Letting go of the id once the scroll has landed leaves the scroll
++  /// view to the reader, which is whose gesture it is.
++  @State private var steeringTo: String?
++
++  /// The last id seen from either side, so a report is not mistaken for a new
++  /// instruction and scrolled to a second time.
++  @State private var settledOn: String?
++
++  /// How long a programmatic scroll is given to land before the wheel is let
++  /// go. SwiftUI offers no completion for one, and the exact figure does not
++  /// matter: it only has to outlast the scroll and end before a reader can
++  /// reach for the view.
++  private static var steeringSeconds: TimeInterval { 0.5 }
++
+   var body: some View {
+     let activeID = Binding<String?>(
+-      get: { state.value as? String },
+-      set: { state.value = $0 }
++      get: { steeringTo },
++      set: { reported in report(reported) }
+     )
+     content()
+       .scrollPosition(id: activeID, anchor: anchor?.toUnitPoint)
++      .onAppear { steer(to: state.value as? String) }
+       .onChange(of: state.value as? String) { _, newValue in
+-        let id: Any = newValue ?? NSNull()
+-        eventDispatcher?(["scrollPosition": ["id": id]])
++        steer(to: newValue)
+       }
+   }
++
++  /// A scroll view saying where it settled. Passed on to JavaScript and
++  /// remembered, never held as a target.
++  private func report(_ id: String?) {
++    guard id != settledOn else {
++      return
++    }
++    settledOn = id
++    state.value = id
++    let value: Any = id ?? NSNull()
++    eventDispatcher?(["scrollPosition": ["id": value]])
++  }
++
++  /// JavaScript naming a view to scroll to.
++  private func steer(to id: String?) {
++    guard let id, id != settledOn else {
++      return
++    }
++    settledOn = id
++    steeringTo = id
++    DispatchQueue.main.asyncAfter(deadline: .now() + Self.steeringSeconds) {
++      if steeringTo == id {
++        steeringTo = nil
++      }
++    }
++  }
+ }
+diff --git a/ios/Modifiers/ViewModifierRegistry.swift b/ios/Modifiers/ViewModifierRegistry.swift
+index eac8fd514a73aa1052edffe1d84dc8c387b46bb2..d91f3ca57bc7912bed690fb86cff9a6d489a8f6e 100644
+--- a/ios/Modifiers/ViewModifierRegistry.swift
++++ b/ios/Modifiers/ViewModifierRegistry.swift
+@@ -43,6 +43,22 @@ internal struct CornerRadiusModifier: ViewModifier, Record {
+   }
+ }
+ 
++/// Attaches the letter a native A-Z jumplist rail shows for this `Section`.
++/// `sectionIndexLabel(_:)` is iOS 26+ only; below that this is a no-op, so the
++/// list looks exactly as it did before the patch.
++internal struct SectionIndexLabelModifier: ViewModifier, Record {
++  @Field var label: String = ""
++
++  @ViewBuilder
++  func body(content: Content) -> some View {
++    if #available(iOS 26.0, *) {
++      content.sectionIndexLabel(label)
++    } else {
++      content
++    }
++  }
++}
++
+ internal struct ShadowModifier: ViewModifier, Record {
+   @Field var color: Color = .white
+   @Field var radius: CGFloat = 0
+@@ -519,6 +535,32 @@ internal struct OnAppearModifier: ViewModifier, Record {
+   }
+ }
+ 
++/// Sends a tapped web link in the text below this view to JavaScript, instead
++/// of letting SwiftUI's default action open it in Safari, so the app can choose
++/// where the page opens. A link with any other scheme, such as `mailto:`,
++/// `tel:` or `sms:`, takes the system's own action, since only the system
++/// knows which app opens it.
++internal struct OpenURLActionModifier: ViewModifier, Record {
++  var eventDispatcher: EventDispatcher?
++
++  init() {}
++
++  init(from params: Dict, appContext: AppContext, eventDispatcher: EventDispatcher) throws {
++    try self = .init(from: params, appContext: appContext)
++    self.eventDispatcher = eventDispatcher
++  }
++
++  func body(content: Content) -> some View {
++    content.environment(\.openURL, OpenURLAction { url in
++      guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else {
++        return .systemAction
++      }
++      eventDispatcher?(["openURLAction": ["url": url.absoluteString]])
++      return .handled
++    })
++  }
++}
++
+ internal struct OnDisappearModifier: ViewModifier, Record {
+   var eventDispatcher: EventDispatcher?
+ 
+@@ -1187,6 +1229,23 @@ internal enum TextLinePattern: String, Enumerable {
+   case dashDotDot
+ }
+ 
++@available(iOS 16.0, macOS 13.0, tvOS 16.0, *)
++internal extension TextLinePattern {
++  /// The SwiftUI pattern this maps to. `TextUnderLine` and `TextStrikeThrough`
++  /// each still switch over all five cases inline, upstream's own code and
++  /// left alone; the nested-`Text` arms below need the same mapping, so it is
++  /// factored out here rather than written inline a third time.
++  var lineStyle: Text.LineStyle.Pattern {
++    switch self {
++    case .solid: return .solid
++    case .dash: return .dash
++    case .dot: return .dot
++    case .dashDot: return .dashDot
++    case .dashDotDot: return .dashDotDot
++    }
++  }
++}
++
+ internal struct TextUnderLine: ViewModifier, Record {
+   @Field var isActive: Bool = false
+   @Field var pattern: TextLinePattern = .solid
+@@ -1635,6 +1694,18 @@ public class ViewModifierRegistry {
+         return text.foregroundColor(color)
+       }
+       return text
++    case "strikethrough":
++      guard #available(iOS 16.0, macOS 13.0, tvOS 16.0, *),
++            let modifier = try? TextStrikeThrough(from: params, appContext: appContext)
++      else { return text }
++      return text.strikethrough(
++        modifier.isActive, pattern: modifier.pattern.lineStyle, color: modifier.color)
++    case "underline":
++      guard #available(iOS 16.0, macOS 13.0, tvOS 16.0, *),
++            let modifier = try? TextUnderLine(from: params, appContext: appContext)
++      else { return text }
++      return text.underline(
++        modifier.isActive, pattern: modifier.pattern.lineStyle, color: modifier.color)
+     default:
+       #if DEBUG
+       return Text(" ['\(type)' not supported for nested Text]").foregroundColor(.red)
+@@ -2496,6 +2567,14 @@ extension ViewModifierRegistry {
+       return try ListStyleModifier(from: params, appContext: appContext)
+     }
+ 
++    register("openURLAction") { params, appContext, eventDispatcher in
++      return try OpenURLActionModifier(from: params, appContext: appContext, eventDispatcher: eventDispatcher)
++    }
++
++    register("sectionIndexLabel") { params, appContext, _ in
++      return try SectionIndexLabelModifier(from: params, appContext: appContext)
++    }
++
+     register("moveDisabled") { params, appContext, _ in
+       return try MoveDisabledModifier(from: params, appContext: appContext)
+     }
+diff --git a/ios/TabView/TabView.swift b/ios/TabView/TabView.swift
+index 0d6fbf2c012bf394d32316e888ca11cf88187bee..1f976091f9fd05ed588bb99f41d27d61b8de0702 100644
+--- a/ios/TabView/TabView.swift
++++ b/ios/TabView/TabView.swift
+@@ -7,6 +7,7 @@ internal final class TabViewProps: UIBaseViewProps {
+   @Field var selection: String?
+   @Field var defaultSelection: String?
+   var onSelectionChange = EventDispatcher()
++  var onPageSettle = EventDispatcher()
+ }
+ 
+ internal struct TabView: ExpoSwiftUI.View {
+@@ -15,6 +16,7 @@ internal struct TabView: ExpoSwiftUI.View {
+   // props are empty at construction time — real values arrive later.
+   @State private var internalSelection = ""
+   @State private var didApplyDefaultSelection = false
++  @StateObject private var settle = PageSettleTracker()
+ 
+   init(props: TabViewProps) {
+     self.props = props
+@@ -34,6 +36,9 @@ internal struct TabView: ExpoSwiftUI.View {
+       }
+     }
+     .onAppear {
++      settle.onSettle = { [props, internalSelection = $internalSelection] in
++        props.onPageSettle(["selection": props.selection ?? internalSelection.wrappedValue])
++      }
+       guard !didApplyDefaultSelection else { return }
+       didApplyDefaultSelection = true
+       if props.selection == nil {
+@@ -58,6 +63,7 @@ internal struct TabView: ExpoSwiftUI.View {
+         ) {
+           // The tab's own body does not run here, so publish its zero content origin on its content.
+           Self.tabContent(for: tab.props.children ?? [])
++            .background(PagingScrollViewFinder(tracker: settle))
+             .publishZeroContentOrigin(tab.props.shadowNodeProxy)
+         }
+ #if !os(tvOS)
+@@ -161,3 +167,84 @@ internal struct TabView: ExpoSwiftUI.View {
+     return nil
+   }
+ }
++
++// MARK: - Settling
++
++/// Says when a page-style pager has come to rest on a page.
++///
++/// SwiftUI writes the selection as soon as a drag passes halfway, while the
++/// page is still snapping into place, and says nothing when the snap ends.
++/// Changing the set of pages during the snap leaves the pager stopped between
++/// two of them, so a caller that changes its pages in response to a swipe
++/// needs to know when it is safe to.
++internal final class PageSettleTracker: ObservableObject {
++  var onSettle: (() -> Void)?
++
++  private weak var scrollView: UIScrollView?
++  private var observation: NSKeyValueObservation?
++  private var restingOffset: CGFloat?
++
++  /// Every page finds the same scroll view, so only the first to arrive is
++  /// taken up.
++  func attach(_ candidate: UIScrollView) {
++    guard candidate !== scrollView else { return }
++    scrollView = candidate
++    restingOffset = candidate.contentOffset.x
++    observation = candidate.observe(\.contentOffset) { [weak self] _, _ in
++      // The last offset of a swipe is written while the scroll view still
++      // calls itself decelerating, so look again once that frame is done.
++      DispatchQueue.main.async { self?.checkForRest() }
++    }
++  }
++
++  private func checkForRest() {
++    guard let scrollView,
++          !scrollView.isTracking,
++          !scrollView.isDragging,
++          !scrollView.isDecelerating else { return }
++    let width = scrollView.bounds.width
++    guard width > 0 else { return }
++    let offset = scrollView.contentOffset.x
++    let page = offset / width
++    guard abs(page - page.rounded()) < 0.001, offset != restingOffset else { return }
++    restingOffset = offset
++    onSettle?()
++  }
++}
++
++/// Hands a page's enclosing paging scroll view to a tracker.
++///
++/// SwiftUI does not expose the scroll view a page-style `TabView` is built
++/// on, so a page looks for it among its own ancestors. A page's own vertical
++/// scroll view is passed over, since it does not page.
++private struct PagingScrollViewFinder: UIViewRepresentable {
++  let tracker: PageSettleTracker
++
++  func makeUIView(context: Context) -> FinderView {
++    let view = FinderView()
++    view.tracker = tracker
++    view.isUserInteractionEnabled = false
++    return view
++  }
++
++  func updateUIView(_ uiView: FinderView, context: Context) {
++    uiView.tracker = tracker
++  }
++
++  final class FinderView: UIView {
++    weak var tracker: PageSettleTracker?
++
++    override func didMoveToWindow() {
++      super.didMoveToWindow()
++      guard window != nil else { return }
++      var ancestor = superview
++      while let view = ancestor {
++        if let scrollView = view as? UIScrollView, scrollView.isPagingEnabled {
++          tracker?.attach(scrollView)
++          return
++        }
++        ancestor = view.superview
++      }
++    }
++  }
++}
+diff --git a/src/jetpack-compose/modifiers/index.ts b/src/jetpack-compose/modifiers/index.ts
+index 9ab09f9867e129561e1563787a6898425df58b2c..205d4cbae4c52d834d3115453345c24677255cda 100644
+--- a/src/jetpack-compose/modifiers/index.ts
++++ b/src/jetpack-compose/modifiers/index.ts
+@@ -162,6 +162,79 @@ export const offset = (x: number, y: number) => createModifier('offset', { x, y
+ export const background = (color: ColorValue, options?: { animationSpec?: AnimationSpec }) =>
+   createModifier('background', { color, animationSpec: options?.animationSpec });
+ 
++/**
++ * A point inside a view, as fractions of its size: `{ x: 0, y: 0 }` is its top start corner and
++ * `{ x: 1, y: 1 }` its bottom end corner.
++ */
++export type GradientPoint = { x: number; y: number };
++
++/**
++ * A gradient for `gradientBackground`. `stops`, when given, places each color along the
++ * gradient, from 0 to 1, and must have one entry per color.
++ */
++export type Gradient =
++  | {
++      type: 'linear';
++      colors: ColorValue[];
++      stops?: number[];
++      /** Where the first color sits. Defaults to the middle of the top edge. */
++      start?: GradientPoint;
++      /** Where the last color sits. Defaults to the middle of the bottom edge. */
++      end?: GradientPoint;
++    }
++  | {
++      type: 'radial';
++      colors: ColorValue[];
++      stops?: number[];
++      /** Where the first color sits. Defaults to the view's center. */
++      center?: GradientPoint;
++      /** Distance from the center to the last color, in dp. */
++      radius?: number;
++      /** Distance from the center to the last color, as a fraction of the view's longer side, when `radius` is not given. Defaults to 0.5. */
++      radiusFraction?: number;
++    };
++
++/**
++ * Paints a linear or radial gradient behind the view, inside `shape` (a rectangle by default).
++ * Points are fractions of the view's size, so `{ x: 0.5, y: 0 }` is the middle of its top edge.
++ * Backed by `Modifier.background(Brush, Shape)`.
++ * @param gradient - The gradient's kind, colors, optional stops (one per color, 0 to 1), and geometry.
++ * @param shape - The shape to fill, for example `Shapes.RoundedCorner(16)`.
++ */
++export const gradientBackground = (gradient: Gradient, shape?: BuiltinShape) => {
++  const params: Record<string, unknown> = { type: gradient.type, colors: gradient.colors };
++  // Leave out what the caller left out, so native falls back to its defaults rather than
++  // receiving a null for a field that has none.
++  const set = (key: string, value: unknown) => {
++    if (value !== undefined && value !== null) {
++      params[key] = value;
++    }
++  };
++  set('stops', gradient.stops);
++  if (gradient.type === 'radial') {
++    set('centerX', gradient.center?.x);
++    set('centerY', gradient.center?.y);
++    set('radius', gradient.radius);
++    set('radiusFraction', gradient.radiusFraction);
++  } else {
++    set('startX', gradient.start?.x);
++    set('startY', gradient.start?.y);
++    set('endX', gradient.end?.x);
++    set('endY', gradient.end?.y);
++  }
++  set('shape', shape);
++  return createModifier('gradientBackground', params);
++};
++
++/**
++ * Sizes the view to a width-to-height ratio within the constraints it is given.
++ * Backed by `Modifier.aspectRatio`.
++ * @param ratio - Width divided by height. Must be positive; anything else leaves the view as it is.
++ * @param matchHeightConstraintsFirst - Tries the incoming height constraints before the width ones.
++ */
++export const aspectRatio = (ratio: number, matchHeightConstraintsFirst = false) =>
++  createModifier('aspectRatio', { ratio, matchHeightConstraintsFirst });
++
+ /**
+  * Adds a border around the view.
+  * @param borderWidth - Border width in dp.

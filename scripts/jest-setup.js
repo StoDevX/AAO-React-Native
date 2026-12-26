@@ -1,7 +1,17 @@
 import {jest} from '@jest/globals'
+import {act} from 'react'
+import {notifyManager} from '@tanstack/react-query'
 import {setTimezone} from '@frogpond/constants'
 
 setTimezone('America/Chicago')
+// React Query tells a component its query changed on a real setTimeout(0), so
+// the re-render can land after the act() a test is in, and React warns that
+// the update was not wrapped. Every notification goes through act() instead,
+// except while Testing Library's waitFor turns the act environment off to
+// poll, when React asks for no act() and warns about one.
+notifyManager.setNotifyFunction((notify) =>
+	globalThis.IS_REACT_ACT_ENVIRONMENT ? act(notify) : notify(),
+)
 jest.mock('react-native/Libraries/EventEmitter/NativeEventEmitter')
 // @expo/ui draws SwiftUI, which Jest cannot load; every test gets the
 // stand-in, which renders each view as the React Native elements a test can
@@ -38,6 +48,11 @@ jest.mock('expo-web-browser', () => ({
 		CURRENT_CONTEXT: 'currentContext',
 	},
 }))
+// Android's image share goes through expo-sharing, whose native module Jest has no copy of.
+jest.mock('expo-sharing', () => ({
+	shareAsync: jest.fn(() => Promise.resolve()),
+	isAvailableAsync: jest.fn(() => Promise.resolve(true)),
+}))
 jest.mock('expo-clipboard', () => ({
 	getStringAsync: jest.fn(() => Promise.resolve('')),
 	setStringAsync: jest.fn(() => Promise.resolve(true)),
@@ -46,6 +61,37 @@ jest.mock('expo-clipboard', () => ({
 jest.mock('expo-mail-composer', () => ({
 	isAvailableAsync: jest.fn(() => Promise.resolve(false)),
 	composeAsync: jest.fn(() => Promise.resolve({status: 'sent'})),
+}))
+// Radio show reminders: nothing scheduled, and permission not yet asked for.
+jest.mock('expo-notifications', () => ({
+	IosAuthorizationStatus: {
+		NOT_DETERMINED: 0,
+		DENIED: 1,
+		AUTHORIZED: 2,
+		PROVISIONAL: 3,
+		EPHEMERAL: 4,
+	},
+	PermissionStatus: {GRANTED: 'granted', DENIED: 'denied', UNDETERMINED: 'undetermined'},
+	SchedulableTriggerInputTypes: {WEEKLY: 'weekly'},
+	getPermissionsAsync: jest.fn(() =>
+		Promise.resolve({granted: false, canAskAgain: true, ios: {status: 0}}),
+	),
+	requestPermissionsAsync: jest.fn(() =>
+		Promise.resolve({granted: false, canAskAgain: false, ios: {status: 1}}),
+	),
+	getExactAlarmPermissionsAsync: jest.fn(() => Promise.resolve({granted: true})),
+	requestExactAlarmPermissionsAsync: jest.fn(() => Promise.resolve({granted: true})),
+	getAllScheduledNotificationsAsync: jest.fn(() => Promise.resolve([])),
+	scheduleNotificationAsync: jest.fn(() => Promise.resolve('')),
+	cancelScheduledNotificationAsync: jest.fn(() => Promise.resolve()),
+	setNotificationHandler: jest.fn(),
+	setNotificationCategoryAsync: jest.fn(() => Promise.resolve({})),
+	setNotificationChannelAsync: jest.fn(() => Promise.resolve(null)),
+	AndroidImportance: {DEFAULT: 3},
+	DEFAULT_ACTION_IDENTIFIER: 'expo.modules.notifications.actions.DEFAULT',
+	addNotificationResponseReceivedListener: jest.fn(() => ({remove: jest.fn()})),
+	getLastNotificationResponse: jest.fn(() => null),
+	clearLastNotificationResponse: jest.fn(),
 }))
 jest.mock('expo-image-picker', () => ({
 	launchImageLibraryAsync: jest.fn(() => Promise.resolve({canceled: true, assets: null})),
@@ -145,6 +191,13 @@ jest.mock('react-native-webview/lib/NativeRNCWebViewModule', () => ({
 		shouldStartLoadWithLockIdentifier: jest.fn(),
 	},
 }))
+// WebView's commands (postMessage, goBack, …) go to a native view Jest has
+// none of, and React Native logs an error for each one sent.
+jest.mock('react-native-webview/lib/RNCWebViewNativeComponent', () => {
+	let actual = jest.requireActual('react-native-webview/lib/RNCWebViewNativeComponent')
+	let commands = Object.fromEntries(Object.keys(actual.Commands).map((name) => [name, jest.fn()]))
+	return {__esModule: true, ...actual, Commands: commands}
+})
 // Settings reads NSUserDefaults through a native module Jest does not have.
 // Every key reads as unset, as on a launch with no extra arguments.
 jest.mock('react-native/Libraries/Settings/NativeSettingsManager', () => ({

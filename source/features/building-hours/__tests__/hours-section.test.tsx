@@ -144,4 +144,67 @@ describe('HoursSection', () => {
 		await renderSection({...holland, schedule: [{title: 'Hours', hours: []}]})
 		expect(screen.queryByText('Hours')).toBeNull()
 	})
+
+	test('says "Closed" once for an explicit closure with no note', async () => {
+		await renderSection({
+			...holland,
+			schedule: [{title: 'Hours', isPhysicallyOpen: false, hours: []}],
+		})
+		expect(screen.getByText('Hours')).toBeTruthy()
+		expect(screen.getAllByText('Closed')).toHaveLength(1)
+	})
+
+	test("shows an explicit closure's note under its status", async () => {
+		await renderSection({
+			...holland,
+			schedule: [
+				{
+					title: 'Hours',
+					isPhysicallyOpen: false,
+					notes: 'Closed for Winter Break',
+					hours: [],
+				},
+			],
+		})
+		expect(screen.getAllByText('Closed')).toHaveLength(1)
+		expect(screen.getByText('Closed for Winter Break')).toBeTruthy()
+	})
+
+	test('marks a closed block "Closed" beside one with hours, under the live status', async () => {
+		await renderSection({
+			...cage,
+			schedule: [...cage.schedule, {title: 'Kitchen', isPhysicallyOpen: false, hours: []}],
+		})
+		expect(screen.getByText('Open until 8 PM')).toBeTruthy()
+		expect(screen.getByText('Kitchen')).toBeTruthy()
+		expect(screen.getAllByText('Closed')).toHaveLength(1)
+	})
+
+	// The status speaks for the venue, which is open, so the "Hours" block
+	// sharing its section must not contradict it.
+	test('leaves "Closed" off a closed first "Hours" block when the venue has a status', async () => {
+		await renderSection({
+			...cage,
+			schedule: [
+				{title: 'Hours', isPhysicallyOpen: false, hours: []},
+				{title: 'Grill', hours: [{days: ['Mo'], from: '7:30am', to: '8:00pm'}]},
+			],
+		})
+		expect(screen.getByText('Open until 8 PM')).toBeTruthy()
+		expect(screen.queryByText('Closed')).toBeNull()
+	})
+
+	// "By appointment" may still see people, so only the closed block says so.
+	test('marks only the closed block beside one with only a note', async () => {
+		await renderSection({
+			...holland,
+			schedule: [
+				{title: 'Hours', isPhysicallyOpen: false, hours: []},
+				{title: 'Office', notes: 'By appointment.', hours: []},
+			],
+		})
+		expect(screen.getAllByText('Closed')).toHaveLength(1)
+		expect(screen.getByText('Office')).toBeTruthy()
+		expect(screen.getByText('By appointment.')).toBeTruthy()
+	})
 })

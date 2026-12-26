@@ -19,11 +19,12 @@ import {
 } from '../../source/features/sis/student-work/store'
 import {useStudentWorkBoard} from '../../source/features/sis/student-work/use-board'
 import {requiresSection} from '../../source/features/campus/section-gate'
+import {uiCase} from '../../source/lib/ui-case'
 
 /// Offline, with no board saved to show.
 const OFFLINE_NOTICE = 'Student Work needs a connection to load the job board the first time.'
 
-/// Student Work's landing: area tiles, then presets, each opening the
+/// Student Work's landing: presets, then the areas, each opening the
 /// postings list with its filters prefilled. Typing a search swaps the
 /// landing for the whole board's matching postings.
 function StudentWorkPage(): React.ReactNode {
@@ -55,7 +56,7 @@ function StudentWorkPage(): React.ReactNode {
 	// every branch: the student always has a field to type into or clear.
 	let chrome = (
 		<>
-			<Stack.Title>Student Work</Stack.Title>
+			<Stack.Title>{uiCase('Student Work')}</Stack.Title>
 			<Stack.Toolbar placement="bottom">
 				<Stack.Toolbar.SearchBarSlot />
 			</Stack.Toolbar>
@@ -126,15 +127,6 @@ function StudentWorkPage(): React.ReactNode {
 						}),
 					]}
 				>
-					<AreaSection
-						areas={areas}
-						layout={layout}
-						membership={context.membership}
-						onSelectArea={(area) =>
-							router.navigate({pathname: '/student-work/postings', params: {area: area.slug}})
-						}
-					/>
-
 					<Section>
 						{PRESETS.map((preset) => (
 							<DisclosureRow
@@ -148,6 +140,15 @@ function StudentWorkPage(): React.ReactNode {
 							/>
 						))}
 					</Section>
+
+					<AreaSection
+						areas={areas}
+						layout={layout}
+						membership={context.membership}
+						onSelectArea={(area) =>
+							router.navigate({pathname: '/student-work/postings', params: {area: area.slug}})
+						}
+					/>
 				</List>
 			</Host>
 		</>
@@ -168,6 +169,6 @@ const styles = StyleSheet.create({
 
 export default requiresSection(
 	'studentWork',
-	{title: 'Student Work', noun: 'student job postings', systemImage: 'briefcase'},
+	{title: uiCase('Student Work'), noun: 'student job postings', systemImage: 'briefcase'},
 	StudentWorkPage,
 )

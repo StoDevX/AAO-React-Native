@@ -94,6 +94,60 @@ struct ShowScheduleTests {
     @Test func aResponseThatIsNotTheScheduleIsNil() {
         #expect(ShowSchedule.parse(Data("{}".utf8)) == nil)
     }
+
+    @Test func listsADaysShowsFromTheEarliest() {
+        let shuffled = ShowSchedule.parse(Data(#"""
+        {"data": {"timezone": "America/Chicago", "shows": [
+            {"day": "monday", "start": "17:00", "end": "18:00", "title": "Second"},
+            {"day": "tuesday", "start": "09:00", "end": "10:00", "title": "Another Day"},
+            {"day": "monday", "start": "09:00", "end": "10:00", "title": "First"}
+        ]}}
+        """#.utf8))
+        #expect(shuffled?.airings(on: utc("2026-10-05T21:30:00Z")).map(\.show.title) == ["First", "Second"])
+    }
+
+    @Test func aDayRunsToMidnightInStationTime() {
+        #expect(schedule?.airings(on: utc("2026-10-06T04:59:00Z")).count == 3)
+        #expect(schedule?.airings(on: utc("2026-10-06T05:00:00Z")).isEmpty == true)
+    }
+
+    @Test func anAiringStartsAtItsHourInStationTimeThatDay() {
+        // 16:00 in Northfield on Monday 2026-10-05, in daylight time, is 21:00 UTC.
+        #expect(schedule?.airings(on: utc("2026-10-05T12:00:00Z")).first?.start == utc("2026-10-05T21:00:00Z"))
+    }
+
+    @Test func aShowWhoseStartIsNotATimeIsLeftOut() {
+        let schedule = ShowSchedule.parse(Data(#"""
+        {"data": {"timezone": "America/Chicago", "shows": [{"day": "monday", "start": "late", "end": "24:00", "title": "Whenever"}]}}
+        """#.utf8))
+        #expect(schedule?.airings(on: utc("2026-10-05T21:30:00Z")).isEmpty == true)
+    }
+}
+
+struct AiringStartTextTests {
+    private let show = Show(day: "monday", start: "16:00", end: "17:00", title: "LIGHTS OUT with Ella", poster: nil)
+    private let american = Locale(identifier: "en_US")
+
+    /// The show's airing on Monday 2026-10-05, at 16:00 in Northfield.
+    private var airing: Airing {
+        Airing(show: show, start: utc("2026-10-05T21:00:00Z"))
+    }
+
+    @Test func tellsTheTimeWhereTheListenerIs() {
+        #expect(airing.startText(locale: american, timeZone: TimeZone(identifier: "America/Los_Angeles")!) == "2\u{202F}PM")
+    }
+
+    @Test func onTheHourNamesTheHourAlone() {
+        #expect(airing.startText(locale: american, timeZone: TimeZone(identifier: "America/Chicago")!) == "4\u{202F}PM")
+    }
+
+    @Test func offTheHourWhereTheListenerIsNamesTheMinutes() {
+        #expect(airing.startText(locale: american, timeZone: TimeZone(identifier: "Asia/Kolkata")!) == "2:30\u{202F}AM")
+    }
+
+    @Test func followsTheLocalesClock() {
+        #expect(airing.startText(locale: Locale(identifier: "en_GB"), timeZone: TimeZone(identifier: "Europe/London")!) == "22")
+    }
 }
 
 struct NowPlayingTests {
@@ -168,5 +222,289 @@ struct MenuBarLabelTests {
 
     @Test func isATemplateSoTheMenuBarTintsIt() {
         #expect(MenuBarLabel.image(title: "").isTemplate)
+    }
+}
+
+/// Defaults that start empty and are not the app's own, named for the test using them.
+private func emptyDefaults(_ name: String = #function) -> UserDefaults {
+    let suite = "RadioTests.\(name)"
+    let defaults = UserDefaults(suiteName: suite)!
+    defaults.removePersistentDomain(forName: suite)
+    return defaults
+}
+
+struct StationPreferencesTests {
+    @Test func aStationWithoutASavedVolumeStartsAtHalf() {
+        #expect(StationPreferences(defaults: emptyDefaults()).volume(for: .ksto) == 0.5)
+    }
+
+    @Test func keepsEachStationsVolumeApart() {
+        let preferences = StationPreferences(defaults: emptyDefaults())
+        preferences.setVolume(0.2, for: .ksto)
+        preferences.setVolume(0.9, for: .krlx)
+        #expect(preferences.volume(for: .ksto) == 0.2)
+        #expect(preferences.volume(for: .krlx) == 0.9)
+    }
+
+    @Test func opensOnKSTOBeforeAnyStationWasPlayed() {
+        #expect(StationPreferences(defaults: emptyDefaults()).openingStation == .ksto)
+    }
+
+    @Test func opensOnTheLastPlayedStationUnlessToldOtherwise() {
+        let preferences = StationPreferences(defaults: emptyDefaults())
+        preferences.lastPlayedStation = .krlx
+        #expect(preferences.openingStation == .krlx)
+    }
+
+    @Test func opensOnTheChosenStationWhateverWasLastPlayed() {
+        let defaults = emptyDefaults()
+        let preferences = StationPreferences(defaults: defaults)
+        preferences.lastPlayedStation = .krlx
+        defaults.set(LaunchStation.station(.ksto).rawValue, forKey: StationPreferences.launchStationKey)
+        #expect(preferences.openingStation == .ksto)
+    }
+
+    @Test func aLaunchStationThatNoLongerExistsOpensOnTheLastPlayed() {
+        let defaults = emptyDefaults()
+        let preferences = StationPreferences(defaults: defaults)
+        preferences.lastPlayedStation = .krlx
+        defaults.set("wxyz", forKey: StationPreferences.launchStationKey)
+        #expect(preferences.openingStation == .krlx)
+    }
+}
+
+/// The feeds a manager asked for, in place of the network.
+private actor Requests {
+    private(set) var urls: [URL] = []
+
+    func record(_ url: URL) {
+        urls.append(url)
+    }
+}
+
+@MainActor
+struct RadioManagerTests {
+    private let requests = Requests()
+
+    private func manager(defaults: UserDefaults) -> RadioManager {
+        RadioManager(defaults: defaults, sources: StationSourcesStore(directory: emptyDirectory()) { _ in nil }) { [requests] url in
+            await requests.record(url)
+            return nil
+        }
+    }
+
+    /// Waits for the manager's lookups to have had their turn.
+    private func settle() async throws {
+        try await Task.sleep(for: .milliseconds(200))
+    }
+
+    @Test func asksNothingOfTheFeedsWhileStoppedWithThePanelClosed() async throws {
+        let manager = manager(defaults: emptyDefaults())
+        try await settle()
+        #expect(await requests.urls.isEmpty)
+        // A manager let go would ask nothing either.
+        withExtendedLifetime(manager) {}
+    }
+
+    @Test func asksWhatIsOnAirWhenThePanelOpens() async throws {
+        let manager = manager(defaults: emptyDefaults())
+        manager.isPanelOpen = true
+        try await settle()
+        #expect(await requests.urls.count == 1)
+    }
+
+    @Test func listsTodaysShowsAndTheOneOnAirOnceTheScheduleArrives() async throws {
+        // One show filling every day, so the test does not depend on the day it runs.
+        let days = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]
+        let shows = days.map { #"{"day": "\#($0)", "start": "00:00", "end": "24:00", "title": "All Day"}"# }
+        let schedule = Data(#"{"data": {"timezone": "America/Chicago", "shows": [\#(shows.joined(separator: ","))]}}"#.utf8)
+        let manager = RadioManager(defaults: emptyDefaults(), sources: StationSourcesStore(directory: emptyDirectory()) { _ in nil }) { _ in schedule }
+        #expect(manager.todaysShows.isEmpty)
+        manager.isPanelOpen = true
+        try await settle()
+        #expect(manager.todaysShows.map(\.show.title) == ["All Day"])
+        #expect(manager.showOnAir?.title == "All Day")
+    }
+
+    @Test func asksKRLXsSongFeedWhereTheManifestNamesIt() async throws {
+        let directory = emptyDirectory()
+        let published = Data(#"""
+        {"subject": "https://stolaf.edu", "links": [{"rel": "https://frogpond.tech/rel/radio-now-playing", "href": "https://example.com/now", "type": "application/vnd.metaradio.stationnow+json", "properties": {"https://frogpond.tech/ns/id": "krlx"}}]}
+        """#.utf8)
+        let sources = StationSourcesStore(directory: directory) { _ in published }
+        await sources.refresh()
+        let defaults = emptyDefaults()
+        StationPreferences(defaults: defaults).lastPlayedStation = .krlx
+        let manager = RadioManager(defaults: defaults, sources: sources) { [requests] url in
+            await requests.record(url)
+            return nil
+        }
+        manager.isPanelOpen = true
+        try await settle()
+        #expect(await requests.urls == [URL(string: "https://example.com/now")!])
+    }
+
+    @Test func opensOnTheStationThePreferencesName() {
+        let defaults = emptyDefaults()
+        StationPreferences(defaults: defaults).lastPlayedStation = .krlx
+        #expect(manager(defaults: defaults).selectedStation == .krlx)
+    }
+
+    @Test func switchingStationBringsBackItsOwnVolume() {
+        let manager = manager(defaults: emptyDefaults())
+        manager.volume = 0.2
+        manager.switchStation(to: .krlx)
+        #expect(manager.volume == 0.5)
+        manager.volume = 0.9
+        manager.switchStation(to: .ksto)
+        #expect(manager.volume == 0.2)
+    }
+
+    @Test func keepsAStationsVolumeAcrossLaunches() {
+        let defaults = emptyDefaults()
+        manager(defaults: defaults).volume = 0.3
+        #expect(manager(defaults: defaults).volume == 0.3)
+    }
+}
+
+/// A sources manifest holding `links`, each written as JSON.
+private func manifest(_ links: String...) throws -> SourcesManifest {
+    try JSONDecoder().decode(SourcesManifest.self, from: Data(#"{"subject": "https://stolaf.edu", "links": [\#(links.joined(separator: ","))]}"#.utf8))
+}
+
+/// A manifest link of kind `rel` for `station`.
+private func link(_ rel: String, _ station: String, _ href: String, type: String = "audio/mpeg") -> String {
+    #"{"rel": "https://frogpond.tech/rel/\#(rel)", "href": "\#(href)", "type": "\#(type)", "properties": {"https://frogpond.tech/ns/id": "\#(station)"}}"#
+}
+
+private let fallback = StationSources(streamURL: URL(string: "https://fallback.example/krlx"), nowPlayingURL: URL(string: "https://fallback.example/now"))
+
+private func fallbackManifest() throws -> SourcesManifest {
+    try manifest(
+        link("radio-stream", "krlx", "https://fallback.example/krlx"),
+        link("radio-now-playing", "krlx", "https://fallback.example/now", type: "application/vnd.metaradio.stationnow+json")
+    )
+}
+
+struct SourcesManifestTests {
+    @Test func aPublishedEntryWins() throws {
+        let published = try manifest(
+            link("radio-stream", "krlx", "https://example.com/krlx"),
+            link("radio-now-playing", "krlx", "https://example.com/now", type: "application/vnd.metaradio.stationnow+json")
+        )
+        #expect(published.stationSources(for: .krlx, fallback: try fallbackManifest()) == StationSources(streamURL: URL(string: "https://example.com/krlx"), nowPlayingURL: URL(string: "https://example.com/now")))
+    }
+
+    @Test func aMissingEntryFallsBack() throws {
+        #expect(try manifest().stationSources(for: .krlx, fallback: try fallbackManifest()) == fallback)
+    }
+
+    @Test func anEntryOfAnotherTypeFallsBack() throws {
+        let published = try manifest(link("radio-stream", "krlx", "https://example.com/krlx.ogg", type: "audio/ogg"))
+        #expect(published.stationSources(for: .krlx, fallback: try fallbackManifest()).streamURL == fallback.streamURL)
+    }
+
+    @Test func anEntryThatIsNotAWebAddressFallsBack() throws {
+        let published = try manifest(link("radio-stream", "krlx", "ftp://example.com/krlx"))
+        #expect(published.stationSources(for: .krlx, fallback: try fallbackManifest()).streamURL == fallback.streamURL)
+    }
+
+    @Test func aRelativeEntryNamesTheServer() throws {
+        let published = try manifest(link("radio-stream", "krlx", "radio/named/krlx"))
+        #expect(published.stationSources(for: .krlx, fallback: try fallbackManifest()).streamURL == URL(string: "https://stolaf.frogpond.tech/v1/radio/named/krlx"))
+    }
+
+    @Test func theFirstEntryForAStationWins() throws {
+        let published = try manifest(
+            link("radio-stream", "krlx", "https://example.com/first"),
+            link("radio-stream", "krlx", "https://example.com/second")
+        )
+        #expect(published.stationSources(for: .krlx, fallback: try fallbackManifest()).streamURL == URL(string: "https://example.com/first"))
+    }
+
+    @Test func anotherStationsEntryIsNotTaken() throws {
+        let published = try manifest(link("radio-stream", "ksto", "https://example.com/ksto.m3u8"))
+        #expect(published.stationSources(for: .krlx, fallback: try fallbackManifest()).streamURL == fallback.streamURL)
+    }
+
+    @Test func aLinkWithoutATypeOrWithNullPropertiesStillDecodes() throws {
+        let published = try manifest(
+            #"{"rel": "https://frogpond.tech/rel/news", "href": "news", "properties": {"https://frogpond.tech/ns/id": null}, "extra": 1}"#,
+            link("radio-stream", "krlx", "https://example.com/krlx")
+        )
+        #expect(published.stationSources(for: .krlx, fallback: try fallbackManifest()).streamURL == URL(string: "https://example.com/krlx"))
+    }
+
+    @Test func theBundledManifestHasAStreamForEveryStation() {
+        for station in Station.allCases {
+            #expect(SourcesManifest.bundled.stationSources(for: station, fallback: .bundled).streamURL != nil)
+        }
+    }
+
+    @Test func theBundledManifestHasKRLXsSongFeed() {
+        #expect(SourcesManifest.bundled.stationSources(for: .krlx, fallback: .bundled).nowPlayingURL != nil)
+    }
+}
+
+/// An empty directory of its own, for a store's saved copy.
+private func emptyDirectory() -> URL {
+    FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+}
+
+private let publishedKRLX = Data(#"""
+{"subject": "https://stolaf.edu", "links": [{"rel": "https://frogpond.tech/rel/radio-stream", "href": "https://example.com/krlx", "type": "audio/mpeg", "properties": {"https://frogpond.tech/ns/id": "krlx"}}]}
+"""#.utf8)
+
+@MainActor
+struct StationSourcesStoreTests {
+    private let bundledKRLX = SourcesManifest.bundled.stationSources(for: .krlx, fallback: .bundled)
+
+    @Test func beforeAnyFetchTheBundledManifestIsUsed() {
+        let store = StationSourcesStore(directory: emptyDirectory()) { _ in nil }
+        #expect(store.sources(for: .krlx) == bundledKRLX)
+    }
+
+    @Test func aFetchedManifestIsUsedAndKeptForTheNextLaunch() async {
+        let directory = emptyDirectory()
+        let store = StationSourcesStore(directory: directory) { _ in publishedKRLX }
+        await store.refresh()
+        #expect(store.sources(for: .krlx).streamURL == URL(string: "https://example.com/krlx"))
+
+        let nextLaunch = StationSourcesStore(directory: directory) { _ in nil }
+        #expect(nextLaunch.sources(for: .krlx).streamURL == URL(string: "https://example.com/krlx"))
+    }
+
+    @Test func aFailedFetchKeepsWhatWasSaved() async {
+        let directory = emptyDirectory()
+        await StationSourcesStore(directory: directory) { _ in publishedKRLX }.refresh()
+        let store = StationSourcesStore(directory: directory) { _ in nil }
+        await store.refresh()
+        #expect(store.sources(for: .krlx).streamURL == URL(string: "https://example.com/krlx"))
+    }
+
+    @Test func anAnswerThatIsNotAManifestChangesNothing() async {
+        let directory = emptyDirectory()
+        let store = StationSourcesStore(directory: directory) { _ in Data("<html>Sign in to the Wi-Fi</html>".utf8) }
+        await store.refresh()
+        #expect(store.sources(for: .krlx) == bundledKRLX)
+        #expect(!FileManager.default.fileExists(atPath: directory.appending(path: "sources.json").path))
+    }
+
+    @Test func aLaunchFetchesTheManifest() {
+        #expect(StationSourcesStore.refreshesAtLaunch(environment: [:]))
+    }
+
+    @Test func aLaunchHostingUnitTestsLeavesTheServerAndTheSavedCopyAlone() {
+        #expect(!StationSourcesStore.refreshesAtLaunch(environment: ["XCTestConfigurationFilePath": "/tmp/Radio.xctestconfiguration"]))
+        // This run is one: its host app must not have fetched.
+        #expect(!StationSourcesStore.refreshesAtLaunch())
+    }
+
+    @Test func anUnreadableSavedCopyFallsBackToTheBundledManifest() throws {
+        let directory = emptyDirectory()
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try Data("not json".utf8).write(to: directory.appending(path: "sources.json"))
+        let store = StationSourcesStore(directory: directory) { _ in nil }
+        #expect(store.sources(for: .krlx) == bundledKRLX)
     }
 }

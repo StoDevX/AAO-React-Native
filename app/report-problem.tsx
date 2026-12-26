@@ -1,5 +1,5 @@
 import * as React from 'react'
-import {Alert, StyleSheet} from 'react-native'
+import {Alert, Platform, StyleSheet} from 'react-native'
 import {Form, Host, Section, TextField} from '@expo/ui/swift-ui'
 import {
 	autocorrectionDisabled,
@@ -16,6 +16,9 @@ import {readAttachment} from '../source/features/support/report-problem/attachme
 import {composeEmail} from '../source/components/send-email'
 import {reportEmail, submitReport} from '../source/features/support/report-problem/submit'
 import {useTelemetryStore} from '../source/features/telemetry/store'
+import closeIcon from '@expo/material-symbols/close.xml'
+import sendIcon from '@expo/material-symbols/send.xml'
+import {uiCase} from '../source/lib/ui-case'
 
 const styles = StyleSheet.create({
 	host: {
@@ -119,7 +122,9 @@ export default function ReportProblemPage(): React.ReactNode {
 		if (result === 'disabled') {
 			Alert.alert(
 				'Sentry is disabled',
-				'Problem reporting only works in App Store and TestFlight builds.',
+				Platform.OS === 'android'
+					? 'Problem reporting only works in Google Play builds.'
+					: 'Problem reporting only works in App Store and TestFlight builds.',
 			)
 			return
 		}
@@ -129,11 +134,11 @@ export default function ReportProblemPage(): React.ReactNode {
 
 	return (
 		<>
-			<Stack.Title>Report a Problem</Stack.Title>
+			<Stack.Title>{uiCase('Report a Problem')}</Stack.Title>
 			<Stack.Toolbar placement="left">
 				<Stack.Toolbar.Button
 					accessibilityLabel="Close Screen"
-					icon="xmark"
+					icon={process.env.EXPO_OS === 'ios' ? 'xmark' : closeIcon}
 					onPress={() => navigation.goBack()}
 				/>
 			</Stack.Toolbar>
@@ -141,7 +146,7 @@ export default function ReportProblemPage(): React.ReactNode {
 				<Stack.Toolbar.Button
 					accessibilityLabel="Submit"
 					disabled={message.trim().length === 0 || sending || attachments.picking}
-					icon="paperplane"
+					icon={process.env.EXPO_OS === 'ios' ? 'paperplane' : sendIcon}
 					onPress={() => void submit()}
 				/>
 			</Stack.Toolbar>

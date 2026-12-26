@@ -1,0 +1,49 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$comment": "Written by mise run update-fixture-schemas from 2 samples; regenerate rather than edit.",
+	"type": "object",
+	"properties": {
+		"data": {
+			"type": "object",
+			"properties": {
+				"radio": {
+					"type": "object",
+					"properties": {
+						"krlx": {
+							"type": "object",
+							"properties": {
+								"enabled": {
+									"type": "boolean"
+								}
+							},
+							"required": [
+								"enabled"
+							]
+						},
+						"ksto": {
+							"type": "object",
+							"properties": {
+								"enabled": {
+									"type": "boolean"
+								}
+							},
+							"required": [
+								"enabled"
+							]
+						}
+					},
+					"required": [
+						"krlx",
+						"ksto"
+					]
+				}
+			},
+			"required": [
+				"radio"
+			]
+		}
+	},
+	"required": [
+		"data"
+	]
+}

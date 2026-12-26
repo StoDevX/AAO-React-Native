@@ -4,8 +4,8 @@
 
 All About Olaf is a React Native mobile app for the St. Olaf College community. It provides students, faculty, and staff with access to campus info, dining menus, course catalogs, campus maps, and more.
 
-- **React Native 0.86.2** with **TypeScript**
-- **Expo Router 57** for navigation — file-based, with `experiments.typedRoutes` set in `app.config.ts`
+- **React Native 0.88.0** with **TypeScript**
+- **Expo Router 58** for navigation — file-based, with `experiments.typedRoutes` set in `app.config.ts`
 - **Zustand 5** for feature state, **Redux Toolkit** for the older shared slices, **React Query 5** for server state
 - **Jest** + **React Native Testing Library** for testing
 - **Xcode Cloud** for builds and TestFlight submissions
@@ -38,7 +38,8 @@ change was needed rather than restating the diff.
 - `source/features/` holds each feature's non-route code (e.g., `dining/`, `directory/`, `calendar/`); `app/` route files are the screens themselves
 - Barrel exports (`index.ts`) for clean imports
 - State: React Query for server state; a Zustand store in the feature's own `store.ts` for state that feature owns, persisted to AsyncStorage through `persist` when it must survive a relaunch; `useState` for component-local. Redux Toolkit holds the older shared slices in `source/redux/parts/` — don't add new state there
-- iOS is the only supported platform
+- iOS and Android. Android follows Android's conventions (Material 3, system back, top app bars and tabs) over matching the iOS screens; on Android, Metro resolves `@expo/ui/swift-ui` to `source/android-ui/`, a Jetpack Compose version of it
+- **Never put a platform file (`.android.tsx`, `.ios.tsx`) in `app/`.** Expo Router bundles every file in `app/` on every platform and chooses the platform file only at runtime, so an Android-only route ships to iOS with everything it imports (once, all of Jetpack Compose's components). Put the platform split under `source/` (`media-tabs.tsx` beside `media-tabs.android.tsx`), where Metro resolves it per platform, and have the route import it
 - Email via `sendEmail`, phone via `callPhone` components
 - Error logging via Sentry integration
 - React Error Boundaries for component error handling
@@ -52,9 +53,9 @@ These patterns are especially important in this codebase:
 - **Touch targets:** Minimum 44x44pt on all interactive elements
 - **Accessibility:** Include `accessibilityLabel` and `accessibilityRole` on all interactive elements
 - **Offline:** Handle network unavailability gracefully — use cached data as fallback
-- **Performance:** Minimize bridge traffic; use `InteractionManager.runAfterInteractions()` for heavy work
+- **Performance:** Minimize bridge traffic; use `requestIdleCallback()` for heavy work
 - **Memory:** Clean up subscriptions/listeners in `useEffect` cleanup functions
-- **Platform testing:** Test on iOS — verify platform-specific UI patterns
+- **Platform testing:** Test on iOS — verify platform-specific UI patterns. Android has no emulator in cloud sessions; run the Android workflow from the Actions tab to screenshot every route on an emulator, uploaded as the `android-screenshots` artifact of the run
 
 ## Testing
 
@@ -157,6 +158,7 @@ mise run test:jest    # Jest: app, source, modules
 mise run test:node    # node:test: scripts/, plugins/
 mise run tsc          # Type check
 APP_VARIANT=aao mise run prebuild   # Generate ios/ from app.config.ts, and install pods
+mise run xcodegen     # Generate each Mac app's gitignored .xcodeproj from macos/*/project.yml
 ```
 
 ### App Variants
@@ -205,6 +207,13 @@ replaces the App Store app as it always has.
 NAME>"`.** Sending the dev variant through TestFlight or the App Store is a
 different matter: that bundle identifier would need its own App Store Connect
 record, which this config does not create.
+
+### Mac Apps
+
+The Mac radio's Xcode project is not committed. `mise run xcodegen` writes
+`macos/Radio/Radio.xcodeproj` from `macos/Radio/project.yml`; change targets,
+files and build settings there, then run the task again. Xcode Cloud runs the
+same task from `macos/Radio/ci_scripts/ci_post_clone.sh`.
 
 ### App Icons
 
@@ -345,21 +354,49 @@ simulator, or validate it in the SF Symbols app.
 
 ### Local Server Discovery
 
-In dev mode (turned on from the long-press menu on Home's notice; it starts off in every build), the Settings → Server URL screen will automatically discover a `ccc-server` instance running on the same network via mDNS. Discovered servers appear as tappable cells; tapping one fills the URL field.
+In dev mode (turned on from the long-press menu on Home's notice; it starts off in every build), the Developer → Server URL screen will automatically discover a `ccc-server` Worker running on the same network via mDNS, one server per campus. Discovered servers appear as tappable cells; tapping one fills the URL field.
 
 To use this:
-1. Start `ccc-server` with mDNS advertisement enabled: `mise run start:with-server` starts it beside Metro, from a `ccc-server` checkout next to this one (set `CCC_SERVER_DIR` for one elsewhere). Metro keeps the terminal, and Ctrl-C stops both. To run the server alone, `mise run stolaf-college:mdns` in the `ccc-server` repo
+1. Start `ccc-server`'s Worker: `mise run start:with-server` runs it with `wrangler dev` beside Metro, from a `ccc-server` checkout next to this one (set `CCC_SERVER_DIR` for one elsewhere), and advertises one server per campus. Metro keeps the terminal, and Ctrl-C stops both. To run the Worker alone, `mise run dev` in the `ccc-server` repo
 2. Run a debug build of the app on a device on the same network
 3. Turn dev mode on: long-press the notice at the bottom of Home and choose "Enable dev mode"
-4. Navigate to Settings → Server URL — the server will appear automatically
+4. Open Developer → Server URL — each campus's server appears under Local Servers
 
 The feature uses `react-native-zeroconf` (native pod). If the pod hasn't been linked yet (`mise run prebuild`), discovery is silently skipped — the screen won't crash.
 
+### Data Editor
+
+The Mac data editor (`macos/DataEditor/`) edits `data/` without showing any
+YAML: a data set, then its records, then a form. Its submissions are pull
+requests from the contributor's GitHub account, through their fork when they
+cannot push here.
+
+`data/_datasets.yaml` lists the sets it offers and how each is shown; its
+header says what each field means. A set's form is drawn from its schema in
+`data/_schemas/`, so every field a form shows needs a `title`, and may take an
+`editor` hint for its control (`markdown`, `phone`, `symbol` and so on;
+`scripts/data-editor-datasets.test.mjs` lists them). To offer a new set, add an
+entry to the catalog and a schema; the editor needs no change unless the set
+wants a form of its own, as hours and breaks have.
+
+What a scrape or generator writes is shown but not edited: `readOnly`,
+`generated` and `scraped` in the catalog say which. The files that steer a
+scrape (`data/_scrapes/bonapp-overrides.yaml`, the bus curation and repairs)
+are edited instead, and take effect at the scrape's next run, not in the
+editor's preview.
+
+Its UI tests wait with `waitUntilExists`, not `waitForExistence`, which checks
+only once a second. Before clicking anything a long form may have scrolled
+away, call `reveal`: XCUITest's `isHittable`, and its own scroll to an element
+out of sight, each spend 35 to 65 seconds in this app before answering.
+
 ### Dining Hours
+
+For campus break schedules, use the [break-hours skill](.agents/skills/validate-break-hours/SKILL.md).
 
 `data/building-hours/1-3-stav.yaml` and `1-1-cage.yaml` are maintained by a
 weekly scrape of Bon Appétit's café pages, which opens a pull request when they
-fall behind. Edit `scripts/bonapp-overrides.yaml` rather than those two files —
+fall behind. Edit `data/_scrapes/bonapp-overrides.yaml` rather than those two files —
 a hand edit to a `schedule:` block in them is reverted by the next run.
 
 ```bash
@@ -375,6 +412,22 @@ rather than resolving it.
 Bon Appétit's café pages are the better source generally: the Weekly Schedule
 table is in the server HTML, and `wp.stolaf.edu/buntrock/eat/` has been wrong
 about Stav twice.
+
+### Lion's Pantry Hours
+
+`data/building-hours/7-5-lions-pantry.yaml` is edited by hand from one line on
+the Taylor Center's pantry page, under its "Pantry PROCESS" heading. A daily
+workflow reads that line with `htmlq` and compares it with the copy in
+`scripts/lions-pantry-hours.txt`, opening an issue when it changes or goes
+missing.
+
+```bash
+mise run watch-lions-pantry               # exits 1 on a change or a missing line
+scripts/watch-lions-pantry.sh --update    # accept the page's current line
+```
+
+After editing the YAML to match a change, run `--update` and commit the
+snapshot with it. A failed fetch exits 2 and does not open an issue.
 
 ### Student Wages
 
@@ -412,6 +465,51 @@ runs. A post the parser does not recognise fails the run and writes nothing.
 Times are Central: the post's own script reads the visitor's clock, so it
 shows the wrong hour outside Minnesota. `updated` is when KSTO last edited the
 post, which tells a schedule left over from an earlier term apart.
+
+When KSTO publishes a term's schedule somewhere else first (fall 2026's was an
+image on Instagram), write it into the file by hand, with `updated` the day it
+came out. The scrape leaves a file dated after the post alone, listing how the
+two differ, and takes over again once KSTO edits the post.
+
+### Feature Switches
+
+`data/features.yaml` turns a feature on or off in App Store builds without a
+release. Today it holds one switch per radio station, which follows each
+station's agreement to be played in the app. Every app reads the same file,
+from St. Olaf's server (`/v1/features`, a redirect to Pages).
+
+A station is on only when the file says `enabled: true`. Until a fetch
+succeeds, or for a station the file leaves out, it is off; a failed fetch keeps
+the last answer. Debug builds and prerelease versions (`-alpha`, `-beta`,
+`-rc`, `-pre`) ignore the file and show every station, so a switch can only be
+seen working in a build that follows it. Dev mode does not override a switch,
+though it does show the Now Playing bar.
+
+Play and resume fetch the file afresh; otherwise it is fetched when the app
+comes back after an hour. Pages caches it for ten minutes, so a merged change
+takes that long to reach phones. `source/lib/feature-switches.ts` fetches it,
+and a feature reads its own key (the radio's is `station-flags.ts`).
+
+To see a switch work on a simulator, without a Release build:
+
+1. `mise run bundle-data`, then serve `docs/` with caching off:
+   `npx --yes http-server@14.1.1 docs -p 8611 -c-1`. Without `-c-1` iOS
+   caches the file and a change never arrives.
+2. In ccc-server: `PAGES_ORIGIN_OVERRIDE=http://127.0.0.1:8611/ mise run dev`.
+3. `APP_VARIANT=aao-dev mise run start -- --port 8121`.
+4. Launch the Debug app on a production bundle, which follows the switches:
+   `xcrun simctl launch <udid> NFMTHAZVS9.com.drewvolz.stolaf.dev -RCT_jsLocation localhost:8121 -RCT_enableDev NO`.
+   The Debug app asks Metro for a dev bundle itself; `-RCT_enableDev NO` is
+   what stops it. LogBox's "Open debugger" toast means it did not work.
+5. Turn dev mode on, pick the local server under Developer → Server URL, save,
+   and turn dev mode off again.
+6. Edit `data/features.yaml`, run `mise run bundle-data`, and press Play in
+   the player to fetch it. A relaunch keeps the last answer for an hour, and
+   with every station off there is no Play to press until dev mode brings the
+   bar back.
+
+A commit runs `bundle-data` against the committed files, so an uncommitted
+switch has to be bundled again afterwards.
 
 ### UI Test Fixtures
 
@@ -515,9 +613,9 @@ The Release workflow turns those into a "Version Packages" pull request, and a
 
 **Session startup:** Always run `mise run agent:setup` at the start of every session. This installs dependencies and bundles data files.
 
-**Before committing:** Always run `mise run agent:pre-commit` before committing any changes. This formats code with oxfmt, runs oxlint, shellcheck and zizmor, checks TypeScript types, runs Jest tests, and checks that every module's `@frogpond` dependencies and the lockfile match its package.json. Do not commit if any step fails.
+**Before committing:** Always run `mise run agent:pre-commit` before committing any changes. This formats code with oxfmt, runs oxlint, shellcheck and zizmor, checks TypeScript types, runs every test (the Claude Code mod's too, where hooks are allowed), and checks that every module's `@frogpond` dependencies and the lockfile match its package.json. Do not commit if any step fails.
 
-**Dependency upgrades:** Whenever you upgrade a dependency whose version is mentioned in this file (e.g., React Native, React Navigation, React Query, Redux Toolkit, TypeScript, Jest), update the version reference in CLAUDE.md as part of the same change. Stale version references in this file mislead future sessions about the project's current state.
+**Dependency upgrades:** Whenever you upgrade a dependency whose version is mentioned in this file (e.g., React Native, Expo Router, Zustand, React Query), update the version reference here as part of the same change. Stale version references in this file mislead future sessions about the project's current state.
 
 ## Superpowers Skills Framework
 

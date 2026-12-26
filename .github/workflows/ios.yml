@@ -5,16 +5,20 @@ on:
   pull_request:
   merge_group:
   workflow_dispatch:
+  # A push to master skips the tests its changes cannot reach. This runs the whole suite
+  # every night whatever changed, at about 3 or 4 am in Northfield.
+  schedule:
+    - cron: '23 9 * * *'
 
 permissions:
   contents: read
 
 concurrency:
-  # Each push to master gets its own group and is never cancelled, so every
-  # master commit keeps a result. Same-group runs would otherwise supersede
-  # one another.
-  group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
-  cancel-in-progress: ${{ github.event_name != 'push' }}
+  # Nothing on master is ever cancelled: each run there gets its own group. A
+  # push is tested only for its own changes, so if a later push could cancel
+  # it, native code followed by a lint update would never be tested.
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/master' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 
 env:
   # app.config.ts requires it; CI builds and tests All About Olaf.
@@ -46,16 +50,19 @@ jobs:
         # The JSON fixtures under source/ and the Metro config that decides
         # whether a bundle keeps them are in the hash too: a fixture refresh
         # that restored the old bundle would test against the old data.
+        #
+        # Of data/, only sources.yaml reaches the bundle: bundle-data copies it
+        # into modules/data-sources/bundled.json.
         with:
           path: |
             ios/AllAboutAnything/main.jsbundle
             ios/AllAboutAnything/main.jsbundle.map
             ios/assets/
-          key: jsbundle/e=${{ env.cache_epoch }}/host=ubuntu@24.04/target=ios/ref=${{ github.head_ref || github.ref_name }}/hash=${{ hashFiles('mise.toml', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'tsconfig.json', 'babel.config.js', 'index.js', 'data/**', 'images/**', 'modules/**/*.ts', 'modules/**/*.tsx', 'source/**/*.ts', 'source/**/*.tsx', 'app/**/*.ts', 'app/**/*.tsx', 'source/**/*.json', 'metro.config.js', 'scripts/metro-fixtures.mjs', 'scripts/empty-fixture.json') }}
+          key: jsbundle/e=${{ env.cache_epoch }}/host=ubuntu@24.04/target=ios/ref=${{ github.head_ref || github.ref_name }}/hash=${{ hashFiles('mise.toml', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'tsconfig.json', 'babel.config.js', 'index.js', 'data/sources.yaml', 'images/**', 'modules/**/*.ts', 'modules/**/*.tsx', 'modules/**/*.json', 'source/**/*.ts', 'source/**/*.tsx', 'app/**/*.ts', 'app/**/*.tsx', 'source/**/*.json', 'metro.config.js', 'scripts/metro-fixtures.mjs', 'scripts/empty-fixture.json') }}
           restore-keys: |
-            jsbundle/e=${{ env.cache_epoch }}/host=ubuntu@24.04/target=ios/ref=master/hash=${{ hashFiles('mise.toml', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'tsconfig.json', 'babel.config.js', 'index.js', 'data/**', 'images/**', 'modules/**/*.ts', 'modules/**/*.tsx', 'source/**/*.ts', 'source/**/*.tsx', 'app/**/*.ts', 'app/**/*.tsx', 'source/**/*.json', 'metro.config.js', 'scripts/metro-fixtures.mjs', 'scripts/empty-fixture.json') }}
+            jsbundle/e=${{ env.cache_epoch }}/host=ubuntu@24.04/target=ios/ref=master/hash=${{ hashFiles('mise.toml', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'tsconfig.json', 'babel.config.js', 'index.js', 'data/sources.yaml', 'images/**', 'modules/**/*.ts', 'modules/**/*.tsx', 'modules/**/*.json', 'source/**/*.ts', 'source/**/*.tsx', 'app/**/*.ts', 'app/**/*.tsx', 'source/**/*.json', 'metro.config.js', 'scripts/metro-fixtures.mjs', 'scripts/empty-fixture.json') }}
 
-      - uses: jdx/mise-action@2d8d4cafcbd33be2ea37d2b6f5ad595363d1f1ca # v5.1.1
+      - uses: jdx/mise-action@82a612c5ab8bcda7cc5db6b7e81a8e7584c3dc6e # v5.2.3
         with:
           cache_key: mise-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.lock') }}
         if: steps.jsbundle-cache.outputs.cache-matched-key == ''
@@ -97,7 +104,7 @@ jobs:
       # under it. The cache stays, because it is what lets this job skip the
       # bundling entirely on a later run.
       - name: Upload the jsbundle for the shards
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ios-jsbundle
           path: |
@@ -134,12 +141,47 @@ jobs:
             | sed 's/^/fingerprint=/' \
             | tee -a "$GITHUB_OUTPUT"
 
-      # pnpm-lock.yaml belongs in this hash even though it doesn't live under
-      # ios/: patched dependencies (patches/*.patch, applied by pnpm itself)
+      # The files that pin what the app is built from: mise.toml, package.json,
+      # pnpm-lock.yaml and pnpm-workspace.yaml. Hashed whole, a new version of
+      # hk or oxlint would cost a build on a Mac, so the script leaves out the
+      # versions it lists as unable to reach the app.
+      #
+      # package.json also holds native build settings outside any dependency:
+      # autolinking reads its "expo" key (ios.exclude there decides which pods
+      # are linked into the app at all), and react-native-enriched-markdown's
+      # podspec reads "enriched-markdown" to choose what it compiles. Other
+      # packages may read keys of their own, so the script keeps all of it but
+      # "version", which only stamps CFBundleShortVersionString and changes on
+      # every release.
+      - name: Fingerprint the versions the build uses
+        id: versions
+        run: |
+          set -o pipefail
+          node scripts/inert-versions.mjs | tee -a "$GITHUB_OUTPUT"
+
+      # pnpm-lock.yaml belongs in that fingerprint even though it doesn't live
+      # under ios/: patched dependencies (patches/*.patch, applied by pnpm itself)
       # rewrite node_modules sources that CocoaPods copies into ios/Pods at
       # build time, so they change the compiled binary without touching any
       # tracked iOS file, and pnpm-lock.yaml records each patch's checksum.
       # Omitting it meant a patch-only change reused a cache built without it.
+      #
+      # Our own native code doesn't come through pnpm, so it needs its own
+      # entries: the Swift and podspecs under modules/*/ios/ that autolinking
+      # compiles into the app, and the expo-module.config.json that decides
+      # whether it links a module at all (react-native.config.js, which
+      # autolinking also reads, can leave a package's pods out). Without them
+      # a Swift-only change in modules/ hit the cache, skipped ios-build, and
+      # the UI tests ran the previous binary. (dir/**/x, not dir/**x -- see
+      # the jsbundle cache.)
+      # The rest is what prebuild reads besides app.config.ts and plugins/:
+      # assets/ holds the app icons and symbol sets the plugins copy into the
+      # project (assets/android/ only feeds the Android build), and
+      # Gemfile.lock pins the CocoaPods that generates the Pods project.
+      # scripts/pr-report/app-size-paths.mjs keeps the same list for the size
+      # report, with the files fingerprinted above; a path that belongs in one
+      # belongs in the other.
+      #
       # Restores rather than merely looking up, so that a hit can be republished
       # as this run's artifact below. On a miss there is nothing to download and
       # this costs nothing.
@@ -148,9 +190,9 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ios/build/Build/Products/
-          key: ios-app/e=${{ env.cache_epoch }}/host=macOS@27/target=ios/xcode=${{ env.xcode_version }}/job=${{ steps.build-job.outputs.fingerprint }}/ref=${{ github.head_ref || github.ref_name }}/hash=${{ hashFiles('app.config.ts', 'plugins/**', 'uitests/**', 'images/**', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'mise.toml') }}
+          key: ios-app/e=${{ env.cache_epoch }}/host=macOS@27/target=ios/xcode=${{ env.xcode_version }}/job=${{ steps.build-job.outputs.fingerprint }}/versions=${{ steps.versions.outputs.fingerprint }}/ref=${{ github.head_ref || github.ref_name }}/hash=${{ hashFiles('app.config.ts', 'plugins/**', 'uitests/**', 'images/**', 'assets/**', '!assets/android/**', 'modules/**/ios/**', 'modules/**/*.podspec', 'modules/**/expo-module.config.json', 'react-native.config.js', 'Gemfile.lock') }}
           restore-keys: |
-            ios-app/e=${{ env.cache_epoch }}/host=macOS@27/target=ios/xcode=${{ env.xcode_version }}/job=${{ steps.build-job.outputs.fingerprint }}/ref=master/hash=${{ hashFiles('app.config.ts', 'plugins/**', 'uitests/**', 'images/**', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'mise.toml') }}
+            ios-app/e=${{ env.cache_epoch }}/host=macOS@27/target=ios/xcode=${{ env.xcode_version }}/job=${{ steps.build-job.outputs.fingerprint }}/versions=${{ steps.versions.outputs.fingerprint }}/ref=master/hash=${{ hashFiles('app.config.ts', 'plugins/**', 'uitests/**', 'images/**', 'assets/**', '!assets/android/**', 'modules/**/ios/**', 'modules/**/*.podspec', 'modules/**/expo-module.config.json', 'react-native.config.js', 'Gemfile.lock') }}
 
       # ios-build is skipped on a hit, so nothing else would publish an
       # artifact for the shards and they would be back to restoring a cache
@@ -163,7 +205,7 @@ jobs:
 
       - name: Republish the cached app as this run's artifact
         if: steps.app-cache.outputs.cache-matched-key != ''
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ios-app
           path: ios-app.tar
@@ -171,9 +213,20 @@ jobs:
 
   ios-build:
     name: Build for iOS
-    needs: [ios-cache-check]
+    needs: [ios-cache-check, uitest-gate]
     runs-on: xcode-27
-    if: needs.ios-cache-check.outputs.cache-matched-key == ''
+    # The UI tests are all that uses this build, so a change that cannot affect
+    # them needs none, whether or not master has cached an app to reuse. A cache
+    # that such a push to master leaves unfilled is filled by the next one that
+    # builds, or by the nightly run, which always does.
+    #
+    # !cancelled() lets this build when the gate failed: only an explicit
+    # "false" skips, as for uitest-plan below.
+    if: |
+      !cancelled() &&
+      needs.ios-cache-check.result == 'success' &&
+      needs.ios-cache-check.outputs.cache-matched-key == '' &&
+      needs.uitest-gate.outputs.needed != 'false'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -182,7 +235,7 @@ jobs:
       - name: Select ${{ env.xcode_version }}
         run: sudo xcode-select -s /Applications/${{ env.xcode_version }}.app
 
-      - uses: jdx/mise-action@2d8d4cafcbd33be2ea37d2b6f5ad595363d1f1ca # v5.1.1
+      - uses: jdx/mise-action@82a612c5ab8bcda7cc5db6b7e81a8e7584c3dc6e # v5.2.3
         with:
           cache_key: mise-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.lock') }}
 
@@ -265,6 +318,9 @@ jobs:
           # lost exactly when it would say what was hanging. 2>&1 so warnings
           # and errors go through the formatter with everything else instead
           # of interleaving raw.
+          #
+          # ARCHS, because with no destination named xcodebuild compiles every
+          # file for Intel as well, and the shards' runners are arm64.
           NSUnbufferedIO=YES xcodebuild build-for-testing \
             -workspace ios/AllAboutAnything.xcworkspace \
             -scheme AllAboutAnything \
@@ -272,6 +328,7 @@ jobs:
             -sdk iphonesimulator \
             -derivedDataPath ios/build \
             -only-testing:AllAboutAnythingUITests \
+            ARCHS=arm64 \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
@@ -336,10 +393,12 @@ jobs:
       # unsigned (CODE_SIGNING_DISABLED above), so modes and links are the
       # whole of what has to survive, and tar carries them.
       - name: Pack the app and UITest bundle
+        if: ${{ !contains(github.event.pull_request.labels.*.name, 'ci/skip-e2e') }}
         run: tar -C ios/build/Build/Products -cf ios-app.tar .
 
       - name: Save iOS app as workflow artifact
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !contains(github.event.pull_request.labels.*.name, 'ci/skip-e2e') }}
         with:
           name: ios-app
           path: ios-app.tar
@@ -367,9 +426,9 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # Only a pull request gets to skip. A push to master and a merge-queue run
-      # always run the whole suite, so a gate that is wrong is caught before it
-      # ships rather than after.
+      # A pull request and a push to master can skip, each judged on its own
+      # changes. A merge-queue run and the nightly one always run the whole
+      # suite, so a gate that is wrong is caught within a day.
       #
       # `if: always()` so this still runs after a failed checkout, and every
       # path below ends by reporting the `needed=true` set on line one --
@@ -378,22 +437,31 @@ jobs:
       - name: Decide
         id: gate
         if: always()
+        env:
+          # What to diff: a pull request against its merge base, a push against
+          # master's tip before it. Empty for any other event, which runs the
+          # suite, as does a diff that fails.
+          RANGE: >-
+            ${{ github.event_name == 'pull_request'
+            && format('{0}...{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha)
+            || github.event_name == 'push' && format('{0}..{1}', github.event.before, github.sha)
+            || '' }}
         run: |
           set -o pipefail
           needed_line=needed=true
 
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            if git diff --name-only \
-              '${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}' \
-              > changed.txt
-            then
+          if [ -n "$RANGE" ]; then
+            # --no-renames, or a moved file is listed by its new path alone, and
+            # app code moved into __tests__/ would look inert. Unquoted paths, or
+            # git escapes the ø in Rølvaag and an inert file is not recognised.
+            if git -c core.quotePath=false diff --no-renames --name-only "$RANGE" > changed.txt; then
               echo "Changed files:"
               cat changed.txt
-              # A pull request large enough to blow past a shell's ARG_MAX would
+              # A change large enough to blow past a shell's ARG_MAX would
               # make xargs invoke this once per chunk, each printing its own
               # `needed=` line -- changed.txt goes in as a path instead, so this
               # always runs the script exactly once.
-              if needed_line=$(node scripts/uitests-needed.mjs changed.txt); then
+              if needed_line=$(node scripts/uitests-needed.mjs changed.txt "$RANGE"); then
                 echo "$needed_line"
               else
                 echo "scripts/uitests-needed.mjs failed; running the suite."
@@ -408,12 +476,18 @@ jobs:
 
   uitest-plan:
     name: Plan UITest shards
+    # id-token lets the flakiness SDK sign in to flakiness.io with GitHub OIDC.
+    permissions:
+      contents: read
+      id-token: write
     runs-on: ubuntu-slim
     needs: [uitest-gate]
     # Anything other than an explicit "false" from the gate means run it --
     # empty (the gate died before it could answer) defaults to needed, same
-    # as 'true' does.
+    # as 'true' does. !cancelled(), because without a status function GitHub
+    # adds success(), which would skip this whenever the gate failed.
     if: |
+      !cancelled() &&
       needs.uitest-gate.outputs.needed != 'false' &&
       !contains(github.event.pull_request.labels.*.name, 'ci/skip-e2e')
     outputs:
@@ -423,7 +497,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: jdx/mise-action@2d8d4cafcbd33be2ea37d2b6f5ad595363d1f1ca # v5.1.1
+      - uses: jdx/mise-action@82a612c5ab8bcda7cc5db6b7e81a8e7584c3dc6e # v5.2.3
         with:
           # -node: this job only runs scripts.
           cache_key: mise-v2-${{ runner.os }}-${{ runner.arch }}-node-${{ hashFiles('mise.lock') }}
@@ -455,7 +529,7 @@ jobs:
           echo "matrix=$(node scripts/split-uitests.mjs --test-dir uitests --shards 2 --granularity method --durations uitest-durations.json --plan uitest-plan.json ${{ github.event_name == 'pull_request' && '--skip-dir Chaos' || '' }})" >> "$GITHUB_OUTPUT"
 
       - name: Upload the shard plan
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: uitest-plan
           path: uitest-plan.json
@@ -473,9 +547,10 @@ jobs:
     # each dependency this job actually relies on is checked explicitly rather
     # than through !failure(), which would also depend on undocumented
     # behaviour of continue-on-error to keep a failed uitest-gate out of it.
-    # ios-build is checked against 'failure' rather than for 'success', because
-    # a cache hit skips it legitimately -- ios-cache-check republishes what the
-    # cache held in that case, so ios-build not having run is not a problem.
+    # ios-build may be 'skipped' as well as 'success', because a cache hit skips
+    # it legitimately -- ios-cache-check republishes what the cache held in that
+    # case, so ios-build not having run is not a problem. Any other result, such
+    # as 'abandoned' when it never got a runner, leaves no app to test.
     # Same "false" is the only skip signal as uitest-plan above -- see there
     # for why.
     if: |
@@ -483,7 +558,7 @@ jobs:
       needs.uitest-plan.result == 'success' &&
       needs.ios-bundle.result == 'success' &&
       needs.ios-cache-check.result == 'success' &&
-      needs.ios-build.result != 'failure' &&
+      (needs.ios-build.result == 'success' || needs.ios-build.result == 'skipped') &&
       needs.uitest-gate.outputs.needed != 'false' &&
       !contains(github.event.pull_request.labels.*.name, 'ci/skip-e2e')
     strategy:
@@ -498,7 +573,7 @@ jobs:
 
       # Only node: the scripts below need nothing else, and installing every
       # tool would cost each shard more than it saves.
-      - uses: jdx/mise-action@2d8d4cafcbd33be2ea37d2b6f5ad595363d1f1ca # v5.1.1
+      - uses: jdx/mise-action@82a612c5ab8bcda7cc5db6b7e81a8e7584c3dc6e # v5.2.3
         with:
           cache_key: mise-v2-${{ runner.os }}-${{ runner.arch }}-node-${{ hashFiles('mise.lock') }}
           install_args: node
@@ -513,7 +588,7 @@ jobs:
       # ios-cache-check republishes what the cache held when the build was
       # skipped. Neither can be evicted while this job waits for a runner.
       - name: Download the iOS app and UITest bundle
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ios-app
 
@@ -523,7 +598,7 @@ jobs:
           tar -C ios/build/Build/Products -xf ios-app.tar
 
       - name: Download the iOS jsbundle
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ios-jsbundle
           # The upload's three paths share ios/ as their closest common
@@ -544,15 +619,23 @@ jobs:
         id: simulator-device
         run: |
           set -o pipefail
-          # Pick the latest installed iOS runtime on the runner. IPHONEOS_DEPLOYMENT_TARGET
-          # is the minimum we support, not what's actually installed, and the two have
-          # never matched — so resolve the destination from the runner rather than
-          # hardcoding a version the image may not ship.
-          # `simctl list runtimes` reports the full version (e.g. 27.0.1), but `simctl list
-          # devices` keys runtimes as iOS-<major>-<minor> only, so strip the patch component.
-          OS_VERSION=$(xcrun simctl list runtimes iOS -j | jq -r '.runtimes | map(select(.isAvailable != false)) | sort_by(.version) | last | .version | split(".") | .[0:2] | join(".")')
-          echo "type=iPhone 17e" | tee -a "$GITHUB_OUTPUT"
-          echo "os=${OS_VERSION//./-}" | tee -a "$GITHUB_OUTPUT"
+          # Pick the latest installed iOS runtime that has the device we test on.
+          # IPHONEOS_DEPLOYMENT_TARGET is the minimum we support, not what's actually
+          # installed, and the two have never matched, so resolve the destination from
+          # the runner rather than hardcoding a version the image may not ship. The
+          # newest runtime is not enough: an image can ship one (iOS 27.1) whose only
+          # device is an iPhone Duo, with every other device on the runtime before it.
+          # `simctl list devices` keys runtimes as ...SimRuntime.iOS-<major>-<minor>.
+          SIMULATOR_TYPE="iPhone 17e"
+          OS_VERSION=$(xcrun simctl list devices iOS -j | jq -er --arg type "$SIMULATOR_TYPE" '
+            .devices | to_entries
+            | map(select(.key | test("SimRuntime\\.iOS-"))
+              | select(any(.value[]; .name == $type and .isAvailable != false))
+              | .key | sub(".*iOS-"; ""))
+            | sort_by(split("-") | map(tonumber))
+            | last')
+          echo "type=$SIMULATOR_TYPE" | tee -a "$GITHUB_OUTPUT"
+          echo "os=$OS_VERSION" | tee -a "$GITHUB_OUTPUT"
 
       - name: List available simulators
         id: devices
@@ -599,27 +682,26 @@ jobs:
           mkdir -p uitest-evidence
           nohup node scripts/sample-runner-load.mjs uitest-evidence/runner-load.jsonl > /dev/null 2>&1 &
 
-      # Boots the simulator, then turns off iOS services the app never uses,
-      # each a measured cost on CI's three cores: apsd retries Apple's push
+      # A tarball with one binary in it, checked against mise.lock.
+      - name: Install SimSlim
+        run: |
+          mise install github:MobAI-App/simslim
+          mise where github:MobAI-App/simslim >> "$GITHUB_PATH"
+
+      # Turns off iOS services the app never uses, then boots the simulator.
+      # On CI's three cores each costs something: apsd retries Apple's push
       # server some seventeen times a second there, and its log lines keep
       # diagnosticd busy as well; PosterBoard renders every wallpaper and
       # chronod every widget after the first boot; intelligenceplatformd and
-      # photoanalysisd index for Apple Intelligence and Photos. launchctl
-      # answers a second after boot starts, before any of them has, so they
-      # never start; the setting holds for the rest of the boot. The UI tests
-      # pass with all five off.
+      # photoanalysisd index for Apple Intelligence and Photos.
+      # ios_scripts/simslim.json names what stays on. The setting is written
+      # while the simulator is shut down, so none of them ever starts.
       - name: Boot the simulator
         env:
           SIMULATOR_UDID: ${{ steps.udid.outputs.udid }}
         run: |
+          simslim on "$SIMULATOR_UDID" --no-boot --profile ios_scripts/simslim.json
           xcrun simctl boot "$SIMULATOR_UDID"
-          for service in com.apple.apsd com.apple.PosterBoard com.apple.chronod \
-            com.apple.intelligenceplatformd com.apple.photoanalysisd; do
-            xcrun simctl spawn "$SIMULATOR_UDID" launchctl disable "user/foreground/$service"
-            # Stops one that started all the same; one that has not fails, which is fine.
-            xcrun simctl spawn "$SIMULATOR_UDID" launchctl bootout "user/foreground/$service" || true
-          done
-          xcrun simctl spawn "$SIMULATOR_UDID" launchctl print-disabled user/foreground
 
       # Timed for flakiness.io, which keeps it as the CI/waitForSimulator test.
       # The step still fails exactly when bootstatus does.
@@ -637,6 +719,15 @@ jobs:
             echo "SIMULATOR_WAIT_EXIT=$status"
           } >> "$GITHUB_ENV"
           exit "$status"
+
+      # SimSlim writes a file CoreSimulator does not document, so a new iOS
+      # could ignore it. This stops the services through launchctl if one does.
+      - name: Check that the unused services are off
+        env:
+          SIMULATOR_UDID: ${{ steps.udid.outputs.udid }}
+        run: |
+          simslim verify "$SIMULATOR_UDID" --profile ios_scripts/simslim.json ||
+            simslim on "$SIMULATOR_UDID" --no-reboot --profile ios_scripts/simslim.json
 
       # A re-run with "Enable debug logging" ticked sets runner.debug, and this
       # step then keeps what an ordinary run throws away: every test's
@@ -780,7 +871,7 @@ jobs:
       - name: Upload the stall evidence
         id: upload-evidence
         continue-on-error: true
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: uitest-evidence-${{ matrix.shard }}
@@ -791,7 +882,7 @@ jobs:
       - name: Upload the shard's report
         id: upload-report
         continue-on-error: true
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: uitest-shard-${{ matrix.shard }}
@@ -812,7 +903,7 @@ jobs:
       - name: Upload failure attachments
         id: upload-attachments
         continue-on-error: true
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure() || steps.flaky.outputs.flaky == 'true' || runner.debug == '1'
         with:
           name: uitest-attachments-${{ matrix.shard }}
@@ -822,7 +913,7 @@ jobs:
       - name: Upload XCResult bundle
         id: upload-xcresult
         continue-on-error: true
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure() || steps.flaky.outputs.flaky == 'true' || runner.debug == '1'
         with:
           name: uitest-results-${{ matrix.shard }}.xcresult
@@ -862,14 +953,14 @@ jobs:
           # A pull request's merge commit and its first parent, the master
           # commit it was based on.
           fetch-depth: 2
-      - uses: jdx/mise-action@2d8d4cafcbd33be2ea37d2b6f5ad595363d1f1ca # v5.1.1
+      - uses: jdx/mise-action@82a612c5ab8bcda7cc5db6b7e81a8e7584c3dc6e # v5.2.3
         with:
           # -node: this job only runs a script, as pr-report.yml's report job.
           cache_key: mise-v2-${{ runner.os }}-${{ runner.arch }}-node-${{ hashFiles('mise.lock') }}
           install_args: node
 
       - name: Download every shard's report
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: uitest-shard-*
           path: shards/
@@ -878,7 +969,7 @@ jobs:
       # it out when the file is missing.
       - name: Download the shard plan
         continue-on-error: true
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: uitest-plan
 
@@ -896,7 +987,7 @@ jobs:
             --sha "$HEAD_SHA" --base-sha "$base" --result "$RESULT" --plan uitest-plan.json
 
       - name: Upload the report
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: uitest-report
           path: uitest-report/uitest-report.json
@@ -918,6 +1009,10 @@ jobs:
   # failed to cause: the gate found nothing to test, the `ci/skip-e2e` label is
   # on, or a cache hit skipped the build.
   #
+  # Only `success` and `skipped` count as good, so a result not listed here
+  # fails too. GitHub reports `abandoned`, for one, when it never finds a runner
+  # for a job: nothing was tested, and no newer run took over.
+  #
   # A run that a newer run of the same commit cancelled through `concurrency`
   # still gets here, with its needs cancelled. That run defers to the newer one
   # instead of failing, so the commit doesn't carry a red check that no test
@@ -936,14 +1031,17 @@ jobs:
         run: |
           echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
 
-      - name: Fail if anything failed or was cancelled
-        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+      - name: Fail unless every job succeeded or was skipped
         env:
           GH_TOKEN: ${{ github.token }}
-          ANY_FAILED: ${{ contains(needs.*.result, 'failure') }}
+          RESULTS: ${{ toJSON(needs) }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          if [ "$ANY_FAILED" = false ]; then
+          bad=$(echo "$RESULTS" | jq -r '[.[].result] - ["success", "skipped"] | unique | join(", ")')
+          if [ -z "$bad" ]; then
+            exit 0
+          fi
+          if [ "$bad" = cancelled ]; then
             others=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$HEAD_SHA&event=$GITHUB_EVENT_NAME&per_page=100" \
               --jq "[.workflow_runs[] | select(.name == \"$GITHUB_WORKFLOW\" and .id != $GITHUB_RUN_ID and .conclusion != \"cancelled\")] | length")
             if [ "$others" -gt 0 ]; then
@@ -951,5 +1049,5 @@ jobs:
               exit 0
             fi
           fi
-          echo "A job the UITests depend on failed or was cancelled." >&2
+          echo "Not every job the UITests depend on succeeded or was skipped: $bad." >&2
           exit 1

@@ -71,6 +71,27 @@ describe('what the row says on its status line', () => {
 		expect(queryByText('Closed')).toBeNull()
 	})
 
+	test('says "Closed" for an explicit closure with no note', async () => {
+		let {queryByText} = await renderRow({
+			...noticeOnly,
+			schedule: [{title: 'Hours', isPhysicallyOpen: false, hours: []}],
+		})
+
+		expect(queryByText('Closed')).not.toBeNull()
+	})
+
+	test('says "Closed" in place of the note for an explicit closure', async () => {
+		let {queryByText} = await renderRow({
+			...noticeOnly,
+			schedule: [
+				{title: 'Hours', isPhysicallyOpen: false, notes: 'Closed for Winter Break', hours: []},
+			],
+		})
+
+		expect(queryByText('Closed')).not.toBeNull()
+		expect(queryByText('Closed for Winter Break')).toBeNull()
+	})
+
 	test('says nothing rather than guessing when there are neither hours nor a note', async () => {
 		let bare: BuildingType = {name: 'Nowhere', category: 'Other', kind: 'space', schedule: []}
 		let {queryByText} = await renderRow(bare)

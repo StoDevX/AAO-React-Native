@@ -1,4 +1,5 @@
 import * as React from 'react'
+import {Platform} from 'react-native'
 import {
 	Button,
 	ContentUnavailableView,
@@ -61,6 +62,7 @@ import {directoryFor} from './directory/directory'
 import type {SheetDetent} from './lib/sheet-moves'
 import type {Building, Coordinate, Feature, LabelLink} from './types'
 import {anchorOf} from './lib/place-geometry'
+import {uiCase} from '../../lib/ui-case'
 
 /// Apple Maps' place-card header, measured on iOS 27: 16pt of padding round
 /// 44pt buttons -- 76pt in all, the sheet's collapsed stop
@@ -207,7 +209,7 @@ function BuildingCard({
 				id="accessible-parking"
 				onOpen={onOpen}
 				tiles={sections.accessibleParking}
-				title="Accessible Parking"
+				title={uiCase('Accessible Parking')}
 			/>
 			<AboutSection citations={citations} text={description} />
 			<GoodToKnowSection rows={goodToKnowRows(building.properties)} />
@@ -240,7 +242,7 @@ function NoDetails(): React.ReactNode {
 			<ContentUnavailableView
 				description="There's no more information about this place yet."
 				systemImage="info.circle"
-				title="No Details"
+				title={uiCase('No Details')}
 			/>
 		</Section>
 	)
@@ -266,7 +268,10 @@ export function PlaceCard({
 	stacked?: React.ReactNode
 	children: React.ReactNode
 }): React.ReactNode {
-	let large = stop === 'large'
+	// At its full stop Apple Maps trades the header's title for a big centred
+	// one that scrolls under the header; Google Maps keeps one title, at the
+	// start, at every stop, so Android never makes the trade.
+	let large = stop === 'large' && Platform.OS !== 'android'
 	// Both edges are in window coordinates, so comparing them is exact at any
 	// stop and text size. Each is kept as it reports and the verdict derived
 	// here, so whichever of the two frames arrives last decides it.

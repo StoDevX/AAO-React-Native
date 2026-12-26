@@ -18,6 +18,7 @@ import type {DraftExample} from '../../../source/features/dictionary/lib/draft'
 import {findSense} from '../../../source/features/dictionary/lib/draft'
 import {useDictionaryDraftStore} from '../../../source/features/dictionary/store'
 import {useDismissOnce} from '../../../source/lib/use-dismiss-once'
+import {uiCase} from '../../../source/lib/ui-case'
 
 const styles = StyleSheet.create({
 	host: {flex: 1, backgroundColor: c.systemGroupedBackground},
@@ -45,7 +46,7 @@ export default function DictionarySensePage(): React.ReactNode {
 			<NoticeView
 				description="That sense is no longer part of this entry."
 				systemImage="character.book.closed"
-				title="Sense Removed"
+				title={uiCase('Sense Removed')}
 			/>
 		)
 	}
@@ -87,6 +88,8 @@ export default function DictionarySensePage(): React.ReactNode {
 
 					<SheetSection title="Examples">
 						<List.ForEach
+							data={sense.examples}
+							keyExtractor={(example) => example.id}
 							onDelete={(indices) =>
 								indices.forEach((index) => store.deleteExample(sense.id, sense.examples[index].id))
 							}
@@ -95,18 +98,20 @@ export default function DictionarySensePage(): React.ReactNode {
 							// before dragging, and a single-row drag is the only gesture
 							// SwiftUI's `onMove` offers without it.
 							onMove={(from, to) => store.moveExample(sense.id, from[0], to)}
+							// Each row holds a text field, whose typing a recycled row would
+							// carry to another example.
+							recycling={false}
 						>
-							{sense.examples.map((example, index) => (
+							{({item: example, index}) => (
 								<ExampleField
-									key={example.id}
 									example={example}
 									index={index}
 									onChange={(text) => store.setExampleText(sense.id, example.id, text)}
 								/>
-							))}
+							)}
 						</List.ForEach>
 						<Button
-							label="Add Example"
+							label={uiCase('Add Example')}
 							onPress={() => store.addExample(sense.id)}
 							systemImage="plus"
 						/>
@@ -129,7 +134,7 @@ export default function DictionarySensePage(): React.ReactNode {
 							/>
 						))}
 						<Button
-							label="Add Sub-sense"
+							label={uiCase('Add Sub-sense')}
 							onPress={() => {
 								let id = store.addSubsense(sense.id)
 								if (id) {
@@ -142,7 +147,7 @@ export default function DictionarySensePage(): React.ReactNode {
 
 					<SheetSection>
 						<Button
-							label="Delete Sense"
+							label={uiCase('Delete Sense')}
 							modifiers={[tint(c.red)]}
 							onPress={() => {
 								store.deleteSense(sense.id)

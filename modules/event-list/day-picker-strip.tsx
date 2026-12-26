@@ -1,20 +1,35 @@
 import * as React from 'react'
 import {
 	DynamicColorIOS,
+	Platform,
+	PlatformColor,
 	Pressable,
 	ScrollView,
 	StyleSheet,
 	Text,
 	View,
 	type LayoutChangeEvent,
+	type ScrollViewInstance,
 } from 'react-native'
 import {SafeAreaView} from 'react-native-safe-area-context'
 import type {Moment} from 'moment-timezone'
 import * as c from '@frogpond/colors'
 import {formatDate, formatDayOfMonth, formatWeekday} from '@frogpond/time-format'
 
-const selectionCircleFill = DynamicColorIOS({light: '#000000', dark: '#FFFFFF'})
-const selectionTextColor = DynamicColorIOS({light: '#FFFFFF', dark: '#000000'})
+/**
+ * The selected day's circle: black in light mode and white in dark on iOS, and
+ * Material's `primary` on Android, as its date pickers mark a selected day.
+ * `DynamicColorIOS` throws on Android, so it is only called on iOS.
+ */
+const selectionCircleFill =
+	Platform.OS === 'ios'
+		? DynamicColorIOS({light: '#000000', dark: '#FFFFFF'})
+		: PlatformColor('?attr/colorPrimary')
+/** The selected day's number, on that circle: the inverse, or Material's `onPrimary`. */
+const selectionTextColor =
+	Platform.OS === 'ios'
+		? DynamicColorIOS({light: '#FFFFFF', dark: '#000000'})
+		: PlatformColor('?attr/colorOnPrimary')
 
 import {DAYS_PER_WEEK} from './days'
 
@@ -139,7 +154,7 @@ export let DayPickerStrip = React.forwardRef<DayPickerStripHandle, Props>(functi
 	{days, selectedDay, onSelectDay, daysWithEvents, now},
 	ref,
 ) {
-	let scrollRef = React.useRef<ScrollView>(null)
+	let scrollRef = React.useRef<ScrollViewInstance>(null)
 	let [containerWidth, setContainerWidth] = React.useState(0)
 
 	let handleLayout = React.useCallback((event: LayoutChangeEvent) => {
