@@ -21,9 +21,10 @@ describe('dataEditorTestsNeeded', () => {
 		}
 	})
 
-	/// Node, oxfmt and the helper's dependencies are pinned in these.
-	it('runs when a pin changed', () => {
-		for (let file of ['mise.lock', 'package.json', 'pnpm-lock.yaml']) {
+	/// Node, oxfmt and the helper's dependencies are pinned in these, and
+	/// mise.toml holds the tasks that build the helper and the project.
+	it('runs when a pin or a build task changed', () => {
+		for (let file of ['mise.lock', 'mise.toml', 'package.json', 'pnpm-lock.yaml']) {
 			assert.equal(dataEditorTestsNeeded([file]), true, file)
 		}
 	})
@@ -32,9 +33,12 @@ describe('dataEditorTestsNeeded', () => {
 		assert.equal(dataEditorTestsNeeded(['.github/workflows/data-editor.yml']), true)
 	})
 
-	/// The weekly scrapes change data/ alone; master's run still covers them.
-	it('skips a change to the data alone', () => {
-		assert.equal(dataEditorTestsNeeded(['data/building-hours/1-1-cage.yaml']), false)
+	/// The weekly scrapes change data/ alone; the push that merges one runs the tests.
+	it('leaves a change to the data alone to the push that merges it', () => {
+		for (let file of ['data/building-hours/1-1-cage.yaml', 'images/groups.json']) {
+			assert.equal(dataEditorTestsNeeded([file]), false, file)
+			assert.equal(dataEditorTestsNeeded([file], {push: true}), true, file)
+		}
 	})
 
 	it('skips a change to the phone app alone', () => {
@@ -42,6 +46,7 @@ describe('dataEditorTestsNeeded', () => {
 			dataEditorTestsNeeded(['app/settings/index.tsx', 'source/lib/remote-images.ts']),
 			false,
 		)
+		assert.equal(dataEditorTestsNeeded(['app/settings/index.tsx'], {push: true}), false)
 	})
 
 	it('skips a change to another script', () => {

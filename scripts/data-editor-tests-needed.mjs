@@ -18,25 +18,34 @@ const INPUTS = [
 	/^modules\/schedules\//u,
 	/^modules\/colors\/gradients\.ts$/u,
 	/^scripts\/(data-editor|bundle-data|bundle-images|build-data-editor-helper|build-faqs|build-sources|convert-data-file|data-entries|data-problems|junk|make-images|paths|schedule-data|validate\.mjs|validate-schedules)/u,
-	/^mise\.lock$/u,
+	/^mise\.(lock|toml)$/u,
 	/^package\.json$/u,
 	/^pnpm-lock\.yaml$/u,
 	/^\.github\/workflows\/data-editor\.yml$/u,
 ]
 
 /**
+ * What the tests open in the editor, and check exact values from. A pull
+ * request that changes these alone skips, as the weekly scrapes do, and leaves
+ * the tests to the push that merges it.
+ */
+const TEST_DATA = [/^data\//u, /^images\//u]
+
+/**
  * Whether the data editor's tests have to run for this set of changed files.
  * @param {string[]} changedFiles
+ * @param {{push?: boolean}} [options] `push` for a push to master, rather than a pull request
  * @returns {boolean}
  */
-export function dataEditorTestsNeeded(changedFiles) {
+export function dataEditorTestsNeeded(changedFiles, {push = false} = {}) {
 	// An empty list means the diff could not be worked out, not that nothing
 	// changed. Run everything.
 	if (changedFiles.length === 0) {
 		return true
 	}
 
-	return changedFiles.some((file) => INPUTS.some((pattern) => pattern.test(file)))
+	const inputs = push ? [...INPUTS, ...TEST_DATA] : INPUTS
+	return changedFiles.some((file) => inputs.some((pattern) => pattern.test(file)))
 }
 
 // The list goes to this script as a path, one file per line, for the same
@@ -44,7 +53,7 @@ export function dataEditorTestsNeeded(changedFiles) {
 function main() {
 	const listPath = process.argv[2]
 	const changedFiles = listPath ? readFileSync(listPath, 'utf8').split('\n').filter(Boolean) : []
-	const needed = dataEditorTestsNeeded(changedFiles)
+	const needed = dataEditorTestsNeeded(changedFiles, {push: process.argv.includes('--push')})
 
 	console.error(
 		needed ? 'The data editor tests are needed.' : 'No changed file can reach the data editor.',
