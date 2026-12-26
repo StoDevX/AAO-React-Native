@@ -33,5 +33,5 @@ dependencies {
   // Search, back and clear glyphs. Material3 no longer pulls the icon set in itself.
   implementation 'androidx.compose.material:material-icons-core:1.7.8'
   // BackHandler, so system Back cancels the search as the back arrow does.
-  implementation 'androidx.activity:activity-compose:1.11.0'
+  implementation 'androidx.activity:activity-compose:1.13.1'
 }
