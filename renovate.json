@@ -117,6 +117,12 @@
       "matchManagers": ["pep621"],
       "matchDepTypes": ["requires-python"],
       "rangeStrategy": "replace"
+    },
+    {
+      "description": "move oxlint and its type-aware half together: oxlint declares the oldest oxlint-tsgolint it accepts as a peer, and strictPeerDependencies fails the install when only oxlint moves. They come from two repositories, so Renovate's own oxlint group leaves oxlint-tsgolint out. The schedule keeps its patches out of the Monday window the patch group sets.",
+      "matchPackageNames": ["oxlint", "oxlint-tsgolint"],
+      "groupName": "oxlint",
+      "schedule": ["at any time"]
     }
   ],
   "customManagers": [
