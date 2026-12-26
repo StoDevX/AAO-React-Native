@@ -211,9 +211,20 @@ jobs:
 
   ios-build:
     name: Build for iOS
-    needs: [ios-cache-check]
+    needs: [ios-cache-check, uitest-gate]
     runs-on: xcode-27
-    if: needs.ios-cache-check.outputs.cache-matched-key == ''
+    # The UI tests are all that uses this build, so a change that cannot affect
+    # them needs none, whether or not master has cached an app to reuse. A cache
+    # that such a push to master leaves unfilled is filled by the next one that
+    # builds, or by the nightly run, which always does.
+    #
+    # !cancelled() lets this build when the gate failed: only an explicit
+    # "false" skips, as for uitest-plan below.
+    if: |
+      !cancelled() &&
+      needs.ios-cache-check.result == 'success' &&
+      needs.ios-cache-check.outputs.cache-matched-key == '' &&
+      needs.uitest-gate.outputs.needed != 'false'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
