@@ -466,8 +466,10 @@ jobs:
     needs: [uitest-gate]
     # Anything other than an explicit "false" from the gate means run it --
     # empty (the gate died before it could answer) defaults to needed, same
-    # as 'true' does.
+    # as 'true' does. !cancelled(), because without a status function GitHub
+    # adds success(), which would skip this whenever the gate failed.
     if: |
+      !cancelled() &&
       needs.uitest-gate.outputs.needed != 'false' &&
       !contains(github.event.pull_request.labels.*.name, 'ci/skip-e2e')
     outputs:
