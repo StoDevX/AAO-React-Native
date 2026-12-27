@@ -14,13 +14,6 @@ const GROUP = 'AppIntents'
 const SOURCE_DIR = 'modules/campus-answers/ios/AppTarget'
 
 /**
- * Names the SDK in a compilation condition, `CAMPUS_SDK_270300` for iOS 27.3,
- * since Swift cannot ask which SDK it builds against. `@AppIntent(.tool)`
- * needs 27.3; see CampusIntents.swift.
- */
-const SDK_CONDITION = 'CAMPUS_SDK_$(SDK_VERSION_MINOR)'
-
-/**
  * Read one record out of a pbxproj section. Sections interleave records with
  * `<uuid>_comment` strings, so every lookup is `T | string` until narrowed.
  *
@@ -33,12 +26,6 @@ function entryIn<T>(section: Record<string, T | string>, key: string, what: stri
 		throw new Error(`${what} is missing from the Xcode project.`)
 	}
 	return entry
-}
-
-/** A target's `SWIFT_ACTIVE_COMPILATION_CONDITIONS` with the SDK's added. */
-export function withSdkCondition(existing: string | undefined): string {
-	let conditions = existing?.replaceAll('"', '') ?? '$(inherited)'
-	return conditions.includes(SDK_CONDITION) ? `"${conditions}"` : `"${conditions} ${SDK_CONDITION}"`
 }
 
 /** Adds a group for the directory at `path` to the project's top level, and returns its key. */
@@ -82,24 +69,6 @@ export function addAppIntents(
 		for (let [field, value] of Object.entries(reference)) {
 			if (value === undefined) Reflect.deleteProperty(reference, field)
 		}
-	}
-
-	let target = entryIn(project.pbxNativeTargetSection(), targetKey, `the ${targetName} target`)
-	let list = entryIn(
-		project.pbxXCConfigurationList(),
-		target.buildConfigurationList,
-		`the build configuration list for ${targetName}`,
-	)
-	let configurations = project.pbxXCBuildConfigurationSection()
-	for (let entry of list.buildConfigurations) {
-		let {buildSettings} = entryIn(
-			configurations,
-			entry.value,
-			`build configuration ${entry.comment}`,
-		)
-		buildSettings.SWIFT_ACTIVE_COMPILATION_CONDITIONS = withSdkCondition(
-			buildSettings.SWIFT_ACTIVE_COMPILATION_CONDITIONS as string | undefined,
-		)
 	}
 
 	return project

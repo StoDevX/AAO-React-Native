@@ -6,7 +6,7 @@ import {describe, it} from 'node:test'
 import xcode from 'xcode'
 import type {XcodeProject} from 'xcode'
 
-import {addAppIntents, startCampusIndex, withSdkCondition} from './with-app-intents.ts'
+import {addAppIntents, startCampusIndex} from './with-app-intents.ts'
 
 const APP_TARGET = 'AllAboutAnything'
 const OPTIONS = {files: ['First.swift', 'Second.swift'], projectPath: '../intents'}
@@ -47,14 +47,6 @@ describe('addAppIntents', () => {
 
 	it('throws when the app target is missing', () => {
 		assert.throws(() => addAppIntents(loadProject(), 'Missing', OPTIONS), /no `Missing` target/u)
-	})
-})
-
-describe('withSdkCondition', () => {
-	it('keeps the conditions already set, and adds its own once', () => {
-		let once = withSdkCondition('"$(inherited) EXPO_CONFIGURATION_DEBUG"')
-		assert.equal(once, '"$(inherited) EXPO_CONFIGURATION_DEBUG CAMPUS_SDK_$(SDK_VERSION_MINOR)"')
-		assert.equal(withSdkCondition(once), once)
 	})
 })
 

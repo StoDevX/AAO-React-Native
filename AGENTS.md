@@ -538,8 +538,8 @@ Swift tests each check it. When you change
 Spotlight index, so an entity holds only what stays true of it. Hours and bus
 times come from the intents, which look them up when asked.
 
-`@AppIntent(.tool)` offers an intent to Siri AI and needs Xcode 27.3. An older
-Xcode leaves it out and builds everything else. While Apple's Siri AI Developer
+`@AppIntent(.tool)` offers an intent to Siri AI and needs Xcode 27.3 or later, so
+the app does too, though it still runs on iOS 27.0. While Apple's Siri AI Developer
 Preview lasts, tools work only in a development build on a device or an internal
 TestFlight build, on iOS 27.3 with Apple Intelligence; everyone else gets the
 App Shortcuts. Siri needs the app's name in the question unless the app is in

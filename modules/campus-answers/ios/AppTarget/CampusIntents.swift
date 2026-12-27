@@ -8,16 +8,12 @@ internal import CampusAnswers
 // is in the CampusAnswers module's Swift.
 //
 // `@AppIntent(.tool)` offers an intent to Siri AI, which picks it from its title
-// and descriptions rather than from a fixed phrase. The macro arrived in the
-// 27.3 SDK, and an older Xcode builds the app without it. No compiler check
-// names an SDK, so plugins/with-app-intents.ts defines CAMPUS_SDK_270300 for
-// 27.3 and so on, and the condition lists the three SDKs that lack it.
+// and descriptions rather than from a fixed phrase. The macro needs the 27.3
+// SDK; the app still runs on iOS 27.0, where Siri uses the phrases below.
 
 // MARK: Questions
 
-#if !CAMPUS_SDK_270000 && !CAMPUS_SDK_270100 && !CAMPUS_SDK_270200
 @AppIntent(.tool)
-#endif
 struct CheckHoursIntent: AppIntent {
 	static let title: LocalizedStringResource = "Check Campus Hours"
 	static let description = IntentDescription(
@@ -55,9 +51,7 @@ struct CheckHoursIntent: AppIntent {
 	}
 }
 
-#if !CAMPUS_SDK_270000 && !CAMPUS_SDK_270100 && !CAMPUS_SDK_270200
 @AppIntent(.tool)
-#endif
 struct DefineCampusWordIntent: AppIntent {
 	static let title: LocalizedStringResource = "Define Campus Word"
 	static let description = IntentDescription(
@@ -78,9 +72,7 @@ struct DefineCampusWordIntent: AppIntent {
 	}
 }
 
-#if !CAMPUS_SDK_270000 && !CAMPUS_SDK_270100 && !CAMPUS_SDK_270200
 @AppIntent(.tool)
-#endif
 struct NextBusIntent: AppIntent {
 	static let title: LocalizedStringResource = "Find Next Bus"
 	static let description = IntentDescription(
