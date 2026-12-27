@@ -1,8 +1,12 @@
 # The toolchain that builds the iOS app on Linux, from x86sim's release and the
 # sources it pins (tools/dev/pins.toml inside it).
-{ pkgs, xcode-xip }:
+{
+  pkgs,
+  nix2container,
+  xcode-xip,
+}:
 pkgs.lib.makeScope pkgs.newScope (self: {
-  inherit xcode-xip;
+  inherit nix2container xcode-xip;
 
   x86sim = pkgs.appimageTools.extract {
     pname = "x86sim";
@@ -45,6 +49,7 @@ pkgs.lib.makeScope pkgs.newScope (self: {
   expo-macros = self.callPackage ./expo-macros.nix { };
   toolchain = self.callPackage ./toolchain.nix { };
   ios-env = self.callPackage ./ios-env.nix { };
+  image = self.callPackage ./image.nix { };
   cocoapods = self.callPackage ./cocoapods.nix { };
   iphone-python = self.callPackage ./iphone-python.nix { };
 
