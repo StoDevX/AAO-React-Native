@@ -139,6 +139,11 @@
       "schedule": ["at any time"]
     },
     {
+      "description": "leave the plugins' test fixtures alone: they copy what prebuild writes, so their versions follow Expo's template, and a failed lookup of one holds back every grouped update",
+      "matchFileNames": ["plugins/fixtures/**"],
+      "enabled": false
+    },
+    {
       "description": "look androidx up in Google's Maven repository, the only one that has it: the modules' build.gradle files name just mavenCentral(), whose rate limiting then fails the lookup, and Renovate leaves every grouped update alone in a run where any lookup fails",
       "matchDatasources": ["maven"],
       "matchPackageNames": ["androidx.**"],
