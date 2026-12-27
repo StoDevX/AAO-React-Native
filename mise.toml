@@ -305,9 +305,7 @@ usage = '''
 depends = [
 	{ task = "pnpm:install:frozen" },
 	{ task = "prebuild", env.APP_VARIANT = "aao-dev" },
-	{ task = 'build:ios', args = [
-		"{{usage.device}}",
-	] },
+	{ task = 'build:ios', args = ["{{usage.device}}"] },
 	{ task = "bundle:ios", env.APP_VARIANT = "aao-dev" },
 	{ task = "embed-jsbundle:ios" },
 ]
@@ -323,17 +321,13 @@ env.APP = "ios/build/Build/Products/Debug-iphoneos/AllAboutAnything.app"
 depends = [
 	{ task = "pnpm:install:frozen" },
 	{ task = "prebuild", env.APP_VARIANT = "aao-dev" },
-	{ task = 'build:ios', args = [
-		"{{usage.device}}",
-	] },
+	{ task = 'build:ios', args = ["{{usage.device}}"] },
 ]
 # A bundle left in the app by `mise run device` would win over Metro, which
 # `AppDelegate.bundleURL()` only asks when the app holds none.
 run = [
 	'''rm -f "$APP/main.jsbundle" && rm -rf "$APP/assets"''',
-	{ task = 'device:deploy', args = [
-		"{{usage.device}}",
-	] },
+	{ task = 'device:deploy', args = ["{{usage.device}}"] },
 ]
 
 [tasks.xcodegen]
