@@ -99,6 +99,7 @@ GEM
     rexml (3.4.4)
     ruby-macho (4.1.0)
     securerandom (0.4.1)
+    tsort (0.2.0)
     typhoeus (1.6.0)
       ethon (>= 0.18.0)
     tzinfo (2.0.6)
@@ -132,3 +133,4 @@ DEPENDENCIES
   json (= 2.21.2)
   netrc (= 0.11.0)
   nkf (= 0.3.0)
+  tsort (= 0.2.0)
