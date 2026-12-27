@@ -13,3 +13,7 @@ gem 'cocoapods', '1.17.0'
 # Ruby 3.4 stdlib gems that need to be explicitly required
 gem 'abbrev', '0.1.2'
 gem 'nkf', '0.3.0'
+
+# Ruby 4.1 dropped tsort from its default gems. CocoaPods' resolver, molinillo,
+# requires it without depending on it, so `pod install` crashes unless it is here.
+gem 'tsort', '0.2.0'
