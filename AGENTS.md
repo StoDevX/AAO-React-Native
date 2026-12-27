@@ -543,8 +543,8 @@ Xcode leaves it out and builds everything else. While Apple's Siri AI Developer
 Preview lasts, tools work only in a development build on a device or an internal
 TestFlight build, on iOS 27.3 with Apple Intelligence; everyone else gets the
 App Shortcuts. Siri needs the app's name in the question unless the app is in
-front: "Is Stav open in AAO?". `spokenNames` in `app.config.ts` adds names it
-answers to.
+front, so `spokenNames` in `app.config.ts` lets the campus stand in for it: "Is
+Stav open at St. Olaf?". A `-dev` build answers only to its own name.
 
 ### UI Test Fixtures
 

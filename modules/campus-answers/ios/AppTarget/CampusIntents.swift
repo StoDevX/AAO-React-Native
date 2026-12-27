@@ -165,12 +165,17 @@ private func openRoute(_ parts: String...) {
 // MARK: Shortcuts
 
 /// Fixed phrases, for Siri without Siri AI, the Shortcuts app and the Action
-/// button. Siri AI goes by the tools above and ignores these.
+/// button. Siri AI goes by the tools above and ignores these. Every phrase must
+/// hold the app's name, which the campus's can stand in for (`spokenNames` in
+/// app.config.ts), so each question has a wording that suits a place: "at St.
+/// Olaf". Apple caps an app at 1,000 phrases, counting one for each entity a
+/// phrase can name.
 struct CampusShortcuts: AppShortcutsProvider {
 	static var appShortcuts: [AppShortcut] {
 		AppShortcut(
 			intent: CheckHoursIntent(),
 			phrases: [
+				"Is \(\.$place) open at \(.applicationName)",
 				"Is \(\.$place) open in \(.applicationName)",
 				"Check \(\.$place) hours in \(.applicationName)",
 				"Check hours in \(.applicationName)",
@@ -180,8 +185,9 @@ struct CampusShortcuts: AppShortcutsProvider {
 		AppShortcut(
 			intent: NextBusIntent(),
 			phrases: [
+				"Next bus to \(\.$destination) from \(.applicationName)",
+				"When is the next bus to \(\.$destination) from \(.applicationName)",
 				"Next bus to \(\.$destination) in \(.applicationName)",
-				"When is the next bus to \(\.$destination) in \(.applicationName)",
 				"Next bus in \(.applicationName)",
 			],
 			shortTitle: "Next Bus",
@@ -189,8 +195,8 @@ struct CampusShortcuts: AppShortcutsProvider {
 		AppShortcut(
 			intent: DefineCampusWordIntent(),
 			phrases: [
+				"What is \(\.$word) at \(.applicationName)",
 				"What is \(\.$word) in \(.applicationName)",
-				"Define \(\.$word) in \(.applicationName)",
 				"Define a word in \(.applicationName)",
 			],
 			shortTitle: "Define a Word",

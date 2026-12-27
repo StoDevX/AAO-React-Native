@@ -93,8 +93,10 @@ const AAA_SENTRY = {
  * `defaultCampus` is the campus a fresh install opens on; any build can switch
  * in dev mode.
  *
- * `spokenNames` are what else Siri should hear as the app's name, as in "Is
- * Stav open in AAO?".
+ * `spokenNames` are what else Siri takes for the app's name: the campus, so a
+ * question can be "Is Stav open at St. Olaf?". Apple allows three, each drawn
+ * from the app's name or one its users already use. The `-dev` builds have
+ * none, or Siri could not tell them from the App Store's app.
  *
  * `signalApiKey` is the app's Kickstart Signal key, or null for an app without
  * a feature request board. Signal verifies each key against the bundle
@@ -111,7 +113,7 @@ const VARIANTS = {
 		app: 'aao',
 		defaultCampus: 'edu.stolaf',
 		displayName: 'All About Olaf',
-		spokenNames: ['AAO'],
+		spokenNames: ['St. Olaf', 'Olaf'],
 		bundleIdentifier: BUNDLE_ID,
 		androidPackage: 'com.drewvolz.stolaf',
 		scheme: 'AllAboutOlaf',
@@ -139,7 +141,7 @@ const VARIANTS = {
 		app: 'carls',
 		defaultCampus: 'edu.carleton',
 		displayName: 'CARLS',
-		spokenNames: [],
+		spokenNames: ['Carleton'],
 		bundleIdentifier: CARLS_BUNDLE_ID,
 		androidPackage: 'com.rives.carls',
 		// The CARLS app's own scheme, so links made for it still open it.
