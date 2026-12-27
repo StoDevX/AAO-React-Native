@@ -72,7 +72,7 @@ printf %s "$actoolStamp" >"$cache/actool-build/stamp"
 export PATH="$HOME/.local/bin:$PATH"
 log="$TMPDIR/sdk.log"
 if ! "$launcher" dev setup sdk --xip "$xcode" 2>&1 | grep -v '%$' | tee "$log"; then
-	if ! tail -1 "$log" | grep -q '^error: git fetch .*OpenAppleMacros'; then
+	if [[ "$(tail -1 "$log")" != "error: git fetch "*OpenAppleMacros* ]]; then
 		echo "x86sim could not set up the SDK" >&2
 		exit 1
 	fi
@@ -87,7 +87,7 @@ done
 usr="$bundle/Developer/Toolchains/XcodeDefault.xctoolchain/usr"
 mkdir -p "$usr/lib/clang/21/include" "$usr/include"
 chmod -R u+w "$usr/lib/clang/21/include"
-cp -r --no-preserve=mode,ownership "$swift/usr/lib/clang/21/include/." "$usr/lib/clang/21/include/"
+cp -R --no-preserve=mode,ownership "$swift/usr/lib/clang/21/include/." "$usr/lib/clang/21/include/"
 ln -sfn "$swift/usr/include/swift" "$usr/include/swift"
 "$launcher" dev setup swiftbuild | tee "$log"
 if grep -q '^\[fail\]' "$log"; then exit 1; fi
