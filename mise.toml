@@ -21,7 +21,7 @@ zizmor = "1.31.1"
 ruby = "3.4.11"
 "gem:bundler" = "4.1.4"
 "aqua:mgdm/htmlq" = "0.4.0"
-"npm:@changesets/cli" = "3.0.3"
+"npm:@changesets/cli" = "3.2.0"
 "npm:source-map-explorer" = "2.5.3"
 # Uploads the UI-test shards' results to flakiness.io; those jobs run no
 # pnpm install. Its weekly downloads sit under aube's 1000 floor, so it is
