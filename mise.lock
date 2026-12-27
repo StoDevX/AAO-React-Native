@@ -139,10 +139,10 @@ checksum = "sha256:f9683a19877e12a9b167305c8db71040d812876359de21f0d2e97c3f321f8
 url = "https://nodejs.org/dist/v24.22.0/node-v24.22.0-win-x64.zip"
 
 [[tools."npm:@changesets/cli"]]
-version = "3.0.3"
-aube = { path = ".mise/locks/npm-changesets-cli/3.0.3", digest = "sha256:9ff83cb16aa22d6260c2f3756f3d600f9189168fddda4285ca94035d1c83863b" }
+version = "3.2.0"
+aube = { path = ".mise/locks/npm-changesets-cli/3.2.0", digest = "sha256:40147b0d6a3e1fe6477d21fbdb682d50659ba819b1e2c39a94ef5d95cb76b3da" }
 backend = "npm:@changesets/cli"
-specifiers = ["3.0.3"]
+specifiers = ["3.2.0"]
 
 [[tools."npm:flakiness"]]
 version = "0.348.0"
