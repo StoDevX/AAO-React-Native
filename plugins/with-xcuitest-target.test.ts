@@ -180,6 +180,18 @@ describe('ensureUITestTarget', () => {
 		assert.ok(!sources.join(' ').includes('Info.plist'))
 	})
 
+	// Xcode shrugs off `explicitFileType = undefined`. x86sim's xcodebuild takes
+	// it as the file's type, compiles none of the sources, and still reports that
+	// the test build succeeded.
+	it('writes no undefined values into the project', () => {
+		let project = ensureUITestTarget(loadProject(), {
+			name: TARGET,
+			sourceDir: makeSourceDir(),
+			projectPath: PROJECT_PATH,
+		})
+		assert.doesNotMatch(project.writeSync(), /\bundefined;/u)
+	})
+
 	it('depends on the app target so the app builds first', () => {
 		let project = ensureUITestTarget(loadProject(), {
 			name: TARGET,

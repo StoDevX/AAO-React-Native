@@ -132,6 +132,20 @@ function renameThroughout(node: unknown, from: string, to: string): void {
 	}
 }
 
+/**
+ * Drop the unset fields from every file reference. The xcode package gives each
+ * reference every field it knows, and writes an unset one as the bare word
+ * `undefined`, which a reader can take for a real value.
+ */
+function dropUndefinedFields(project: XcodeProject): void {
+	for (let reference of Object.values(project.pbxFileReferenceSection())) {
+		if (typeof reference === 'string') continue
+		for (let [field, value] of Object.entries(reference)) {
+			if (value === undefined) Reflect.deleteProperty(reference, field)
+		}
+	}
+}
+
 interface UITestTargetOptions {
 	/** Target name, which is also the product name. */
 	name: string
@@ -205,6 +219,7 @@ export function ensureUITestTarget(
 	for (let source of swiftSourcesIn(sourceDir)) {
 		project.addSourceFile(`${projectPath}/${source}`, {target: target.uuid}, group.uuid)
 	}
+	dropUndefinedFields(project)
 
 	let settings = buildSettingsFor(projectPath)
 	let configurations = project.pbxXCBuildConfigurationSection()
