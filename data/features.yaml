@@ -4,3 +4,5 @@
 radio:
   ksto: {enabled: false}
   krlx: {enabled: false}
+# Live captions in the radio player, for the stations that have them.
+captions: {enabled: false}

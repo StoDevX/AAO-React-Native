@@ -32,11 +32,15 @@ type RadioStore = {
 	sheetOpen: boolean
 	/** Whether the full schedule is stacked over the Now Playing sheet. */
 	fullScheduleOpen: boolean
+	/** Whether the radio's dev settings are stacked over the Now Playing sheet. */
+	devSettingsOpen: boolean
 	/** Whether the list of followed shows is stacked over the Now Playing sheet. */
 	remindersOpen: boolean
 
 	/** Whether Home's Now Playing bar shows while nothing is loaded. Persisted. */
 	showOnHome: boolean
+	/** Whether the sheet opens on captions, which runs the caption engine. Kept until the app quits. */
+	captionsOn: boolean
 	/** The logo each station last showed, by its place in the station's logos. Persisted. */
 	logoIndexes: Partial<Record<StationId, number>>
 	/** The shows reminded before each airing. Persisted. */
@@ -78,6 +82,9 @@ type RadioStore = {
 	/** Stacks the viewed station's full schedule over the sheet. */
 	openFullSchedule: () => void
 	closeFullSchedule: () => void
+	/** Stacks the radio's dev settings over the sheet. */
+	openDevSettings: () => void
+	closeDevSettings: () => void
 	/** Stacks the list of followed shows over the sheet. */
 	openReminders: () => void
 	closeReminders: () => void
@@ -89,6 +96,8 @@ type RadioStore = {
 
 	/** Turning it off also stops the radio. */
 	setShowOnHome: (on: boolean) => void
+	/** Selects the captions panel in the sheet. The choice is kept until the app quits. */
+	setCaptionsOn: (on: boolean) => void
 
 	/** Follows `show`; following one already followed changes nothing. */
 	follow: (show: FollowedShow) => void
@@ -99,7 +108,7 @@ type RadioStore = {
 }
 
 /** Whether the station is starting or playing, which is when Pause has something to do. */
-function isRunning(playState: RadioPlayState): boolean {
+export function isRunning(playState: RadioPlayState): boolean {
 	return playState === 'starting' || playState === 'playing'
 }
 
@@ -131,8 +140,10 @@ export const useRadioStore = create<RadioStore>()(
 				viewedStationId: STATION_LIST[0].id,
 				sheetOpen: false,
 				fullScheduleOpen: false,
+				devSettingsOpen: false,
 				remindersOpen: false,
 				showOnHome: true,
+				captionsOn: false,
 				logoIndexes: {},
 				followedShows: [],
 				reminderPermission: null,
@@ -183,11 +194,19 @@ export const useRadioStore = create<RadioStore>()(
 						sheetOpen: true,
 						viewedStationId: stationId ?? state.stationId ?? offeredOrFirst(state.viewedStationId),
 					})),
-				closeSheet: () => set({sheetOpen: false, fullScheduleOpen: false, remindersOpen: false}),
+				closeSheet: () =>
+					set({
+						sheetOpen: false,
+						fullScheduleOpen: false,
+						remindersOpen: false,
+						devSettingsOpen: false,
+					}),
 				openFullSchedule: () => set({fullScheduleOpen: true}),
 				closeFullSchedule: () => set({fullScheduleOpen: false}),
 				openReminders: () => set({remindersOpen: true}),
 				closeReminders: () => set({remindersOpen: false}),
+				openDevSettings: () => set({devSettingsOpen: true}),
+				closeDevSettings: () => set({devSettingsOpen: false}),
 				browse: (stationId) => set({viewedStationId: stationId}),
 
 				setLogoIndex: (stationId, index) =>
@@ -197,6 +216,8 @@ export const useRadioStore = create<RadioStore>()(
 					set({showOnHome: on})
 					if (!on) get().stop()
 				},
+				/** Selects the captions panel in the sheet. The choice is kept until the app quits. */
+				setCaptionsOn: (on) => set({captionsOn: on}),
 
 				follow: (show) => {
 					if (get().followedShows.some((each) => isSameShow(each, show))) return

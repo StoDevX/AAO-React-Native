@@ -58,9 +58,9 @@ export function RadioNowPlayingSheet(): React.ReactNode {
 					    scrolls rather than fitting itself, so these go unused. */}
 					<FullLayout
 						logo={logo}
-						onToggleSchedule={openFullSchedule}
+						onSelectPanel={openFullSchedule}
+						panel="record"
 						showNextLogo={showNextLogo}
-						showingSchedule={false}
 						station={station}
 						viewportHeight={0}
 					/>

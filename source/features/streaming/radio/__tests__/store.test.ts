@@ -16,6 +16,7 @@ function reset() {
 		viewedStationId: 'ksto',
 		sheetOpen: false,
 		showOnHome: true,
+		captionsOn: false,
 		logoIndexes: {},
 		followedShows: [],
 		reminderPermission: null,
@@ -221,6 +222,28 @@ describe('viewing', () => {
 	})
 })
 
+describe('devSettingsOpen', () => {
+	beforeEach(reset)
+
+	test('opens and closes the dev settings over the sheet, which stays open', () => {
+		useRadioStore.getState().openSheet()
+		useRadioStore.getState().openDevSettings()
+		expect(useRadioStore.getState()).toMatchObject({devSettingsOpen: true, sheetOpen: true})
+
+		useRadioStore.getState().closeDevSettings()
+		expect(useRadioStore.getState()).toMatchObject({devSettingsOpen: false, sheetOpen: true})
+	})
+
+	test('closing the sheet closes them too', () => {
+		useRadioStore.getState().openSheet()
+		useRadioStore.getState().openDevSettings()
+
+		useRadioStore.getState().closeSheet()
+
+		expect(useRadioStore.getState().devSettingsOpen).toBe(false)
+	})
+})
+
 describe('showOnHome', () => {
 	beforeEach(reset)
 
@@ -234,8 +257,9 @@ describe('showOnHome', () => {
 		expect(useRadioStore.getState()).toMatchObject({showOnHome: false, stationId: null})
 	})
 
-	test('the logo each station shows, the station last viewed, the shows followed and whether Android was asked about on-time reminders are the only other state saved', () => {
+	test('the logo each station shows, the station last viewed, the shows followed and whether Android was asked about on-time reminders are the only other state saved, not captions', () => {
 		useRadioStore.getState().play('krlx')
+		useRadioStore.getState().setCaptionsOn(true)
 		useRadioStore.getState().setLogoIndex('ksto', 1)
 		useRadioStore.getState().browse('krlx')
 		useRadioStore.getState().follow(CAFECITO)
@@ -247,6 +271,12 @@ describe('showOnHome', () => {
 			followedShows: [CAFECITO],
 			onTimeAsked: false,
 		})
+	})
+})
+
+describe('captionsOn', () => {
+	test('is off in a fresh store', () => {
+		expect(useRadioStore.getInitialState().captionsOn).toBe(false)
 	})
 })
 
