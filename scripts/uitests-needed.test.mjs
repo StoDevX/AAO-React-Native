@@ -71,6 +71,12 @@ describe('uitestsNeeded', () => {
 		)
 	})
 
+	it('skips the locks of mise’s npm tools, but runs for mise.lock, which holds their digests', () => {
+		let locks = '.mise/locks/npm-changesets-cli/3.2.0'
+		assert.equal(uitestsNeeded([`${locks}/aube-lock.yaml`, `${locks}/package.json`]), false)
+		assert.equal(uitestsNeeded([`${locks}/aube-lock.yaml`, 'mise.lock']), true)
+	})
+
 	it('runs for source/android-ui/, whose symbols shared screens import', () => {
 		assert.equal(uitestsNeeded(['source/android-ui/symbol-table.ts']), true)
 	})

@@ -41,6 +41,9 @@ const INERT = [
 	/^\.superpowers\//u,
 	/^renovate\.json$/u,
 	/^jest\.config\.js$/u,
+	// What mise's npm tools depend on. mise.lock holds a digest of each, so a
+	// change here always comes with one there, and that one decides.
+	/^\.mise\/locks\//u,
 	/^scripts\/jest-setup\.js$/u,
 	// What only the Android app builds from; Metro leaves .android files out of
 	// the iOS bundle. source/android-ui/ is not here, as shared screens import
