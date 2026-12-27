@@ -101,6 +101,23 @@ export function compressAppIcons(project: XcodeProject, targetName: string): Xco
 	return project
 }
 
+/**
+ * Drop the unset fields from every file reference. The xcode package gives each
+ * reference every field it knows, and writes an unset one as the bare word
+ * `undefined`, which a reader can take for a real value.
+ *
+ * Duplicated in with-xcuitest-target.ts rather than shared, as `entryIn` is:
+ * each plugin cleans up after itself, whichever runs last.
+ */
+function dropUndefinedFields(project: XcodeProject): void {
+	for (let reference of Object.values(project.pbxFileReferenceSection())) {
+		if (typeof reference === 'string') continue
+		for (let [field, value] of Object.entries(reference)) {
+			if (value === undefined) Reflect.deleteProperty(reference, field)
+		}
+	}
+}
+
 /** Add each alternate's document to the app group and its Resources phase. */
 export function addAlternateIconResources(
 	project: XcodeProject,
@@ -115,6 +132,7 @@ export function addAlternateIconResources(
 			isBuildFile: true,
 		})
 	}
+	dropUndefinedFields(project)
 	return project
 }
 

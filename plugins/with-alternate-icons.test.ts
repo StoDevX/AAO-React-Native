@@ -104,6 +104,17 @@ describe('addAlternateIconResources', () => {
 		).writeSync()
 		assert.doesNotMatch(pbxproj, /[^-]windmill\.icon in Resources/u)
 	})
+
+	// Xcode ignores an undefined value, but other tools that read the project
+	// can take it for a real one.
+	it('writes no undefined values into the project', () => {
+		let pbxproj = addAlternateIconResources(
+			loadProject(),
+			'AllAboutAnything',
+			'windmill',
+		).writeSync()
+		assert.doesNotMatch(pbxproj, /\bundefined;/u)
+	})
 })
 
 describe('copyAlternateIcons', () => {
