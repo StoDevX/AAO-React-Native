@@ -4,8 +4,8 @@
 # pushed to a public binary cache.
 { requireFile }:
 requireFile rec {
-  name = "Xcode_27.xip";
-  hash = "sha256-aicMU6WgxeCseBJTQtRMPP/ycW7DkDc81eMINNgKZ8M=";
+  name = "Xcode_27.3.xip";
+  hash = "sha256-cwejq4lx8DSyQ7ZqzsSI36fXg8ZDOK7X+Fu9Qjbuk7A=";
   message = ''
     Download ${name} from https://developer.apple.com/download/all, then run:
 
