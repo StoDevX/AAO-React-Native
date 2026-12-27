@@ -131,7 +131,7 @@
     "@flakiness/jest": "1.4.0",
     "@flakiness/sdk": "3.6.0",
     "@jest/globals": "30.5.2",
-    "@react-native/jest-preset": "0.88.0",
+    "@react-native/jest-preset": "0.88.2",
     "@tanstack/eslint-plugin-query": "5.104.1",
     "@testing-library/react-native": "14.1.0",
     "@types/base-64": "1.0.2",

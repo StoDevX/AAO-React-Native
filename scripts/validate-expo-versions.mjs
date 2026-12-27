@@ -42,6 +42,10 @@ export const EXPECTED_DEVIATIONS = new Map([
 		'on 3.x while the SDK expects 2.x, because 3.x is already shipped. Installed apps hold data written by it, and nothing here shows 2.x reads that back. The downgrade itself is cheap -- it costs only the jest mock its import path, since v2 ships jest/async-storage-mock while v3 exports a ./jest subpath and nothing else -- so it is the installed base, not the work, that keeps us here.',
 	],
 	[
+		'react-native',
+		"on 0.88.2 while the SDK we install expects 0.88.0. Expo publishes compiled copies of Reanimated and Worklets for 0.88.2 and not for 0.88.0, and CI's iOS build downloads them. SDK 58.1.3 expects 0.88.2 itself, so this goes when we move to it.",
+	],
+	[
 		'@sentry/react-native',
 		'on 8.x while the SDK expects 7.x: 7.11.0 has no Sentry.appLoaded(), which ends the app-start transaction in app/_layout.tsx, and no enableMetricKit option, which is where the iOS hang and crash diagnostics come from. Measured by downgrading -- both fail tsc.',
 	],
