@@ -274,7 +274,7 @@ final class FieldControlUITests: XCTestCase {
         let field = window.textFields[second]
         // scrolled at a point in the form, which is the window's right-hand part
         reveal(field, in: window, across: 0.65)
-        XCTAssertTrue(field.isHittable)
+        XCTAssertTrue(field.isHittable, "something covers \(second)")
         let before = field.frame
         field.click()
         RunLoop.current.run(until: Date().addingTimeInterval(1))

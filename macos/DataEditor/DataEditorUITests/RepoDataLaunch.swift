@@ -75,6 +75,9 @@ extension XCTestCase {
         // each test starts from the Changesets window alone, not the windows an earlier test left open
         app.launchArguments = ["-UITestWorkspace", support.path, "-UITestOxfmt", oxfmt.path,
                                "-ApplePersistenceIgnoreState", "YES",
+                               // no AutoFill suggestions: macOS sometimes opens an empty panel of them under a
+                               // field with focus, which covers the fields below it
+                               "-NSAutoFillHeuristicControllerEnabled", "NO",
                                // the window at its smallest, as CI opens it with nothing saved, rather than at
                                // whatever size this Mac's own copy of the app last left it
                                "-\(mainWindowFrameKey)", "120 120 1000 652 0 0 1440 900"]
