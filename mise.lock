@@ -47,19 +47,21 @@ checksum = "sha256:62df7aab1f5800688a030920f208265832a15face4f1ee230b1d4b0dfb45b
 url = "https://github.com/MobAI-App/simslim/releases/download/v0.19.0/simslim-v0.19.0-macos-arm64.tar.gz"
 
 [[tools."github:cameroncooke/AXe"]]
-version = "1.8.0"
+version = "2.4.0"
 backend = "github:cameroncooke/AXe"
-specifiers = ["1.8.0"]
+specifiers = ["v2.4.0"]
 
 [tools."github:cameroncooke/AXe"."platforms.macos-arm64"]
-checksum = "sha256:87eb09cd49dfc74fa8f7f5a46a03dfe2f14518b01d819f6a4094eab0d344ea7f"
-url = "https://github.com/cameroncooke/AXe/releases/download/v1.8.0/AXe-macOS-homebrew-v1.8.0.tar.gz"
-url_api = "https://api.github.com/repos/cameroncooke/AXe/releases/assets/483428550"
+checksum = "sha256:7858cb73f16b79e9718d7889e03e17fa19016473b3b9173fd97ae6f6534a32e2"
+checksum_source = "mise-versions"
+url = "https://github.com/cameroncooke/AXe/releases/download/v2.4.0/AXe-macOS-homebrew-v2.4.0.tar.gz"
+url_api = "https://api.github.com/repos/cameroncooke/AXe/releases/assets/953458196"
 
 [tools."github:cameroncooke/AXe"."platforms.macos-x64"]
-checksum = "sha256:87eb09cd49dfc74fa8f7f5a46a03dfe2f14518b01d819f6a4094eab0d344ea7f"
-url = "https://github.com/cameroncooke/AXe/releases/download/v1.8.0/AXe-macOS-homebrew-v1.8.0.tar.gz"
-url_api = "https://api.github.com/repos/cameroncooke/AXe/releases/assets/483428550"
+checksum = "sha256:7858cb73f16b79e9718d7889e03e17fa19016473b3b9173fd97ae6f6534a32e2"
+checksum_source = "mise-versions"
+url = "https://github.com/cameroncooke/AXe/releases/download/v2.4.0/AXe-macOS-homebrew-v2.4.0.tar.gz"
+url_api = "https://api.github.com/repos/cameroncooke/AXe/releases/assets/953458196"
 
 [[tools.hk]]
 version = "2.19.0"
