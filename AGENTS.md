@@ -538,13 +538,15 @@ Swift tests each check it. When you change
 Spotlight index, so an entity holds only what stays true of it. Hours and bus
 times come from the intents, which look them up when asked.
 
-`@AppIntent(.tool)` offers an intent to Siri AI and needs Xcode 27.3 or later, so
-the app does too, though it still runs on iOS 27.0. While Apple's Siri AI Developer
-Preview lasts, tools work only in a development build on a device or an internal
-TestFlight build, on iOS 27.3 with Apple Intelligence; everyone else gets the
-App Shortcuts. Siri needs the app's name in the question unless the app is in
-front, so `spokenNames` in `app.config.ts` lets the campus stand in for it: "Is
-Stav open at St. Olaf?". A `-dev` build answers only to its own name.
+Conforming to `ToolIntent` offers an intent to Siri AI. It needs Xcode 27.3 or
+later, though the app still runs on iOS 27.0: `@AppIntent(.tool)` would require
+27.3 of the app, so `CampusIntents.swift` conforms in an extension instead.
+While Apple's Siri AI Developer Preview lasts, tools work only in a development
+build on a device or an internal TestFlight build, on iOS 27.3 with Apple
+Intelligence; everyone else gets the App Shortcuts. Siri needs the app's name in
+the question unless the app is in front, so `spokenNames` in `app.config.ts`
+lets the campus stand in for it: "Is Stav open at St. Olaf?". A `-dev` build
+answers only to its own name.
 
 ### UI Test Fixtures
 

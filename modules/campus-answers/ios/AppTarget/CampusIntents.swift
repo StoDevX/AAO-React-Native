@@ -7,13 +7,11 @@ internal import CampusAnswers
 // process starts in the background with no JavaScript, so everything it needs
 // is in the CampusAnswers module's Swift.
 //
-// `@AppIntent(.tool)` offers an intent to Siri AI, which picks it from its title
-// and descriptions rather than from a fixed phrase. The macro needs the 27.3
-// SDK; the app still runs on iOS 27.0, where Siri uses the phrases below.
+// The questions are also tools for Siri AI, which picks one from its title and
+// descriptions rather than from a fixed phrase; see "Siri AI" below.
 
 // MARK: Questions
 
-@AppIntent(.tool)
 struct CheckHoursIntent: AppIntent {
 	static let title: LocalizedStringResource = "Check Campus Hours"
 	static let description = IntentDescription(
@@ -51,7 +49,6 @@ struct CheckHoursIntent: AppIntent {
 	}
 }
 
-@AppIntent(.tool)
 struct DefineCampusWordIntent: AppIntent {
 	static let title: LocalizedStringResource = "Define Campus Word"
 	static let description = IntentDescription(
@@ -72,7 +69,6 @@ struct DefineCampusWordIntent: AppIntent {
 	}
 }
 
-@AppIntent(.tool)
 struct NextBusIntent: AppIntent {
 	static let title: LocalizedStringResource = "Find Next Bus"
 	static let description = IntentDescription(
@@ -100,6 +96,21 @@ struct NextBusIntent: AppIntent {
 		return .result(value: text, dialog: "\(text)")
 	}
 }
+
+// MARK: Siri AI
+
+// What `@AppIntent(.tool)` would write. The macro itself compiles only in an app
+// that requires iOS 27.3, and this one runs on 27.0, where Siri uses the
+// phrases in CampusShortcuts.
+
+@available(iOS 27.3, *)
+extension CheckHoursIntent: ToolIntent {}
+
+@available(iOS 27.3, *)
+extension DefineCampusWordIntent: ToolIntent {}
+
+@available(iOS 27.3, *)
+extension NextBusIntent: ToolIntent {}
 
 // MARK: Opening the app
 
