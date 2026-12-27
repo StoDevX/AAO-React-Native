@@ -13,10 +13,12 @@ mkdir -p "$out"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
-# oxfmt at the repo's version, refused unless it matches the checksum kept beside this script
+# oxfmt at the repo's version, refused unless it matches oxfmt.sha256, whose
+# release tag is there for Renovate to update the checksum by
+read -r oxfmt_sha256 _ < "$here/oxfmt.sha256"
 oxfmt_version="$(node -p "require('$repo/package.json').devDependencies.oxfmt")"
 curl -fsSL "https://github.com/oxc-project/oxc/releases/download/oxfmt_v$oxfmt_version/oxfmt-aarch64-apple-darwin.tar.gz" -o "$work/oxfmt.tar.gz"
-echo "$(tr -d '[:space:]' < "$here/oxfmt.sha256")  $work/oxfmt.tar.gz" | shasum -a 256 -c - >/dev/null \
+echo "$oxfmt_sha256  $work/oxfmt.tar.gz" | shasum -a 256 -c - >/dev/null \
 	|| { echo "error: oxfmt $oxfmt_version does not match oxfmt.sha256; put the new archive's SHA-256 there" >&2; exit 1; }
 tar -xzf "$work/oxfmt.tar.gz" -C "$work"
 cp "$work/oxfmt-aarch64-apple-darwin" "$out/oxfmt"
