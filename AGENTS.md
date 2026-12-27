@@ -4,7 +4,7 @@
 
 All About Olaf is a React Native mobile app for the St. Olaf College community. It provides students, faculty, and staff with access to campus info, dining menus, course catalogs, campus maps, and more.
 
-- **React Native 0.88.0** with **TypeScript**
+- **React Native 0.88.2** with **TypeScript**
 - **Expo Router 58** for navigation — file-based, with `experiments.typedRoutes` set in `app.config.ts`
 - **Zustand 5** for feature state, **Redux Toolkit** for the older shared slices, **React Query 5** for server state
 - **Jest** + **React Native Testing Library** for testing
