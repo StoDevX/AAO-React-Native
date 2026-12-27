@@ -435,6 +435,67 @@ describe('useCaptions', () => {
 		])
 	})
 
+	test('puts a line that settles during the music above its marker, and new speech below', async () => {
+		play('playing')
+		let {result} = await renderHook(() => useCaptions(STATIONS.krlx, true))
+
+		await act(() => {
+			stateListeners[0]?.({kind: 'captioning'})
+			stateListeners[0]?.({kind: 'music'})
+			captionListeners[0]?.({kind: 'final', text: 'Here is a song'})
+			stateListeners[0]?.({kind: 'captioning'})
+			captionListeners[0]?.({kind: 'final', text: 'That was a song'})
+		})
+		await showDelayed()
+
+		expect(result.current.state.lines.map((line) => line.marker ?? line.text)).toEqual([
+			'Here is a song',
+			'music',
+			'That was a song',
+		])
+	})
+
+	test('keeps speech after the music below its marker when the engine then fails', async () => {
+		play('playing')
+		let {result} = await renderHook(() => useCaptions(STATIONS.krlx, true))
+		await act(() => {
+			stateListeners[0]?.({kind: 'captioning'})
+			captionListeners[0]?.({kind: 'final', text: 'Here is a song'})
+			stateListeners[0]?.({kind: 'music'})
+		})
+		await showDelayed()
+
+		await act(() => {
+			stateListeners[0]?.({kind: 'captioning'})
+			captionListeners[0]?.({kind: 'final', text: 'That was a song'})
+			stateListeners[0]?.({kind: 'unavailable', reason: 'No speech model'})
+		})
+		await showDelayed()
+
+		expect(result.current.state.lines.map((line) => line.marker ?? line.text)).toEqual([
+			'Here is a song',
+			'music',
+			'That was a song',
+		])
+	})
+
+	test('adds no music marker for a line that settles after a reconnect', async () => {
+		play('playing')
+		let {result} = await renderHook(() => useCaptions(STATIONS.krlx, true))
+
+		await act(() => {
+			stateListeners[0]?.({kind: 'captioning'})
+			stateListeners[0]?.({kind: 'reconnecting'})
+			stateListeners[0]?.({kind: 'music'})
+			captionListeners[0]?.({kind: 'final', text: 'Good evening'})
+		})
+		await showDelayed()
+
+		expect(result.current.state.lines.map((line) => line.marker ?? line.text)).toEqual([
+			'Good evening',
+		])
+	})
+
 	test('keeps an unavailable engine unavailable, though earlier states are still waiting', async () => {
 		play('playing')
 		let {result} = await renderHook(() => useCaptions(STATIONS.krlx, true))
