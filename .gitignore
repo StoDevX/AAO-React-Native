@@ -109,3 +109,11 @@ images/icons/logos.html
 # Flakiness reports, written by the CI test reporters before upload
 flakiness-report/
 node-test-flakiness-report/
+
+# Your own mise settings for this checkout. mise.toml sets `locked = true`, which
+# also covers tools from your global config, so one that is not in mise.lock
+# makes `mise install` fail here. To skip a global Rust, for example:
+#
+#   [settings]
+#   disable_tools = ["rust"]
+/mise.local.toml
