@@ -101,31 +101,42 @@ export function patchAppDelegate(contents: string): string {
 }
 
 /// Expo's scene delegate hands a Home Screen quick action, from a cold launch
-/// or a running app, to this method. The QuickActions module writes the route
-/// an action opens as `href`; opening it as a link into this app's own scheme
-/// sends it to Expo Router the way any deep link goes. The app delegate's
-/// subscribers include expo-linking, which keeps the URL as the initial one
-/// for a cold launch, and React Native's Linking event is what a running app
-/// hears. The scheme is read from the bundle, since each app variant has its
-/// own.
+/// or a running app, to `performActionFor`. The QuickActions module writes the
+/// route an action opens as `href`. An App Intent that opens a screen
+/// (modules/campus-answers/ios/AppTarget) calls `openRoute` too.
+///
+/// Opening a route as a link into this app's own scheme sends it to Expo Router
+/// the way any deep link goes. The app delegate's subscribers include
+/// expo-linking, which keeps the URL as the initial one for a cold launch, and
+/// React Native's Linking event is what a running app hears. The scheme is read
+/// from the bundle, since each app variant has its own.
 const QUICK_ACTIONS = `
   public override func application(
     _ application: UIApplication,
     performActionFor shortcutItem: UIApplicationShortcutItem,
     completionHandler: @escaping (Bool) -> Void
   ) {
+    guard let href = shortcutItem.userInfo?["href"] as? String, openRoute(href) else {
+      super.application(application, performActionFor: shortcutItem, completionHandler: completionHandler)
+      return
+    }
+    completionHandler(true)
+  }
+
+  /// Opens an in-app route, already percent-encoded. False when it makes no URL.
+  @discardableResult
+  func openRoute(_ href: String) -> Bool {
     guard
-      let href = shortcutItem.userInfo?["href"] as? String,
       let urlTypes = Bundle.main.object(forInfoDictionaryKey: "CFBundleURLTypes") as? [[String: Any]],
       let scheme = urlTypes.lazy.compactMap({ ($0["CFBundleURLSchemes"] as? [String])?.first }).first,
       let url = URL(string: "\\(scheme)://\\(href.drop(while: { $0 == "/" }))")
     else {
-      super.application(application, performActionFor: shortcutItem, completionHandler: completionHandler)
-      return
+      return false
     }
+    let application = UIApplication.shared
     _ = self.application(application, open: url, options: [:])
     RCTLinkingManager.application(application, open: url, options: [:])
-    completionHandler(true)
+    return true
   }`
 
 // The end of `didFinishLaunchingWithOptions`, after which the override goes.

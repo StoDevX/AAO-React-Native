@@ -36,7 +36,9 @@ export async function applySavedServers(): Promise<void> {
 
 registerDefaultServers()
 setManifestServer(PLATFORM_SERVER)
-void applySavedServers()
+
+/** Resolves once every campus's address is the one this launch uses. */
+export const savedServersApplied: Promise<void> = applySavedServers()
 
 // A UI test that names a campus reads that campus's recordings for every
 // request. Otherwise a campus with no server of its own (Wiki Monkeys) is

@@ -190,6 +190,10 @@ jest.mock('@frogpond/radio-captions', () => ({
 jest.mock('@frogpond/quick-actions', () => ({
 	setQuickActions: jest.fn(() => Promise.resolve()),
 }))
+// Siri is told about the campus through a native module Jest does not have.
+jest.mock('@frogpond/campus-answers', () => ({
+	configureCampusAnswers: jest.fn(() => Promise.resolve()),
+}))
 // The database client opens SQLite when it loads, and Jest has no SQLite; a
 // test of the client itself replaces these to drive them.
 jest.mock('expo-sqlite', () => ({

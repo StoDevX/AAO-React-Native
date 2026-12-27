@@ -513,6 +513,39 @@ To see a switch work on a simulator, without a Release build:
 A commit runs `bundle-data` against the committed files, so an uncommitted
 switch has to be bundled again afterwards.
 
+### Siri and Spotlight
+
+`modules/campus-answers` answers "Is Stav open?", "What's SGA?" and "When's the
+next bus to Target?" with the app closed. iOS starts the process in the
+background for an App Intent and no JavaScript runs, so everything an answer
+needs is Swift:
+
+- `ios/Engine` fetches the hours, dictionary and bus feeds, keeps the last copy
+  of each, and writes the answers. It builds without React Native; test it with
+  `mise run test:swift`.
+- `ios/AppTarget` holds the App Intents, their entities and the Spotlight
+  index. `plugins/with-app-intents.ts` compiles it into the app target, since
+  the app's intent metadata leaves out a CocoaPods static library's.
+- `source/features/campus-answers/sync.ts` tells Swift which campus the app is
+  for and where its feeds are.
+
+The rules for whether a place is open are therefore written twice.
+`__fixtures__/hours-parity.json` holds answers both must give, and Jest and the
+Swift tests each check it. When you change
+`source/features/building-hours/lib`, change `ios/Engine/PlaceHours.swift` too.
+
+**Never index what goes out of date.** Siri AI can answer straight from the
+Spotlight index, so an entity holds only what stays true of it. Hours and bus
+times come from the intents, which look them up when asked.
+
+`@AppIntent(.tool)` offers an intent to Siri AI and needs Xcode 27.3. An older
+Xcode leaves it out and builds everything else. While Apple's Siri AI Developer
+Preview lasts, tools work only in a development build on a device or an internal
+TestFlight build, on iOS 27.3 with Apple Intelligence; everyone else gets the
+App Shortcuts. Siri needs the app's name in the question unless the app is in
+front: "Is Stav open in AAO?". `spokenNames` in `app.config.ts` adds names it
+answers to.
+
 ### UI Test Fixtures
 
 A UI test class can name a campus: `override class var campus: Campus? { .carleton }`,
