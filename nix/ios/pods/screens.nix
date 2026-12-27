@@ -3,13 +3,38 @@
   lib,
   stdenvNoCC,
   fetchurl,
-  project,
+  codegen,
   react-native-prebuilt,
   swift,
   swift-env,
   toolchain,
 }:
 let
+  version = "4.30.0";
+
+  package = stdenvNoCC.mkDerivation {
+    pname = "react-native-screens";
+    inherit version;
+    src = fetchurl {
+      url = "https://registry.npmjs.org/react-native-screens/-/react-native-screens-${version}.tgz";
+      hash = "sha512-FrZG/Q5gqoDu0SgP4d2Ly0qdio5DR1KdGPEYImhkz7tmrhpML4C39m6RYLGd5TVLHZwcCh8NPvW9rylevjD0uQ==";
+    };
+    patches = [
+      (builtins.path {
+        name = "react-native-screens.patch";
+        path = ../../../patches + "/react-native-screens@${version}.patch";
+      })
+    ];
+    installPhase = "cp -r . $out";
+    dontFixup = true;
+  };
+
+  generated = codegen {
+    inherit package;
+    library = "rnscreens";
+    sources = "src/fabric";
+  };
+
   sdk = "${toolchain}/.swiftpm/swift-sdks/darwin.artifactbundle/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk";
 
   # What Xcode passes for a Debug build of this pod, less warnings, caches and
@@ -24,24 +49,18 @@ let
     "-DPOD_CONFIGURATION_DEBUG=1 -DDEBUG=1 -DCOCOAPODS=1"
     "-DRCT_REMOVE_LEGACY_ARCH=1 -DRCT_NEW_ARCH_ENABLED=1 -DRNS_GAMMA_ENABLED=1"
     "-I$PWD/headers -I$PWD/common/cpp -iquote $PWD/own-headers"
-    "-I${project}/ios/build/generated/ios/ReactCodegen"
+    "-I${generated}"
     "-I${react-native-prebuilt}/headers -I${react-native-prebuilt}/dependency-headers"
     "-F${react-native-prebuilt}"
   ];
+  wanted = (lib.importJSON ../../../package.json).dependencies.react-native-screens;
 in
+assert lib.assertMsg (wanted == version)
+  "nix/ios/pods/screens.nix builds react-native-screens ${version}, but package.json asks for ${wanted}";
 stdenvNoCC.mkDerivation {
   pname = "pod-RNScreens";
-  version = "4.30.0";
-  src = fetchurl {
-    url = "https://registry.npmjs.org/react-native-screens/-/react-native-screens-4.30.0.tgz";
-    hash = "sha512-FrZG/Q5gqoDu0SgP4d2Ly0qdio5DR1KdGPEYImhkz7tmrhpML4C39m6RYLGd5TVLHZwcCh8NPvW9rylevjD0uQ==";
-  };
-  patches = [
-    (builtins.path {
-      name = "react-native-screens.patch";
-      path = ../../../patches + "/react-native-screens@4.30.0.patch";
-    })
-  ];
+  inherit version;
+  src = package;
   nativeBuildInputs = [ swift-env ];
 
   buildPhase = ''

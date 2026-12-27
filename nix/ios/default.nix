@@ -54,6 +54,7 @@ pkgs.lib.makeScope pkgs.newScope (self: {
   npm-packages = self.callPackage ./npm-packages.nix { };
   project = self.callPackage ./project.nix { };
   react-native-prebuilt = self.callPackage ./pods/react-native-prebuilt.nix { };
+  codegen = self.callPackage ./pods/codegen.nix { };
   pod-screens = self.callPackage ./pods/screens.nix { };
   app = self.callPackage ./app.nix { };
   javascript = self.callPackage ./javascript.nix { };
