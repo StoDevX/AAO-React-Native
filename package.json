@@ -165,7 +165,7 @@
   "engines": {
     "node": ">=18"
   },
-  "packageManager": "pnpm@12.15.0",
+  "packageManager": "pnpm@12.30.1",
   "enriched-markdown": {
     "enableCodeHighlight": false,
     "enableMath": false
