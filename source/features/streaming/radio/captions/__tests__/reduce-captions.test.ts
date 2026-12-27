@@ -1,4 +1,9 @@
-import {EMPTY_CAPTIONS, MAX_CAPTION_LINES, reduceCaptions} from '../reduce-captions'
+import {
+	EMPTY_CAPTIONS,
+	MAX_CAPTION_LINES,
+	reduceCaptions,
+	type CaptionsState,
+} from '../reduce-captions'
 
 describe('reduceCaptions', () => {
 	test('a volatile update replaces the live line', () => {
@@ -151,6 +156,55 @@ describe('reduceCaptions', () => {
 			state = reduceCaptions(state, {kind: 'music'})
 
 			expect(state.lines.map((line) => line.marker ?? null)).toEqual([null, 'music', null, 'music'])
+		})
+	})
+
+	describe('finalBeforeMusic', () => {
+		let shown = (state: CaptionsState) => state.lines.map((line) => line.marker ?? line.text)
+
+		test('goes above the marker of the music that interrupted it', () => {
+			let state = reduceCaptions(EMPTY_CAPTIONS, {kind: 'final', text: 'One.'})
+			state = reduceCaptions(state, {kind: 'music'})
+			state = reduceCaptions(state, {kind: 'finalBeforeMusic', text: 'Two.'})
+			state = reduceCaptions(state, {kind: 'finalBeforeMusic', text: 'Three.'})
+
+			expect(shown(state)).toEqual(['One.', 'Two.', 'Three.', 'music'])
+			expect(new Set(state.lines.map((line) => line.id)).size).toBe(4)
+		})
+
+		test('brings the marker with it when it is the first thing said', () => {
+			let state = reduceCaptions(EMPTY_CAPTIONS, {kind: 'music'})
+			state = reduceCaptions(state, {kind: 'finalBeforeMusic', text: 'One.'})
+
+			expect(shown(state)).toEqual(['One.', 'music'])
+		})
+
+		test('goes below a gap, which it was said after', () => {
+			let state = reduceCaptions(EMPTY_CAPTIONS, {kind: 'final', text: 'One.'})
+			state = reduceCaptions(state, {kind: 'gap'})
+			state = reduceCaptions(state, {kind: 'music'})
+			state = reduceCaptions(state, {kind: 'finalBeforeMusic', text: 'Two.'})
+
+			expect(shown(state)).toEqual(['One.', 'gap', 'Two.', 'music'])
+		})
+
+		test('adds nothing when blank, but clears the live line', () => {
+			let state = reduceCaptions(EMPTY_CAPTIONS, {kind: 'volatile', text: 'one'})
+			state = reduceCaptions(state, {kind: 'finalBeforeMusic', text: ' '})
+
+			expect(state.lines).toEqual([])
+			expect(state.live).toBe('')
+		})
+
+		test('keeps to the cap', () => {
+			let state = EMPTY_CAPTIONS
+			for (let index = 0; index < MAX_CAPTION_LINES; index++) {
+				state = reduceCaptions(state, {kind: 'final', text: `line ${index}`})
+			}
+			state = reduceCaptions(state, {kind: 'finalBeforeMusic', text: 'Last.'})
+
+			expect(state.lines).toHaveLength(MAX_CAPTION_LINES)
+			expect(shown(state).slice(-2)).toEqual(['Last.', 'music'])
 		})
 	})
 })

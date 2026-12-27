@@ -88,10 +88,23 @@ export function useCaptions(
 			waiting.push({due: Date.now() + delay, show})
 			if (timer === null) arm(delay)
 		}
+		// Whether the state shown is music that speech gave way to. The engine says it
+		// is captioning before it recognizes new speech, so a line that settles
+		// meanwhile was said before the music. One the recognizer holds until speech
+		// resumes cannot be told from new speech, and stays below the marker.
+		let interruptedByMusic = false
 		let removeCaption = addCaptionListener((event) => {
 			if (current) {
 				let corrected = {...event, text: normalizeCaption(event.text)}
-				showLater(() => useCaptionsStore.getState().apply(corrected))
+				showLater(() =>
+					useCaptionsStore
+						.getState()
+						.apply(
+							corrected.kind === 'final' && interruptedByMusic
+								? {kind: 'finalBeforeMusic', text: corrected.text}
+								: corrected,
+						),
+				)
 			}
 		})
 		// The last engine state shown, to tell speech giving way to music from the
@@ -117,6 +130,9 @@ export function useCaptions(
 				// Music is marked in the transcript, after the captions it interrupts.
 				if (next.kind === 'music' && shownKind === 'captioning') {
 					useCaptionsStore.getState().apply({kind: 'music'})
+					interruptedByMusic = true
+				} else if (next.kind !== 'music') {
+					interruptedByMusic = false
 				}
 				shownKind = next.kind
 			})

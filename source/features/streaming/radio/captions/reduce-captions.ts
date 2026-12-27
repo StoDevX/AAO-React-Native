@@ -25,7 +25,14 @@ export const EMPTY_CAPTIONS: CaptionsState = {lines: [], live: '', nextId: 0}
 /** How many settled lines are kept, so hours of listening hold a bounded amount of text. */
 export const MAX_CAPTION_LINES = 100
 
-type Action = CaptionEvent | {kind: 'clearLive'} | {kind: 'reset'} | {kind: 'gap'} | {kind: 'music'}
+type Action =
+	| CaptionEvent
+	/** A line that settled only after the music that interrupted it began. */
+	| {kind: 'finalBeforeMusic'; text: string}
+	| {kind: 'clearLive'}
+	| {kind: 'reset'}
+	| {kind: 'gap'}
+	| {kind: 'music'}
 
 /**
  * Applies a caption event. A final replaces the live line, and a blank one
@@ -40,6 +47,17 @@ export function reduceCaptions(state: CaptionsState, action: Action): CaptionsSt
 			if (text === '') return {...state, live: ''}
 			let lines = [...state.lines, {id: state.nextId, text}].slice(-MAX_CAPTION_LINES)
 			return {lines, live: '', nextId: state.nextId + 1}
+		}
+		case 'finalBeforeMusic': {
+			let last = state.lines.at(-1)
+			// Without the music's marker the transcript had no line to mark when it began.
+			let marked = last?.marker === 'music'
+			let before = marked ? {...state, lines: state.lines.slice(0, -1)} : state
+			let settled = reduceCaptions(before, {kind: 'final', text: action.text})
+			if (settled.nextId === state.nextId) return {...state, live: ''}
+			return marked && last
+				? {...settled, lines: [...settled.lines, last].slice(-MAX_CAPTION_LINES)}
+				: withMarker(settled, 'music')
 		}
 		case 'gap':
 		case 'music':

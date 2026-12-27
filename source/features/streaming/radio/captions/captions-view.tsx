@@ -227,6 +227,8 @@ export function CaptionsView({
 					style={styles.listArea}
 				>
 					<ScrollView
+						// Holds the viewer's place when a new line drops the oldest one above it.
+						maintainVisibleContentPosition={{minIndexForVisible: 0}}
 						onContentSizeChange={(_width, height) => {
 							// Unanimated, so a tall new line cannot leave the view mid-scroll.
 							contentHeight.current = height
@@ -247,7 +249,11 @@ export function CaptionsView({
 						}}
 						scrollEventThrottle={50}
 						// Only the viewer's own scrolling decides whether to keep following,
-						// so the view's scrolling to the end cannot unpin it.
+						// so the view's scrolling to the end cannot unpin it. A flick is not
+						// followed while it glides, though it was let go near the end.
+						onMomentumScrollBegin={() => {
+							pinned.current = false
+						}}
 						onMomentumScrollEnd={({nativeEvent}) => {
 							pinned.current = isNearEnd(nativeEvent)
 						}}
