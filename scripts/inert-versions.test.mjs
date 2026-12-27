@@ -44,6 +44,18 @@ describe('mise files', () => {
 		assert.equal(shows('mise.lock', retool(/(?<=^\[\[tools\.hk\]\]\n)version = .*$/mu)), false)
 	})
 
+	it('hide the version in a listed tool’s inline table, but nothing else there', () => {
+		let version = (text) =>
+			text.replace(/(?<=^"npm:flakiness" = \{ version = )"[^"]+"/mu, '"99.0.0"')
+		assert.equal(shows('mise.toml', version), false)
+		let tools = INERT_TOOLS.filter((tool) => tool !== 'npm:flakiness')
+		assert.equal(shows('mise.toml', version, {tools}), true)
+
+		let option = (text) =>
+			text.replace(/(?<=^"npm:flakiness" = .*allow_low_downloads = )true/mu, 'false')
+		assert.equal(shows('mise.toml', option), true)
+	})
+
 	it('show a new version of a tool that builds the app', () => {
 		for (let tool of ['node', 'pnpm']) {
 			assert.equal(shows('mise.toml', retool(new RegExp(`^${tool} = .*$`, 'mu'))), true, tool)

@@ -21,7 +21,9 @@ import {readFileSync} from 'node:fs'
  * Most never touch the app. Ruby and Bundler only run CocoaPods, and nothing of
  * theirs ends up in it, so what a new version can break is `pod install`, which
  * the CocoaPods job in check.yml runs on Linux. CocoaPods itself writes the
- * project Xcode builds, so Gemfile.lock counts in full.
+ * project Xcode builds, so Gemfile.lock counts in full. The flakiness CLI
+ * uploads results on the Macs too, but gates nothing there, and check.yml's
+ * uploads run it on Linux.
  */
 export const INERT_TOOLS = [
 	'aqua:mgdm/htmlq',
@@ -29,6 +31,7 @@ export const INERT_TOOLS = [
 	'github:cameroncooke/AXe',
 	'hk',
 	'npm:@changesets/cli',
+	'npm:flakiness',
 	'npm:source-map-explorer',
 	'oxipng',
 	'ruby',
@@ -63,20 +66,26 @@ function packageName(key) {
 	return /^(@?[^@]+)/u.exec(key)?.[1] ?? key
 }
 
+/** Blanks the version in a tool's line: `hk = "2.19.0"` or `hk = { version = "2.19.0", … }`. */
 function maskMiseToml(text, {tools}) {
 	let table = ''
 	return text
 		.split('\n')
 		.map((line) => {
 			table = /^\[(.+)\]$/u.exec(line)?.[1] ?? table
-			let [, key, value] = /^(\S+) = (".*")$/u.exec(line) ?? []
+			let [, key, value] = /^(\S+) = (".*"|\{.*\})$/u.exec(line) ?? []
 			let tool =
 				table === 'tools'
 					? unquote(key ?? '')
 					: key === 'version' && table.startsWith('tools.')
 						? unquote(table.slice('tools.'.length))
 						: ''
-			return value && tools.includes(tool) ? `${key} = ""` : line
+			if (!value || !tools.includes(tool)) {
+				return line
+			}
+			return value.startsWith('{')
+				? line.replace(/(?<=[{,] *version = )"[^"]*"/u, '""')
+				: `${key} = ""`
 		})
 		.join('\n')
 }
