@@ -37,6 +37,15 @@ version = "4.1.4"
 backend = "gem:bundler"
 specifiers = ["4.1.4"]
 
+[[tools."github:MobAI-App/simslim"]]
+version = "0.19.0"
+backend = "github:MobAI-App/simslim"
+specifiers = ["0.19.0"]
+
+[tools."github:MobAI-App/simslim"."platforms.macos-arm64"]
+checksum = "sha256:62df7aab1f5800688a030920f208265832a15face4f1ee230b1d4b0dfb45b92f"
+url = "https://github.com/MobAI-App/simslim/releases/download/v0.19.0/simslim-v0.19.0-macos-arm64.tar.gz"
+
 [[tools."github:cameroncooke/AXe"]]
 version = "1.8.0"
 backend = "github:cameroncooke/AXe"
@@ -51,15 +60,6 @@ url_api = "https://api.github.com/repos/cameroncooke/AXe/releases/assets/4834285
 checksum = "sha256:87eb09cd49dfc74fa8f7f5a46a03dfe2f14518b01d819f6a4094eab0d344ea7f"
 url = "https://github.com/cameroncooke/AXe/releases/download/v1.8.0/AXe-macOS-homebrew-v1.8.0.tar.gz"
 url_api = "https://api.github.com/repos/cameroncooke/AXe/releases/assets/483428550"
-
-[[tools."github:MobAI-App/simslim"]]
-version = "0.19.0"
-backend = "github:MobAI-App/simslim"
-specifiers = ["0.19.0"]
-
-[tools."github:MobAI-App/simslim"."platforms.macos-arm64"]
-checksum = "sha256:62df7aab1f5800688a030920f208265832a15face4f1ee230b1d4b0dfb45b92f"
-url = "https://github.com/MobAI-App/simslim/releases/download/v0.19.0/simslim-v0.19.0-macos-arm64.tar.gz"
 
 [[tools.hk]]
 version = "2.19.0"
@@ -145,10 +145,10 @@ backend = "npm:@changesets/cli"
 specifiers = ["3.0.3"]
 
 [[tools."npm:flakiness"]]
-version = "0.318.0"
-aube = { path = ".mise/locks/npm-flakiness/0.318.0~da344f14", digest = "sha256:8b5bc291b7e7754d0e4a51b6409cd19940eec3dbcfb46168ae20b92138d634e0" }
+version = "0.348.0"
+aube = { path = ".mise/locks/npm-flakiness/0.348.0~da344f14", digest = "sha256:50d7190aba3270a36ecf2d026c73c68eb608a3db72e6bbf118ecf74e1c9f2134" }
 backend = "npm:flakiness"
-specifiers = ["0.318.0"]
+specifiers = ["0.348.0"]
 
 [tools."npm:flakiness".options]
 allow_low_downloads = "true"
