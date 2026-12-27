@@ -18,6 +18,8 @@ export type CaptionsState = {
 	/** The line being spoken now, which the next update replaces. */
 	live: string
 	nextId: number
+	/** The marker of the music heard last; unset when that music added none. */
+	musicMarkerId?: number
 }
 
 export const EMPTY_CAPTIONS: CaptionsState = {lines: [], live: '', nextId: 0}
@@ -46,22 +48,24 @@ export function reduceCaptions(state: CaptionsState, action: Action): CaptionsSt
 			let text = action.text.trim()
 			if (text === '') return {...state, live: ''}
 			let lines = [...state.lines, {id: state.nextId, text}].slice(-MAX_CAPTION_LINES)
-			return {lines, live: '', nextId: state.nextId + 1}
+			return {...state, lines, live: '', nextId: state.nextId + 1}
 		}
 		case 'finalBeforeMusic': {
 			let last = state.lines.at(-1)
-			// Without the music's marker the transcript had no line to mark when it began.
-			let marked = last?.marker === 'music'
+			// Music adds no marker to an empty transcript, or straight after another
+			// marker, which is then not its own and stays where it is.
+			let marked = last !== undefined && last.id === state.musicMarkerId
 			let before = marked ? {...state, lines: state.lines.slice(0, -1)} : state
 			let settled = reduceCaptions(before, {kind: 'final', text: action.text})
 			if (settled.nextId === state.nextId) return {...state, live: ''}
 			return marked && last
 				? {...settled, lines: [...settled.lines, last].slice(-MAX_CAPTION_LINES)}
-				: withMarker(settled, 'music')
+				: withMusicMarker(settled)
 		}
 		case 'gap':
+			return withMarker(state, 'gap')
 		case 'music':
-			return withMarker(state, action.kind)
+			return withMusicMarker(state)
 		case 'clearLive':
 			return {...state, live: ''}
 		case 'reset':
@@ -81,4 +85,10 @@ function withMarker(state: CaptionsState, marker: 'gap' | 'music'): CaptionsStat
 	if (state.lines.length === 0 || state.lines.at(-1)?.marker !== undefined) return state
 	let lines = [...state.lines, {id: state.nextId, text: '', marker}].slice(-MAX_CAPTION_LINES)
 	return {...state, lines, nextId: state.nextId + 1}
+}
+
+/** Marks music, noting which marker is its own, if it added one. */
+function withMusicMarker(state: CaptionsState): CaptionsState {
+	let marked = withMarker(state, 'music')
+	return {...marked, musicMarkerId: marked === state ? undefined : state.nextId}
 }

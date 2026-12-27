@@ -188,6 +188,17 @@ describe('reduceCaptions', () => {
 			expect(shown(state)).toEqual(['One.', 'gap', 'Two.', 'music'])
 		})
 
+		test('leaves the marker of an earlier song where it was', () => {
+			let state = reduceCaptions(EMPTY_CAPTIONS, {kind: 'final', text: 'One.'})
+			state = reduceCaptions(state, {kind: 'music'})
+			// Speech between two songs, still unsettled when the second begins.
+			state = reduceCaptions(state, {kind: 'music'})
+			state = reduceCaptions(state, {kind: 'finalBeforeMusic', text: 'Two.'})
+			state = reduceCaptions(state, {kind: 'finalBeforeMusic', text: 'Three.'})
+
+			expect(shown(state)).toEqual(['One.', 'music', 'Two.', 'Three.', 'music'])
+		})
+
 		test('adds nothing when blank, but clears the live line', () => {
 			let state = reduceCaptions(EMPTY_CAPTIONS, {kind: 'volatile', text: 'one'})
 			state = reduceCaptions(state, {kind: 'finalBeforeMusic', text: ' '})

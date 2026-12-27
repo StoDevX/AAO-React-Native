@@ -122,6 +122,7 @@ export function useCaptions(
 				return
 			}
 			showLater(() => {
+				if (next.kind !== 'music') interruptedByMusic = false
 				if (failed) return
 				setEngine(next)
 				if (next.kind === 'reconnecting' || next.kind === 'music') {
@@ -131,8 +132,6 @@ export function useCaptions(
 				if (next.kind === 'music' && shownKind === 'captioning') {
 					useCaptionsStore.getState().apply({kind: 'music'})
 					interruptedByMusic = true
-				} else if (next.kind !== 'music') {
-					interruptedByMusic = false
 				}
 				shownKind = next.kind
 			})
