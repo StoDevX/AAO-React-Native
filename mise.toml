@@ -68,7 +68,7 @@ os = ["macos"]
 
 # Generates the Mac apps' Xcode projects from macos/*/project.yml.
 [tools.xcodegen]
-version = "2.46.0"
+version = "2.49.1"
 os = ["macos"]
 
 [env]
