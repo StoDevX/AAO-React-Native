@@ -83,7 +83,7 @@ shoot() {
 			failed=1
 		fi
 		# Whether the app is still in front, so a crash reads as one rather than as the launcher.
-		top=$(adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity' || true)
+		top=$(grep -m1 -E 'topResumedActivity|mResumedActivity' < <(adb shell dumpsys activity activities) || true)
 		echo "$mode $name: $top" >>"$out/foreground.txt"
 		case "$top" in
 		*"$package/"*) ;;
