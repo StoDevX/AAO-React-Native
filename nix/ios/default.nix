@@ -42,6 +42,7 @@ pkgs.lib.makeScope pkgs.newScope (self: {
       pkgs.libheif
     ];
   };
+  swift-dependencies = self.callPackage ./swift-dependencies.nix { };
   swiftPackage = self.callPackage ./swift-package.nix { };
   xtool = self.callPackage ./xtool.nix { };
   macros = self.callPackage ./macros.nix { };
@@ -50,6 +51,12 @@ pkgs.lib.makeScope pkgs.newScope (self: {
   toolchain = self.callPackage ./toolchain.nix { };
   ios-env = self.callPackage ./ios-env.nix { };
   image = self.callPackage ./image.nix { };
+  npm-packages = self.callPackage ./npm-packages.nix { };
+  project = self.callPackage ./project.nix { };
+  app = self.callPackage ./app.nix { };
+  javascript = self.callPackage ./javascript.nix { };
+  simulator-app = self.callPackage ./simulator-app.nix { };
+  pod-downloads = import ./pod-downloads.nix { inherit (pkgs) fetchurl runCommand unzip; };
   cocoapods = self.callPackage ./cocoapods.nix { };
   iphone-python = self.callPackage ./iphone-python.nix { };
 
