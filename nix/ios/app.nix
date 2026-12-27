@@ -6,6 +6,7 @@
   nodejs_24,
   unzip,
   ios-env,
+  pod-screens,
   project,
   swift-dependencies,
   x86sim-env,
@@ -36,6 +37,7 @@ stdenvNoCC.mkDerivation {
     cp -r --no-preserve=ownership ${project} source
     chmod -R u+w source
     cd source
+    cp ${pod-screens}/lib/libRNScreens.a node_modules/react-native-screens/libRNScreensNix.a
   '';
 
   env = {
