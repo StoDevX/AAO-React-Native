@@ -10,6 +10,7 @@
   native-pods,
   project,
   swift-dependencies,
+  swift-modules,
   x86sim-env,
 }:
 let
@@ -41,6 +42,11 @@ stdenvNoCC.mkDerivation {
     ${lib.concatMapStrings (pod: ''
       cp ${pod}/lib/lib${pod.podName}.a "${pod.installed}/lib${pod.podName}Nix.a"
     '') native-pods}
+    mkdir swift-modules
+    ${lib.concatMapStrings (module: ''
+      cp ${module}/lib${module.podName}.a "modules/${module.folder}/ios/lib${module.podName}Nix.a"
+      cp -r ${module}/${module.podName}.swiftmodule swift-modules/
+    '') (lib.filter lib.isDerivation (lib.attrValues swift-modules))}
   '';
 
   env = {

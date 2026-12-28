@@ -14,6 +14,7 @@
   native-pods,
   npm-packages,
   pod-downloads,
+  swift-modules,
   x86sim-env,
   variant ? "aao",
 }:
@@ -24,7 +25,8 @@ in
 stdenvNoCC.mkDerivation {
   name = "ios-project-${variant}";
   # Only what the native build reads, so that a change to a screen, a module's
-  # TypeScript or the data compiles nothing.
+  # TypeScript or the data compiles nothing. Its Swift is compiled apart (see
+  # swift-modules.nix).
   src = lib.fileset.toSource {
     root = ../..;
     fileset = lib.fileset.unions [
@@ -33,7 +35,7 @@ stdenvNoCC.mkDerivation {
       ../../ios/ci_scripts
       ../../ios_scripts
       (lib.fileset.fileFilter (
-        file: !(file.hasExt "ts" || file.hasExt "tsx")
+        file: !(file.hasExt "ts" || file.hasExt "tsx" || file.hasExt "swift")
       ) ../../modules)
       ../../package.json
       ../../patches
@@ -81,6 +83,12 @@ stdenvNoCC.mkDerivation {
       echo '!<arch>' >"$package/lib${pod.podName}Nix.a"
       touch "$package/Empty.cxx"
     '') native-pods}
+    # The app's own Swift modules, likewise (nix/ios/swift-modules.nix)
+    ${lib.concatMapStrings (module: ''
+      cat ${./swift-modules.rb} >>"modules/${module.folder}/ios/${module.podName}.podspec"
+      echo '!<arch>' >"modules/${module.folder}/ios/lib${module.podName}Nix.a"
+      touch "modules/${module.folder}/ios/Empty.cxx"
+    '') (lib.filter lib.isDerivation (lib.attrValues swift-modules))}
 
     # Xcode's object IDs, counted rather than random, so that the project comes
     # out the same each time. One of digits alone would be read back as a number.

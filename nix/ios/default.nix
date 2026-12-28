@@ -184,6 +184,8 @@ pkgs.lib.makeScope pkgs.newScope (self: {
     ];
     resources = "Sources/KickstartSignal/Resources";
   };
+  # The app's own, by module name
+  swift-modules = pkgs.lib.recurseIntoAttrs (self.callPackage ./swift-modules.nix { });
   app = self.callPackage ./app.nix { };
   javascript = self.callPackage ./javascript.nix { };
   simulator-app = self.callPackage ./simulator-app.nix { };
