@@ -34,6 +34,7 @@ overrides:
   handlebars>minimist: '-'
   terser>commander: '-'
   '@expo/router-server': 58.0.14
+  '@expo/cli': 58.1.11
   '@expo/ui': 58.0.20
   shell-quote@: 1.12.0
   fast-uri@3.1: 4.2.3
