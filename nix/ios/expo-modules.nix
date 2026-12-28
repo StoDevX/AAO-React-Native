@@ -15,6 +15,7 @@ let
   pods.ExpoRouter = [ pod-screens ];
 
   # Where a podspec is, when it is not in ios/
+  folders.Expo = "";
   folders.ExpoLogBox = "";
 
   # What a podspec copies in beside it as it loads
@@ -39,6 +40,8 @@ let
       sources = "${lib.getExe jq} -r '[.parts[].sources[] | select(endswith(\".swift\"))] | unique[]' ${spec}";
       installed = "$(realpath -e node_modules/${npm} || realpath -e node_modules/.pnpm/node_modules/${npm})${folder}";
       ios = "16.4";
+      # The rest say 5.9, which Xcode takes as 5.
+      swiftVersion = if name == "Expo" then "6" else "5";
       implicitImports = [ "UIKit" ];
       pods = pods.${name} or [ ];
       spec = if mixed then spec else null;
@@ -46,6 +49,7 @@ let
 in
 lib.mapAttrs (build true) {
   EXConstants = "expo-constants";
+  Expo = "expo";
   ExpoApplication = "expo-application";
   ExpoAudio = "expo-audio";
   ExpoLogBox = "@expo/log-box";

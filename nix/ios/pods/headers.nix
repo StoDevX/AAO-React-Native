@@ -12,12 +12,15 @@
 }:
 runCommand "headers-${name}" { nativeBuildInputs = [ jq ]; } ''
   mkdir -p $out/pods/${name} $out/by-name
-  jq -r '.parts[] | (.header_dir // "") as $dir | .header_mappings_dir as $keep | .headers[] |
+  # What CocoaPods puts in the pod's module
+  touch $out/public.h
+  jq -r '.parts[] | (.header_dir // "") as $dir | .header_mappings_dir as $keep | .private_headers as $private | .headers[] |
     . as $header | [$header, ($dir + "/" + (if $keep and startswith($keep + "/")
-      then ltrimstr($keep + "/") else split("/")[-1] end))] | @tsv' ${spec} |
-    while IFS=$'\t' read -r header place; do
+      then ltrimstr($keep + "/") else split("/")[-1] end)), any($private[]; . == $header)] | @tsv' ${spec} |
+    while IFS=$'\t' read -r header place private; do
       mkdir -p "$out/pods/${name}/$(dirname "$place")"
       ln -sf "${package}/$header" "$out/pods/${name}/$place"
       ln -sf "${package}/$header" $out/by-name/
+      [ "$private" = true ] || echo "#import <${name}/''${place#/}>" >>$out/public.h
     done
 ''

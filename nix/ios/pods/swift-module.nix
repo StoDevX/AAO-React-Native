@@ -37,7 +37,7 @@ let
     lib.concatStringsSep " " (
       [
         "swift-env ${swift}/usr/bin/swiftc -c -module-cache-path /build/interfaces"
-        "-parse-as-library -swift-version 5 -Onone -g -suppress-warnings -DDEBUG"
+        "-parse-as-library -Onone -g -suppress-warnings -DDEBUG"
         "-resource-dir ${swiftResources} -Xcc -resource-dir -Xcc ${swiftResources}/clang"
         "-sdk ${sdk} -target arm64-apple-ios${ios}-simulator"
         "-Xfrontend -no-serialize-debugging-options -Xfrontend -enable-cross-import-overlays"
@@ -72,7 +72,7 @@ let
       ''
         export HOME="$TMPDIR"
         printf 'import %s\n' SwiftUI UIKit ${lib.optionalString withExpo "ExpoModulesCore"} >Interfaces.swift
-        ${compiler ios withExpo} -module-name Interfaces Interfaces.swift
+        ${compiler ios withExpo} -swift-version 5 -module-name Interfaces Interfaces.swift
         cp -r /build/interfaces $out
       '';
 in
@@ -86,6 +86,8 @@ in
   installed,
   # The oldest iOS it runs on
   ios,
+  # The language its podspec asks for
+  swiftVersion ? "5",
   # Without this it is compiled with no Expo or React Native to import.
   withExpo ? true,
   # For a module that is part Objective-C, which its Swift uses: what podspec.nix
@@ -113,8 +115,7 @@ let
   podModules = runCommand "pod-modules-${name}" { } (
     "mkdir $out\n"
     + lib.concatMapStrings (pod: ''
-      (cd ${pod.headers}/pods && find -L ${pod.podName} -maxdepth 1 -name '*.h' | sort) |
-        sed 's/.*/#import <&>/' >$out/${pod.podName}-umbrella.h
+      ln -s ${pod.headers}/public.h $out/${pod.podName}-umbrella.h
       echo 'module ${pod.podName} { umbrella header "${pod.podName}-umbrella.h" export * }' >$out/${pod.podName}.modulemap
     '') allPods
   );
@@ -149,12 +150,13 @@ stdenvNoCC.mkDerivation {
         jq -r --arg name "$1" '[.parts[].settings[$name] // "" | split(" ")[] | select(. != "" and . != "$(inherited)")] | join(" ")' ${spec}
       }
       swiftSettings="$(setting OTHER_SWIFT_FLAGS)"
-      cSettings="$(setting OTHER_CFLAGS)"
+      cSettings="$(setting OTHER_CFLAGS) $(jq -r '[.parts[].compiler_flags[] | split(" ")[] | select(. != "" and . != "$(inherited)")] | unique | join(" ")' ${spec})"
     ''}
     ${compiler ios withExpo} -emit-module -emit-module-path ${name}.swiftmodule -module-name ${name} \
+      -swift-version ${swiftVersion} \
       ${lib.concatMapStringsSep " " (used: "-I ${used}") uses} \
       ${lib.concatMapStringsSep " " (name: "-Xfrontend -import-module -Xfrontend ${name}") implicitImports} \
-      ${podFlags} ${lib.optionalString mixed "-import-underlying-module $swiftSettings"} \
+      ${podFlags} ${lib.optionalString mixed "-import-underlying-module $swiftSettings -emit-objc-header -emit-objc-header-path ${name}-Swift.h"} \
       -enable-batch-mode -j "$NIX_BUILD_CORES" @../sources
     ${lib.optionalString mixed ''
       jq -r '[.parts[].sources[] | select(test("\\.(c|mm?)$"))] | unique[]' ${spec} |
@@ -164,7 +166,7 @@ stdenvNoCC.mkDerivation {
             *.m) language="${objc} -std=gnu11" ;;
             *) language=-std=gnu11 ;;
           esac
-          swift-env ${clang ios} $cSettings $language -iquote ${own.headers}/by-name ${
+          swift-env ${clang ios} $cSettings $language -iquote . -iquote ${own.headers}/by-name ${
             lib.concatMapStringsSep " " (pod: "-I${pod.headers}/pods -I${pod.headers}/pods/${pod.podName}") allPods
           } -c "$src/$file" -o "$(echo "$file" | tr / _).o"
         done
