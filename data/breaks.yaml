@@ -50,6 +50,11 @@ breaks:
     name: Last classes and first final exams
     start: '2026-12-14'
     end: '2026-12-18'
+  wellnessFinalsClosure:
+    # https://wp.stolaf.edu/wellness/ (checked 2026-12-27)
+    name: Wellness Center closure during finals
+    start: '2026-12-17'
+    end: '2026-12-18'
   finalsLastDays:
     name: Last days of final exams
     start: '2026-12-19'
@@ -77,10 +82,28 @@ breaks:
   winterLastDay:
     name: Last day of Winter Break
     date: '2027-01-03'
+  # https://wp.stolaf.edu/current-students/breaks/ (checked 2026-12-27)
+  mlkDay:
+    name: Martin Luther King Jr. Day
+    date: '2027-01-18'
+  interimEve:
+    name: Last day of January Term
+    date: '2027-01-29'
   interim:
     name: January Term Break
     start: '2027-01-30'
     end: '2027-02-09'
+  interimCounselingClosure:
+    name: Counseling Center January Term Break closure
+    start: '2027-02-01'
+    end: '2027-02-09'
+  interimHealthClosure:
+    name: Health Services January Term Break closure
+    start: '2027-02-01'
+    end: '2027-02-05'
+  interimLastDay:
+    name: Last day of January Term Break
+    date: '2027-02-09'
   spring:
     name: Spring Break
     start: '2027-03-26'

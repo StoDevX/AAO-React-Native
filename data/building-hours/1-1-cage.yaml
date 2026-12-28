@@ -36,3 +36,16 @@ breakSchedule:
     - title: Hours
       hours:
         - {days: [Su], from: '11:00am', to: '8:00pm'}
+  # https://wp.stolaf.edu/current-students/breaks/ (2026–27, checked 2026-12-27)
+  interimEve:
+    - title: Hours
+      hours:
+        - {days: [Fr], from: '7:30am', to: '5:00pm'}
+  interim:
+    - title: Hours
+      hours:
+        - {days: [Mo, Tu, We, Th, Fr], from: '8:00am', to: '3:00pm'}
+  interimLastDay:
+    - title: Hours
+      hours:
+        - {days: [Tu], from: '7:30am', to: '8:00pm'}
