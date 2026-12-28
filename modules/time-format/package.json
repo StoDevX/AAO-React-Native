@@ -14,7 +14,7 @@
   },
   "peerDependencies": {
     "expo-localization": "~58.0.5",
-    "moment-timezone": "^0.6.5",
+    "moment-timezone": "^0.6.6",
     "react-native": "catalog:"
   }
 }

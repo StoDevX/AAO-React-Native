@@ -160,7 +160,7 @@ overrides:
   # fast-uri@3.1.0 (via ajv, used by our own eslint/ajv-formats devDeps):
   # path-traversal and host-confusion advisories (GHSA-q3j6-qgpj-74h6,
   # GHSA-v39h-62p7-jpjc); fixed within the same 3.1.x line.
-  'fast-uri@3.1': '4.2.3'
+  'fast-uri@3.1': '4.2.4'
   # js-yaml@3.14.2 (via @istanbuljs/load-nyc-config, Jest's coverage
   # instrumentation): quadratic-CPU merge-key bug (GHSA-52cp-r559-cp3m) and
   # a prototype-adjacent parsing issue (GHSA-h67p-54hq-rp68). No fix within
@@ -172,7 +172,7 @@ overrides:
   # package.json) and a separate transitive instance pulled in via Jest's
   # babel-jest/istanbul instrumentation chain, which independently pinned
   # 7.29.0 -- ReDoS in template literal parsing (GHSA-4x5r-pxfx-6jf8).
-  '@babel/core@': '7.29.7'
+  '@babel/core@': '7.29.21'
   # react-dom is an optionalDependency of expo, @expo/ui, and @expo/router-server
   # -- all needed only for their web targets. This app is iOS-only and never
   # renders any of their web variants, so drop it rather than just pinning it.
@@ -192,8 +192,8 @@ overrides:
   # already has a newer compatible release of. Widening the pin to a caret
   # range lets autoDedupe collapse the pair onto that newer release.
   'debug@2>ms': '2.1.3'
-  'finalhandler@1>on-finished': '2.4.1'
-  'accepts@1>negotiator': '0.6.4'
+  'finalhandler@1>on-finished': '2.4.2'
+  'accepts@1>negotiator': '0.6.5'
   'mime-types@2>mime-db': '1.54.0'
   'color-convert@1>color-name': '1.1.4'
   'simple-plist@1>bplist-parser': '0.9.0'
