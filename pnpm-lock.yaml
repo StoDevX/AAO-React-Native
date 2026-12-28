@@ -53,6 +53,7 @@ overrides:
 
 patchedDependencies:
   '@expo/ui@58.2.1': efecde237c694ec355dea849dde16a66086c731bec3158bbd9b5312687c5201c
+  expo-sqlite@58.0.20: 797f91eb1ef9631a73b6f1ae3bb1d9c5d7ca11eecb229fca46f16b94f224d6b6
   react-native-change-icon@5.0.0: 5753f46585c931a0782b70923145a1bee15c3ae2405285f7b2718feb276b0306
   react-native-screens@4.31.0: 39d6f583ba8f30ea70b0c55be6d59d9490a80f059b0b9d4b01452d43e1d9e1c4
   react-native-webview@14.0.1: 0113b3bcb1b9b15013f0d42cd486bc3c1e21e03161f55325e7819bab770e4caa
@@ -334,7 +335,7 @@ importers:
         version: 58.0.25(expo@58.1.5)(react-native@0.88.2)(react@19.3.0)(supports-color@8.1.1)(typescript@7.1.2)
       expo-sqlite:
         specifier: 58.0.20
-        version: 58.0.20(expo@58.1.5)(react-native@0.88.2)(react@19.3.0)
+        version: 58.0.20(patch_hash=797f91eb1ef9631a73b6f1ae3bb1d9c5d7ca11eecb229fca46f16b94f224d6b6)(expo@58.1.5)(react-native@0.88.2)(react@19.3.0)
       expo-symbols:
         specifier: 58.0.5
         version: 58.0.5(expo-font@58.0.12)(expo@58.1.5)(react-native@0.88.2)(react@19.3.0)
@@ -9078,7 +9079,7 @@ snapshots:
       - supports-color
       - typescript
 
-  expo-sqlite@58.0.20(expo@58.1.5)(react-native@0.88.2)(react@19.3.0):
+  expo-sqlite@58.0.20(patch_hash=797f91eb1ef9631a73b6f1ae3bb1d9c5d7ca11eecb229fca46f16b94f224d6b6)(expo@58.1.5)(react-native@0.88.2)(react@19.3.0):
     dependencies:
       await-lock: 2.2.2
       expo: 58.1.5(@babel/core@7.29.21)(@expo/metro-runtime@58.0.19)(expo-router@58.1.2)(react-native-webview@14.0.1)(react-native-worklets@0.13.3)(react-native@0.88.2)(react@19.3.0)(supports-color@8.1.1)(typescript@7.1.2)
