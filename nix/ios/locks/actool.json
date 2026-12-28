@@ -1,0 +1,66 @@
+{
+  "hashes": {
+    "AssetKit": "sha256-5Ik5IL3pHpv9q6B0EvXSogxTY3S6aoXXr9Smj43KdrM=",
+    "h": "sha256-/urkAQYo4ppIcIHNH+xKBXLUxvub5KJPwDBTAzme3Kg=",
+    "swift-png": "sha256-52/UjAMxRHKz2skck5o5sSbm+iD8OkBY3HOur+56YQA="
+  },
+  "state": {
+    "object": {
+      "artifacts": [],
+      "dependencies": [
+        {
+          "basedOn": null,
+          "packageRef": {
+            "identity": "assetkit",
+            "kind": "remoteSourceControl",
+            "location": "https://github.com/x86sim/AssetKit",
+            "name": "AssetKit"
+          },
+          "state": {
+            "checkoutState": {
+              "revision": "89c669a98f4326f85ae054f721f72e7b29754ba0"
+            },
+            "name": "sourceControlCheckout"
+          },
+          "subpath": "AssetKit"
+        },
+        {
+          "basedOn": null,
+          "packageRef": {
+            "identity": "h",
+            "kind": "remoteSourceControl",
+            "location": "https://github.com/rarestype/h",
+            "name": "h"
+          },
+          "state": {
+            "checkoutState": {
+              "revision": "aa3626829160917d4378330617971977cbd78f5b",
+              "version": "1.0.1"
+            },
+            "name": "sourceControlCheckout"
+          },
+          "subpath": "h"
+        },
+        {
+          "basedOn": null,
+          "packageRef": {
+            "identity": "swift-png",
+            "kind": "remoteSourceControl",
+            "location": "https://github.com/tayloraswift/swift-png",
+            "name": "swift-png"
+          },
+          "state": {
+            "checkoutState": {
+              "revision": "8a0bcd4df5e4b307c804937776a56dd6ecdf6396",
+              "version": "4.5.1"
+            },
+            "name": "sourceControlCheckout"
+          },
+          "subpath": "swift-png"
+        }
+      ],
+      "prebuilts": []
+    },
+    "version": 7
+  }
+}
