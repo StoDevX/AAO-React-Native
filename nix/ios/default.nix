@@ -61,6 +61,8 @@ pkgs.lib.makeScope pkgs.newScope (self: {
   native-pods = [
     self.pod-screens
     self.pod-markdown
+    self.pod-worklets
+    self.pod-reanimated
   ];
   pod-screens = self.pod {
     name = "RNScreens";
@@ -76,6 +78,30 @@ pkgs.lib.makeScope pkgs.newScope (self: {
       "react/renderer/components/rnscreens/RCTComponentViewHelpers.h"
     ];
     sharedCxx = [ "react/renderer/components/rnscreens/ComponentDescriptors.h" ];
+  };
+  pod-worklets = self.pod {
+    name = "RNWorklets";
+    npm = "react-native-worklets";
+    generate = {
+      library = "rnworklets";
+      sources = "src/specs";
+    };
+    sharedObjCxx = [ "React/RCTBridgeModule.h" ];
+    sharedCxx = [ "jsi/jsi.h" ];
+  };
+  pod-reanimated = self.pod {
+    name = "RNReanimated";
+    npm = "react-native-reanimated";
+    npmDependencies = [
+      "react-native-worklets"
+    ];
+    generate = {
+      library = "rnreanimated";
+      sources = "src/specs";
+    };
+    uses = [ self.pod-worklets ];
+    sharedObjCxx = [ "react/renderer/uimanager/UIManager.h" ];
+    sharedCxx = [ "react/renderer/uimanager/UIManager.h" ];
   };
   pod-markdown = self.pod {
     name = "ReactNativeEnrichedMarkdown";

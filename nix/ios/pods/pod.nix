@@ -24,6 +24,8 @@
   # From codegenConfig in package.json, for a pod whose package leaves React
   # Native to generate its code
   generate ? null,
+  # Other pods whose headers it includes
+  uses ? [ ],
   # What the Podfile sets for it
   environment ? { },
   # Headers that most files read. Reading React Native's takes fourteen seconds,
@@ -51,6 +53,8 @@ let
         ];
         env = {
           LANG = "C.UTF-8";
+          # Some podspecs check versions with semver, which npm brings along.
+          NODE_PATH = "${nodejs_24}/lib/node_modules/npm/node_modules";
           GEM_HOME = "${cocoapods}/gems";
           GEM_PATH = "${cocoapods}/gems";
           RCT_NEW_ARCH_ENABLED = "1";
@@ -75,6 +79,21 @@ let
         sed -n '/^{$/,$p' output >$out
       '';
 
+  # CocoaPods puts a pod's headers in one folder, or one named by the podspec
+  # inside it, and drops the folders they came from unless it says to keep them.
+  # Xcode finds a pod's own headers by bare name as well.
+  headers = runCommand "headers-${name}" { nativeBuildInputs = [ jq ]; } ''
+    mkdir -p $out/pods/${name} $out/by-name
+    jq -r '.parts[] | (.header_dir // "") as $dir | .header_mappings_dir as $keep | .headers[] |
+      . as $header | [$header, ($dir + "/" + (if $keep and startswith($keep + "/")
+        then ltrimstr($keep + "/") else split("/")[-1] end))] | @tsv' ${spec} |
+      while IFS=$'\t' read -r header place; do
+        mkdir -p "$out/pods/${name}/$(dirname "$place")"
+        ln -sf "${package}/$header" "$out/pods/${name}/$place"
+        ln -sf "${package}/$header" $out/by-name/
+      done
+  '';
+
   sdk = "${toolchain}/.swiftpm/swift-sdks/darwin.artifactbundle/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk";
 
   # What Xcode passes for a Debug build of any pod, less warnings and caches
@@ -83,7 +102,8 @@ let
     "-isysroot ${sdk}"
     "-fpascal-strings -O0 -fno-common -fstrict-aliasing -g -w"
     "-DPOD_CONFIGURATION_DEBUG=1 -DDEBUG=1 -DCOCOAPODS=1 -DRCT_REMOVE_LEGACY_ARCH=1"
-    "-Iheaders/${name} -Iheaders -iquote own-headers"
+    "-I${headers}/pods/${name} -I${headers}/pods -iquote ${headers}/by-name"
+    (map (pod: "-I${pod.headers}/pods/${pod.podName} -I${pod.headers}/pods") uses)
     # Xcode finds other pods' headers by bare name too.
     "-iquote ${react-native-prebuilt}/React.framework/Headers"
     (lib.optionalString (generate != null) "-I${generated}")
@@ -97,13 +117,13 @@ in
 stdenvNoCC.mkDerivation {
   pname = "pod-${name}";
   inherit (package) version;
-  src = package;
+  dontUnpack = true;
   nativeBuildInputs = [
     jq
     swift-env
   ];
   passthru = {
-    inherit spec npm;
+    inherit spec headers npm;
     podName = name;
   };
 
@@ -122,33 +142,25 @@ stdenvNoCC.mkDerivation {
 
   buildPhase = ''
     export HOME="$TMPDIR"
-    mkdir -p headers/${name} own-headers objects
-
-    # CocoaPods puts a pod's headers in one folder, or one named by the podspec
-    # inside it, and drops the folders they came from unless it says to keep
-    # them. Xcode finds a pod's own headers by bare name as well.
-    jq -r '.parts[] | (.header_dir // "") as $dir | .header_mappings_dir as $keep | .headers[] |
-      . as $header | [$header, ($dir + "/" + (if $keep and startswith($keep + "/")
-        then ltrimstr($keep + "/") else split("/")[-1] end))] | @tsv' ${spec} |
-      while IFS=$'\t' read -r header place; do
-        mkdir -p "headers/${name}/$(dirname "$place")"
-        ln -sf "$PWD/$header" "headers/${name}/$place"
-        ln -sf "$PWD/$header" own-headers/
-      done
+    mkdir objects
+    build="$PWD"
 
     # The podspec's own settings, less folders of other pods, which React
     # Native's release already covers
-    settings="$(jq -r --arg root "$PWD" '[.parts[].settings] | map(
+    settings="$(jq -r --arg root ${package} '[.parts[].settings] | map(
         (.HEADER_SEARCH_PATHS // "" | [scan("\\$\\(PODS_TARGET_SRCROOT\\)[^\" ]*")] | map("-I" + sub("\\$\\(PODS_TARGET_SRCROOT\\)"; $root))),
         (to_entries | map(select(.key == "GCC_PREPROCESSOR_DEFINITIONS" or .key == "GCC_PREPROCESSOR_DEFINITIONS[config=*Debug*]")) |
           map(.value | split(" ") | map(select(. != "" and . != "$(inherited)")) | map("-D" + .))  | add // [])
       ) | add // [] | unique | join(" ")' ${spec})"
-    cxxSettings="$(jq -r '[.parts[] | (.settings.OTHER_CPLUSPLUSFLAGS // ""), .compiler_flags[]] |
-      map(split(" ")[]) | map(select(. != "" and . != "$(inherited)" and (startswith("-W") | not))) | unique | join(" ")' ${spec})"
-    podFlags="$(jq -r '[.parts[].compiler_flags[]] | map(split(" ")[]) |
-      map(select(. != "" and (startswith("-W") | not))) | unique | join(" ")' ${spec})"
+    # Xcode gives C++ the C settings too.
+    words() {
+      jq -r "$1"' | map(split(" ")[]) | map(select(. != "" and . != "$(inherited)" and (startswith("-W") | not)))
+        | unique | join(" ") | gsub("\""; "")' ${spec}
+    }
+    podFlags="$(words '[.parts[] | (.settings.OTHER_CFLAGS // ""), .compiler_flags[]]')"
+    cxxSettings="$podFlags $(words '[.parts[] | .settings.OTHER_CPLUSPLUSFLAGS // ""]')"
 
-    clang="${swift}/usr/bin/clang ${lib.concatStringsSep " " flags} $settings"
+    clang="${swift}/usr/bin/clang ${lib.concatStringsSep " " (lib.flatten flags)} $settings"
     c="$clang $podFlags -std=gnu11"
     objc="$c ${objc}"
     cxx="$clang $cxxSettings ${cxx}"
@@ -166,15 +178,15 @@ stdenvNoCC.mkDerivation {
 
     cat >compile <<COMPILE
     case "\$1" in
-      *.mm) compiler="$objcxx -include-pch shared-objcxx.pch" ;;
-      *.m) compiler="$objc -include-pch shared-objc.pch" ;;
+      *.mm) compiler="$objcxx -include-pch $build/shared-objcxx.pch" ;;
+      *.m) compiler="$objc -include-pch $build/shared-objc.pch" ;;
       *.c) compiler="$c" ;;
-      *) compiler="$cxx -include-pch shared-cxx.pch" ;;
+      *) compiler="$cxx -include-pch $build/shared-cxx.pch" ;;
     esac
-    \$compiler -c "\$1" -o "objects/\$(echo "\$1" | tr / _).o"
+    \$compiler -c "\$1" -o "$build/objects/\$(echo "\$1" | tr / _).o"
     COMPILE
     jq -r '[.parts[].sources[]] | unique[]' ${spec} >sources
-    swift-env bash -c 'xargs -P "$NIX_BUILD_CORES" -n 1 bash -e compile <sources'
+    swift-env bash -c 'cd "$1" && xargs -P "$NIX_BUILD_CORES" -n 1 bash -e "$2/compile" <"$2/sources"' -- ${package} "$build"
     swift-env ${swift}/usr/bin/llvm-ar --format=darwin rcsD lib${name}.a objects/*.o
   '';
   installPhase = ''
