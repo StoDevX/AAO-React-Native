@@ -138,6 +138,11 @@ overrides:
   # expo-constants, expo-font and @expo/metro-runtime peers can outrun the Expo
   # SDK we hold. 58.0.14 matches it. Move it when the Expo set moves.
   '@expo/router-server': '58.0.14'
+  # expo ranges ^58.1.11 here, and a fresh resolve floats to releases built for
+  # the next Expo minor, which bring that minor's metro and leave the tree with
+  # two. 58.1.11 uses the metro our Expo does. Move it when the Expo set moves,
+  # along with the metro-* overrides above.
+  '@expo/cli': '58.1.11'
   # expo-router carries its own @expo/ui range, which a fresh resolve floats to
   # the newest. expo-router gets the app's copy, and with it the patch, rather
   # than a second one nothing has checked.

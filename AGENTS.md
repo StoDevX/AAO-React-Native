@@ -20,6 +20,15 @@ Use the imperative mood, capitalised, with no trailing full stop. Most commits
 here are subject-only; when a body is warranted, use it to explain why the
 change was needed rather than restating the diff.
 
+## Pull Requests
+
+Follow `.github/pull_request_template.md`. `gh pr create --body` skips it, so
+write its sections yourself: why, what changes, how you checked, what you did
+not check, and before and after screenshots of anything a user can see.
+
+Never imply that something was checked when it was not. "Not checked: Android"
+is useful to a reviewer. [`REVIEW.md`](REVIEW.md) says what reviewers look for.
+
 ## Code Conventions
 
 - TypeScript for all new code — no `any`

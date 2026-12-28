@@ -106,7 +106,7 @@
     "react-native": "catalog:",
     "react-native-change-icon": "5.0.0",
     "react-native-enriched-markdown": "1.2.0",
-    "react-native-keychain": "10.0.0",
+    "react-native-keychain": "11.0.0",
     "react-native-reanimated": "4.7.1",
     "react-native-restart-newarch": "1.0.92",
     "react-native-safe-area-context": "5.10.1",
