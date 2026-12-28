@@ -5,6 +5,7 @@
   stdenvNoCC,
   nodejs_24,
   unzip,
+  expo-modules,
   ios-env,
   native-packages,
   native-pods,
@@ -44,9 +45,11 @@ stdenvNoCC.mkDerivation {
     '') native-pods}
     mkdir swift-modules
     ${lib.concatMapStrings (module: ''
-      cp ${module}/lib${module.podName}.a "modules/${module.folder}/lib${module.podName}Nix.a"
+      cp ${module}/lib${module.podName}.a "${module.installed}/lib${module.podName}Nix.a"
       cp -r ${module}/${module.podName}.swiftmodule swift-modules/
-    '') (lib.filter lib.isDerivation (lib.attrValues swift-modules))}
+    '') (
+      lib.filter lib.isDerivation (lib.attrValues swift-modules ++ lib.attrValues expo-modules)
+    )}
   '';
 
   env = {

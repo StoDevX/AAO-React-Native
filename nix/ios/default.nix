@@ -56,6 +56,7 @@ pkgs.lib.makeScope pkgs.newScope (self: {
   react-native-prebuilt = self.callPackage ./pods/react-native-prebuilt.nix { };
   codegen = self.callPackage ./pods/codegen.nix { };
   npm-package = self.callPackage ./pods/npm-package.nix { };
+  podspec = self.callPackage ./pods/podspec.nix { };
   pod = self.callPackage ./pods/pod.nix { };
   # Each needs only an entry here; the project and the app read the list.
   native-pods = [
@@ -184,6 +185,8 @@ pkgs.lib.makeScope pkgs.newScope (self: {
     ];
     resources = "Sources/KickstartSignal/Resources";
   };
+  swift-module = self.callPackage ./pods/swift-module.nix { };
+  expo-modules = pkgs.lib.recurseIntoAttrs (self.callPackage ./expo-modules.nix { });
   # The app's own, by module name
   swift-modules = pkgs.lib.recurseIntoAttrs (self.callPackage ./swift-modules.nix { });
   app = self.callPackage ./app.nix { };

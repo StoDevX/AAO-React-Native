@@ -10,6 +10,7 @@
   writableTmpDirAsHomeHook,
   zstd,
   expo-macros,
+  expo-modules,
   ios-env,
   native-pods,
   npm-packages,
@@ -83,12 +84,15 @@ stdenvNoCC.mkDerivation {
       echo '!<arch>' >"$package/lib${pod.podName}Nix.a"
       touch "$package/Empty.cxx"
     '') native-pods}
-    # The app's own Swift modules, likewise (nix/ios/swift-modules.nix)
+    # Swift modules, the app's own and Expo's, likewise (nix/ios/swift-modules.nix
+    # and expo-modules.nix)
     ${lib.concatMapStrings (module: ''
-      cat ${./swift-modules.rb} >>"modules/${module.folder}/${module.podName}.podspec"
-      echo '!<arch>' >"modules/${module.folder}/lib${module.podName}Nix.a"
-      touch "modules/${module.folder}/Empty.cxx"
-    '') (lib.filter lib.isDerivation (lib.attrValues swift-modules))}
+      cat ${./swift-modules.rb} >>"${module.installed}/${module.podName}.podspec"
+      echo '!<arch>' >"${module.installed}/lib${module.podName}Nix.a"
+      touch "${module.installed}/Empty.cxx"
+    '') (
+      lib.filter lib.isDerivation (lib.attrValues swift-modules ++ lib.attrValues expo-modules)
+    )}
 
     # Xcode's object IDs, counted rather than random, so that the project comes
     # out the same each time. One of digits alone would be read back as a number.
