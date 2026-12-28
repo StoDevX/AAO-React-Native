@@ -2,9 +2,9 @@ import ky from 'ky'
 import {queryOptions} from '@tanstack/react-query'
 import {
 	getInternetCredentials,
+	type InternetCredentials,
 	resetInternetCredentials,
 	setInternetCredentials,
-	UserCredentials,
 } from 'react-native-keychain'
 import {OLECARD_AUTH_URL} from './financials/urls'
 import {queryClient} from '../init/tanstack-query'
@@ -29,7 +29,7 @@ type Credentials = {
 	password: string
 }
 
-async function loadCredentials(): Promise<null | UserCredentials> {
+async function loadCredentials(): Promise<null | InternetCredentials> {
 	let credentials = await getInternetCredentials(SIS_LOGIN_KEY)
 	return credentials ? credentials : null
 }
@@ -46,8 +46,8 @@ export async function storeCredentials(credentials: Credentials): Promise<Creden
 	return credentials
 }
 
-export function resetCredentials(): Promise<void> {
-	return resetInternetCredentials({server: SIS_LOGIN_KEY})
+export async function resetCredentials(): Promise<void> {
+	await resetInternetCredentials({server: SIS_LOGIN_KEY})
 }
 
 export async function performLogin(credentials: Credentials | null = null): Promise<Credentials> {
