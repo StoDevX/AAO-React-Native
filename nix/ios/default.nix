@@ -153,6 +153,7 @@ pkgs.lib.makeScope pkgs.newScope (self: {
       "ReactNativeEnrichedMarkdown/RCTComponentViewHelpers.h"
     ];
   };
+  debug-swift = self.callPackage ./packages/debug-swift { };
   app = self.callPackage ./app.nix { };
   javascript = self.callPackage ./javascript.nix { };
   simulator-app = self.callPackage ./simulator-app.nix { };

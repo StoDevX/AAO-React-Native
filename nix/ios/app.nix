@@ -6,6 +6,7 @@
   nodejs_24,
   unzip,
   ios-env,
+  debug-swift,
   native-pods,
   project,
   swift-dependencies,
@@ -62,7 +63,13 @@ stdenvNoCC.mkDerivation {
     pname = "app";
     lock = ./locks/app.json;
     directory = "DerivedData/SourcePackages";
-  };
+  }
+  + ''
+    # Compiled already, in place of its source
+    rm -rf DerivedData/SourcePackages/checkouts/DebugSwift
+    cp -r ${debug-swift} DerivedData/SourcePackages/checkouts/DebugSwift
+    chmod -R u+w DerivedData/SourcePackages/checkouts/DebugSwift
+  '';
 
   buildPhase = ''
     runHook preBuild
