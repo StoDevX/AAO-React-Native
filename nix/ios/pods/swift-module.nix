@@ -50,17 +50,17 @@ let
       ]
     );
 
-  # The same for the Objective-C in a module
-  objc =
+  # The same for the C and Objective-C in a module
+  clang =
     ios:
     lib.concatStringsSep " " [
       "${swift}/usr/bin/clang -target arm64-apple-ios${ios}-simulator -isysroot ${sdk}"
       "-O0 -g -w -DDEBUG=1 -DCOCOAPODS=1 -DRCT_REMOVE_LEGACY_ARCH=1"
-      "-fobjc-arc -fobjc-abi-version=2 -fobjc-legacy-dispatch -DOBJC_OLD_DISPATCH_PROTOTYPES=0"
-      "-include ${sdk}/System/Library/Frameworks/UIKit.framework/Headers/UIKit.h"
       "-F${expo} -F${react-native-prebuilt} -I${react-native-prebuilt}/headers"
       "-I${react-native-prebuilt}/dependency-headers"
     ];
+
+  objc = "-fobjc-arc -fobjc-abi-version=2 -fobjc-legacy-dispatch -DOBJC_OLD_DISPATCH_PROTOTYPES=0 -include ${sdk}/System/Library/Frameworks/UIKit.framework/Headers/UIKit.h";
 
   # Apple's and Expo's interfaces, read once for all the modules that need the
   # same. Doing so takes a minute, and compiling a small module after it takes a
@@ -144,16 +144,27 @@ stdenvNoCC.mkDerivation {
     cd objects
     cp -r ${interfaces ios withExpo} /build/interfaces
     chmod -R u+w /build/interfaces
+    ${lib.optionalString mixed ''
+      setting() {
+        jq -r --arg name "$1" '[.parts[].settings[$name] // "" | split(" ")[] | select(. != "" and . != "$(inherited)")] | join(" ")' ${spec}
+      }
+      swiftSettings="$(setting OTHER_SWIFT_FLAGS)"
+      cSettings="$(setting OTHER_CFLAGS)"
+    ''}
     ${compiler ios withExpo} -emit-module -emit-module-path ${name}.swiftmodule -module-name ${name} \
       ${lib.concatMapStringsSep " " (used: "-I ${used}") uses} \
       ${lib.concatMapStringsSep " " (name: "-Xfrontend -import-module -Xfrontend ${name}") implicitImports} \
-      ${podFlags} ${lib.optionalString mixed "-import-underlying-module"} \
+      ${podFlags} ${lib.optionalString mixed "-import-underlying-module $swiftSettings"} \
       -enable-batch-mode -j "$NIX_BUILD_CORES" @../sources
     ${lib.optionalString mixed ''
-      jq -r '[.parts[].sources[] | select(test("\\.mm?$"))] | unique[]' ${spec} |
+      jq -r '[.parts[].sources[] | select(test("\\.(c|mm?)$"))] | unique[]' ${spec} |
         while read -r file; do
-          case "$file" in *.mm) language="-std=c++20 -stdlib=libc++" ;; *) language=-std=gnu11 ;; esac
-          swift-env ${objc ios} $language -iquote ${own.headers}/by-name ${
+          case "$file" in
+            *.mm) language="${objc} -std=c++20 -stdlib=libc++" ;;
+            *.m) language="${objc} -std=gnu11" ;;
+            *) language=-std=gnu11 ;;
+          esac
+          swift-env ${clang ios} $cSettings $language -iquote ${own.headers}/by-name ${
             lib.concatMapStringsSep " " (pod: "-I${pod.headers}/pods -I${pod.headers}/pods/${pod.podName}") allPods
           } -c "$src/$file" -o "$(echo "$file" | tr / _).o"
         done

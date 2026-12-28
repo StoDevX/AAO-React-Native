@@ -1,10 +1,11 @@
-# Expo's own modules, each compiled by itself. The first few hold a little
+# Expo's own modules, each compiled by itself. The first few hold some C or
 # Objective-C, which their Swift uses; the rest hold nothing but Swift. A
 # module's podspec gives the files; its version comes from pnpm-lock.yaml.
 {
   lib,
   jq,
   npm-package,
+  runCommand,
   pod-screens,
   podspec,
   swift-module,
@@ -13,19 +14,30 @@ let
   # The pods that some of them import
   pods.ExpoRouter = [ pod-screens ];
 
+  # Where a podspec is, when it is not in ios/
+  folders.ExpoLogBox = "";
+
+  # What a podspec copies in beside it as it loads
+  sources.ExpoSQLite = package: runCommand "expo-sqlite-sources" { } ''
+    cp -r ${package}/ios $out
+    chmod u+w $out
+    cp ${package}/vendor/sqlite3/sqlite3.{c,h} $out/
+  '';
+
   build =
     mixed: name: npm:
     let
+      folder = folders.${name} or "/ios";
       spec = podspec {
         inherit name npm;
-        podspec = "ios/${name}.podspec";
+        podspec = "${lib.removePrefix "/" "${folder}/${name}.podspec"}";
       };
     in
     swift-module {
       inherit name;
-      src = "${npm-package npm}/ios";
+      src = (sources.${name} or (package: "${package}${folder}")) (npm-package npm);
       sources = "${lib.getExe jq} -r '[.parts[].sources[] | select(endswith(\".swift\"))] | unique[]' ${spec}";
-      installed = "$(realpath -e node_modules/${npm} || realpath -e node_modules/.pnpm/node_modules/${npm})/ios";
+      installed = "$(realpath -e node_modules/${npm} || realpath -e node_modules/.pnpm/node_modules/${npm})${folder}";
       ios = "16.4";
       implicitImports = [ "UIKit" ];
       pods = pods.${name} or [ ];
@@ -33,8 +45,11 @@ let
     };
 in
 lib.mapAttrs (build true) {
+  EXConstants = "expo-constants";
   ExpoApplication = "expo-application";
   ExpoAudio = "expo-audio";
+  ExpoLogBox = "@expo/log-box";
+  ExpoSQLite = "expo-sqlite";
   ExpoUI = "@expo/ui";
 }
 // lib.mapAttrs (build false) {

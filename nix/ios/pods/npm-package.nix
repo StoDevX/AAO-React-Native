@@ -9,6 +9,7 @@
 let
   root = ../../..;
   lock = builtins.readFile (root + "/pnpm-lock.yaml");
+  importers = lib.head (lib.splitString "\npackages:\n" lock);
   packages = lib.head (lib.splitString "\nsnapshots:\n" (lib.last (lib.splitString "\npackages:\n" lock)));
 in
 name:
@@ -20,17 +21,30 @@ let
       lib.concatStringsSep "\n" (lib.take 2 (lib.splitString "\n" entry))
     );
   found = map read (lib.tail (lib.splitString "\n  ${key}" packages));
-  version = lib.elemAt (lib.head found) 0;
+  # Where the lockfile holds more than one version, the one the app asks for
+  asked = lib.head (
+    builtins.match "        version: ([^(]+).*" (
+      lib.elemAt (lib.splitString "\n" (
+        lib.elemAt (lib.splitString "\n      ${if lib.hasPrefix "@" name then "'${name}'" else name}:\n" importers) 1
+      )) 1
+    )
+  );
+  chosen =
+    if lib.length found == 1 then
+      lib.head found
+    else
+      lib.findSingle (entry: lib.head entry == asked) null null found;
+  version = lib.elemAt chosen 0;
   patch = "${lib.replaceStrings [ "/" ] [ "__" ] name}@${version}.patch";
 in
-assert lib.assertMsg (lib.length found == 1 && lib.head found != null)
-  "pnpm-lock.yaml should hold exactly one version of ${name}";
+assert lib.assertMsg (chosen != null)
+  "pnpm-lock.yaml should hold one version of ${name}, or say which the app uses";
 stdenvNoCC.mkDerivation {
   pname = lib.replaceStrings [ "@" "/" ] [ "" "-" ] name;
   inherit version;
   src = fetchurl {
     url = "https://registry.npmjs.org/${name}/-/${baseNameOf name}-${version}.tgz";
-    hash = lib.elemAt (lib.head found) 1;
+    hash = lib.elemAt chosen 1;
   };
   patches = lib.optional (builtins.pathExists (root + "/patches/${patch}")) (
     builtins.path {

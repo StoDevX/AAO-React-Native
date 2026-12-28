@@ -53,6 +53,8 @@ runCommand "podspec-${name}.json"
       mkdir -p app/node_modules/${dirOf dependency}
       cp -r ${npm-package dependency} app/node_modules/${dependency}
     '') ([ npm "react-native" ] ++ npmDependencies)}
+    # ExpoSQLite's copies files into its package as it loads.
+    chmod -R u+w app
     cd app/ios
     swift-env ${cocoapods}/ruby/bin/ruby ${./podspec.rb} ../node_modules/react-native ../node_modules/${npm}/${podspec} >output
     # Podspecs may print as they load.
