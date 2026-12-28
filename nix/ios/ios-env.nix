@@ -3,21 +3,28 @@
 # in its home folder, so that is a real folder holding links to the toolchain.
 {
   writeShellApplication,
+  coreutils,
+  findutils,
   gnupatch,
   perl,
   actool,
+  expo-macros,
   toolchain,
   x86sim-env,
   # NixOS answers every user and group lookup from a service. Swift looks up
   # the owner of each file it lists, so on a busy machine the scan for Expo's
   # modules passed its five-second limit. Without the service, lookups read
-  # /etc/passwd.
-  environment ? x86sim-env.override { extraBwrapArgs = [ "--tmpfs /run/nscd" ]; },
+  # /etc/passwd. Elsewhere the folder may not exist, and only root could make it.
+  environment ? x86sim-env.override {
+    extraBwrapArgs = [ "$(if [ -d /run/nscd ]; then echo --tmpfs /run/nscd; fi)" ];
+  },
 }:
 writeShellApplication {
   name = "ios-env";
   runtimeInputs = [
     environment
+    coreutils
+    findutils
     # For build scripts that count on what every Ubuntu has; shasum is Perl's.
     gnupatch
     perl
@@ -56,6 +63,9 @@ writeShellApplication {
 
     export X86SIM_ROOT="$HOME/.local/share/x86sim"
     export PATH="$HOME/.local/share/x86sim-dev/bin:$HOME/.local/bin:$PATH"
+    # Expo ships these macros built for a Mac only. Copy this over
+    # expo-modules-macros' apple/ExpoModulesMacros after installing packages.
+    export EXPO_MODULES_MACROS=${expo-macros}/bin/ExpoModulesMacros
     export LANG=C.UTF-8
     exec x86sim-env "$@"
   '';
