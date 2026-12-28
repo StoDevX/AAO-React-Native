@@ -34,7 +34,7 @@ ruby = "4.1.0"
 # run-on-simulator skill. macOS only: it drives CoreSimulator, so it has
 # nothing to talk to on the Linux jobs.
 [tools."github:cameroncooke/AXe"]
-version = "v2.4.0"
+version = "v2.4.1"
 os = ["macos"]
 # The release tarball is unsigned, and macOS kills an unsigned arm64 binary on
 # exec -- SIGKILL, exit 137, no message. The homebrew formula ad-hoc signs it
@@ -50,7 +50,7 @@ codesign --force --sign - --timestamp=none "$MISE_TOOL_INSTALL_PATH/axe"
 # ios_scripts/simslim.json. macOS on Apple silicon only: it drives simctl, and
 # its releases carry no Intel build.
 [tools."github:MobAI-App/simslim"]
-version = "0.19.0"
+version = "v0.19.1"
 os = ["macos/arm64"]
 
 # Sentry's Xcode build phases upload source maps and dSYMs with this, found
