@@ -106,6 +106,13 @@
       "dependencyDashboardApproval": true
     },
     {
+      "description": "hold sentry-cli on the dashboard: mise.toml pins the version @sentry/react-native pins, so it moves when that package does rather than on each release. Matched by its mise name, and in its own group so it never holds back the weekly patch PR",
+      "matchManagers": ["mise"],
+      "matchDepNames": ["sentry"],
+      "groupName": "sentry-cli",
+      "dependencyDashboardApproval": true
+    },
+    {
       "description": "let expo's own patch releases open a pull request weekly, rather than waiting on the dashboard: the SDK ships around twenty-two of them a cycle, and holding every one is how the app ends up several patches behind. Expect the pull request to be red -- validate-expo-versions names the packages the new SDK moved, and that list is the work order. Its own group, so it never waits behind an SDK package the dashboard is holding. The SDK major stays a decision.",
       "matchPackageNames": ["expo"],
       "matchUpdateTypes": ["patch"],
