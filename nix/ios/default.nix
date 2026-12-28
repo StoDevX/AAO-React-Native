@@ -55,7 +55,37 @@ pkgs.lib.makeScope pkgs.newScope (self: {
   project = self.callPackage ./project.nix { };
   react-native-prebuilt = self.callPackage ./pods/react-native-prebuilt.nix { };
   codegen = self.callPackage ./pods/codegen.nix { };
-  pod-screens = self.callPackage ./pods/screens.nix { };
+  npm-package = self.callPackage ./pods/npm-package.nix { };
+  pod = self.callPackage ./pods/pod.nix { };
+  # Each needs only an entry here; the project and the app read the list.
+  native-pods = [
+    self.pod-screens
+    self.pod-markdown
+  ];
+  pod-screens = self.pod {
+    name = "RNScreens";
+    npm = "react-native-screens";
+    generate = {
+      library = "rnscreens";
+      sources = "src/fabric";
+    };
+    environment.RNS_GAMMA_ENABLED = "1";
+    sharedObjCxx = [
+      "React/RCTViewComponentView.h"
+      "react/renderer/components/rnscreens/ComponentDescriptors.h"
+      "react/renderer/components/rnscreens/RCTComponentViewHelpers.h"
+    ];
+    sharedCxx = [ "react/renderer/components/rnscreens/ComponentDescriptors.h" ];
+  };
+  pod-markdown = self.pod {
+    name = "ReactNativeEnrichedMarkdown";
+    npm = "react-native-enriched-markdown";
+    sharedObjCxx = [
+      "React/RCTViewComponentView.h"
+      "ReactNativeEnrichedMarkdown/ComponentDescriptors.h"
+      "ReactNativeEnrichedMarkdown/RCTComponentViewHelpers.h"
+    ];
+  };
   app = self.callPackage ./app.nix { };
   javascript = self.callPackage ./javascript.nix { };
   simulator-app = self.callPackage ./simulator-app.nix { };

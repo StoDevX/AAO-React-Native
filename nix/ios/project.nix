@@ -11,6 +11,7 @@
   zstd,
   expo-macros,
   ios-env,
+  native-pods,
   npm-packages,
   pod-downloads,
   x86sim-env,
@@ -72,19 +73,14 @@ stdenvNoCC.mkDerivation {
     for package in node_modules/.pnpm/expo-modules-macros@*/node_modules/expo-modules-macros; do
       install -m755 ${expo-macros}/bin/ExpoModulesMacros "$package/apple/ExpoModulesMacros"
     done
-    # Pods that Nix compiles itself (nix/ios/pods). CocoaPods links a library in
-    # place of their sources, which app.nix puts there.
-    screens="$(realpath node_modules/react-native-screens)"
-    substituteInPlace "$screens/RNScreens.podspec" \
-      --replace-fail "source_files_exts = '{h,m,mm,cpp}'" "source_files_exts = 'h'" \
-      --replace-fail 'source_files = ["ios/**/*.#{source_files_exts}"]' 'source_files = ["ios/**/*.#{source_files_exts}", "Empty.m"]' \
-      --replace-fail '["common/cpp/**/*.{cpp,h}", "cpp/**/*.{cpp,h}"]' '["common/cpp/**/*.h", "cpp/**/*.h"]' \
-      --replace-fail '  s.requires_arc = true' '  s.requires_arc = true
-      s.vendored_libraries = "libRNScreensNix.a"'
-    echo '!<arch>' >"$screens/libRNScreensNix.a"
-    # With nothing to compile, CocoaPods would leave out the module that Expo
-    # Router imports.
-    touch "$screens/Empty.m"
+    # Pods that Nix compiles itself (nix/ios/pods). app.nix puts the libraries
+    # in place of these empty ones.
+    ${lib.concatMapStrings (pod: ''
+      package="$(realpath node_modules/${pod.npm})"
+      cat ${./pods/prebuilt.rb} >>"$package/${pod.podName}.podspec"
+      echo '!<arch>' >"$package/lib${pod.podName}Nix.a"
+      touch "$package/Empty.cxx"
+    '') native-pods}
 
     # Expo gives its scan for modules five seconds, which a busy disk can take.
     for scanner in node_modules/.pnpm/expo-modules-autolinking@*/node_modules/expo-modules-autolinking/build/platforms/apple/moduleScanner.js; do
