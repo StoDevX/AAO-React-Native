@@ -26,6 +26,9 @@
   generate ? null,
   # Other pods whose headers it includes
   uses ? [ ],
+  # Folders of frameworks it includes, and whether its Objective-C has @import
+  frameworks ? [ ],
+  modules ? false,
   # What the Podfile sets for it
   environment ? { },
   # Headers that most files read. Reading React Native's takes fourteen seconds,
@@ -109,6 +112,7 @@ let
     (lib.optionalString (generate != null) "-I${generated}")
     "-I${react-native-prebuilt}/headers -I${react-native-prebuilt}/dependency-headers"
     "-F${react-native-prebuilt}"
+    (map (framework: "-F${framework}") frameworks)
   ];
   cxx = "-std=c++20 -stdlib=libc++ -D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_DEBUG";
   objc = "-fobjc-arc -fobjc-abi-version=2 -fobjc-legacy-dispatch -DOBJC_OLD_DISPATCH_PROTOTYPES=0";
@@ -162,7 +166,7 @@ stdenvNoCC.mkDerivation {
 
     clang="${swift}/usr/bin/clang ${lib.concatStringsSep " " (lib.flatten flags)} $settings"
     c="$clang $podFlags -std=gnu11"
-    objc="$c ${objc}"
+    objc="$c ${objc}${lib.optionalString modules " -fmodules -fmodules-cache-path=$build/modules"}"
     cxx="$clang $cxxSettings ${cxx}"
     objcxx="$cxx ${objc}"
 

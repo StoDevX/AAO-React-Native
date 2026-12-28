@@ -63,6 +63,7 @@ pkgs.lib.makeScope pkgs.newScope (self: {
     self.pod-markdown
     self.pod-worklets
     self.pod-reanimated
+    self.pod-maplibre
   ];
   pod-screens = self.pod {
     name = "RNScreens";
@@ -102,6 +103,23 @@ pkgs.lib.makeScope pkgs.newScope (self: {
     uses = [ self.pod-worklets ];
     sharedObjCxx = [ "react/renderer/uimanager/UIManager.h" ];
     sharedCxx = [ "react/renderer/uimanager/UIManager.h" ];
+  };
+  maplibre-framework = self.callPackage ./pods/maplibre-framework.nix { };
+  pod-maplibre = self.pod {
+    name = "MapLibreReactNative";
+    npm = "@maplibre/maplibre-react-native";
+    generate = {
+      library = "MapLibreReactNativeSpec";
+      sources = "src";
+    };
+    frameworks = [ self.maplibre-framework ];
+    modules = true;
+    sharedObjCxx = [
+      "MapLibre/MapLibre.h"
+      "React/RCTViewComponentView.h"
+      "react/renderer/components/MapLibreReactNativeSpec/ComponentDescriptors.h"
+      "react/renderer/components/MapLibreReactNativeSpec/RCTComponentViewHelpers.h"
+    ];
   };
   pod-markdown = self.pod {
     name = "ReactNativeEnrichedMarkdown";
