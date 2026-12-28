@@ -83,6 +83,7 @@
         "@react-native-community/netinfo",
         "@react-native-masked-view/masked-view",
         "@sentry/react-native",
+        "react-native-gesture-handler",
         "react-native-reanimated",
         "react-native-safe-area-context",
         "react-native-screens",
