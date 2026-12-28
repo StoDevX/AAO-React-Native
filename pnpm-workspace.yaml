@@ -188,6 +188,10 @@ overrides:
   # Drop the npm copies -- they cost every install a platform-specific CLI
   # binary download, on Linux jobs that never upload anything.
   '@sentry/cli': '-'
+  # Only @expo/cli uses this: to sign expo-updates manifests, which we don't do,
+  # and to pick a signing team from the Mac's certificates in `expo run:ios
+  # --device`, which it skips because app.config.ts sets ios.appleTeamId.
+  'node-forge': '-'
   # react-native-gesture-handler lists test-only type definitions as a runtime
   # dependency, for a renderer nothing here installs.
   'react-native-gesture-handler>@types/react-test-renderer': '-'
