@@ -64,6 +64,8 @@ pkgs.lib.makeScope pkgs.newScope (self: {
     self.pod-worklets
     self.pod-reanimated
     self.pod-maplibre
+    self.pod-gesture-handler
+    self.pod-safe-area-context
   ];
   pod-screens = self.pod {
     name = "RNScreens";
@@ -120,6 +122,27 @@ pkgs.lib.makeScope pkgs.newScope (self: {
       "react/renderer/components/MapLibreReactNativeSpec/ComponentDescriptors.h"
       "react/renderer/components/MapLibreReactNativeSpec/RCTComponentViewHelpers.h"
     ];
+  };
+  pod-gesture-handler = self.pod {
+    name = "RNGestureHandler";
+    npm = "react-native-gesture-handler";
+    npmDependencies = [ "react-native-worklets" ];
+    generate = {
+      library = "rngesturehandler_codegen";
+      sources = "src/specs";
+    };
+    uses = [ self.pod-worklets ];
+    sharedObjCxx = [ "React/RCTViewComponentView.h" ];
+  };
+  pod-safe-area-context = self.pod {
+    name = "react-native-safe-area-context";
+    npm = "react-native-safe-area-context";
+    generate = {
+      library = "safeareacontext";
+      sources = "src/specs";
+    };
+    sharedObjCxx = [ "React/RCTViewComponentView.h" ];
+    sharedCxx = [ "react/renderer/core/ConcreteComponentDescriptor.h" ];
   };
   pod-markdown = self.pod {
     name = "ReactNativeEnrichedMarkdown";

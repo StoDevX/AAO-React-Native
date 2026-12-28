@@ -38,7 +38,7 @@ stdenvNoCC.mkDerivation {
     chmod -R u+w source
     cd source
     ${lib.concatMapStrings (pod: ''
-      cp ${pod}/lib/lib${pod.podName}.a "node_modules/${pod.npm}/lib${pod.podName}Nix.a"
+      cp ${pod}/lib/lib${pod.podName}.a "${pod.installed}/lib${pod.podName}Nix.a"
     '') native-pods}
   '';
 

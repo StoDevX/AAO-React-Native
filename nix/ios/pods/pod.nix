@@ -129,6 +129,9 @@ stdenvNoCC.mkDerivation {
   passthru = {
     inherit spec headers npm;
     podName = name;
+    # Where pnpm put the package, in shell. One that only another package asks
+    # for is not beside the app's own.
+    installed = "$(realpath -e node_modules/${npm} || realpath -e node_modules/.pnpm/node_modules/${npm})";
   };
 
   prefixHeader = ''

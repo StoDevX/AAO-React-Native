@@ -76,7 +76,7 @@ stdenvNoCC.mkDerivation {
     # Pods that Nix compiles itself (nix/ios/pods). app.nix puts the libraries
     # in place of these empty ones.
     ${lib.concatMapStrings (pod: ''
-      package="$(realpath node_modules/${pod.npm})"
+      package="${pod.installed}"
       cat ${./pods/prebuilt.rb} >>"$package/${pod.podName}.podspec"
       echo '!<arch>' >"$package/lib${pod.podName}Nix.a"
       touch "$package/Empty.cxx"
