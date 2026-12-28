@@ -271,21 +271,19 @@ checksum = "sha256:dca0bfe073ac61a40d53db6a4ef00b6b452149bbd915e87b3e5f842cd43d6
 url = "https://github.com/oneclick/rubyinstaller2/releases/download/RubyInstaller-4.1.0-1/rubyinstaller-4.1.0-1-x64.7z"
 
 [[tools.sentry]]
-version = "3.8.4"
+version = "3.8.0"
 backend = "aqua:getsentry/sentry-cli"
-specifiers = ["3.8.4"]
+specifiers = ["3.8.0"]
 
 [tools.sentry."platforms.macos-arm64"]
-checksum = "sha256:fb14923cff95ee5192459e56169b1278bcea575817702b549d3f9c34c25e09f4"
-checksum_source = "mise-versions"
-url = "https://github.com/getsentry/sentry-cli/releases/download/3.8.4/sentry-cli-Darwin-arm64"
-url_api = "https://api.github.com/repos/getsentry/sentry-cli/releases/assets/847534867"
+checksum = "sha256:1dda212b0e168b9c4dc48d7d3aa24c1c37de9c6edf786e6ae661236e529969cd"
+url = "https://github.com/getsentry/sentry-cli/releases/download/3.8.0/sentry-cli-Darwin-arm64"
+url_api = "https://api.github.com/repos/getsentry/sentry-cli/releases/assets/568158233"
 
 [tools.sentry."platforms.macos-x64"]
-checksum = "sha256:11689b71943f38ea669d53b539a6ce863eff21605e52243deca164893c04ed75"
-checksum_source = "mise-versions"
-url = "https://github.com/getsentry/sentry-cli/releases/download/3.8.4/sentry-cli-Darwin-x86_64"
-url_api = "https://api.github.com/repos/getsentry/sentry-cli/releases/assets/847534870"
+checksum = "sha256:279c795b15de7a76106d30b6611b7942b1a97323307327bafc18335f10384c4d"
+url = "https://github.com/getsentry/sentry-cli/releases/download/3.8.0/sentry-cli-Darwin-x86_64"
+url_api = "https://api.github.com/repos/getsentry/sentry-cli/releases/assets/568158237"
 
 [[tools.shellcheck]]
 version = "0.12.0"

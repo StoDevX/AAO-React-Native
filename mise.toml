@@ -58,7 +58,7 @@ os = ["macos/arm64"]
 # pnpm-workspace.yaml drops. Pinned to the version @sentry/react-native pins.
 # macOS only: only an Xcode archive uploads, so the Linux jobs never need it.
 [tools.sentry]
-version = "3.8.4"
+version = "3.8.0"
 os = ["macos"]
 
 # Shrinks the icon previews `mise run icons` renders. macOS only, as ictool is.
