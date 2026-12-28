@@ -1,5 +1,6 @@
 import AVFoundation
 import XCTest
+import CaptionLogic
 @testable import RadioCaptionEngine
 
 /// These run the real on-device speech model against real `say` audio. A machine without the

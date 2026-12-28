@@ -8,19 +8,19 @@ import Foundation
 /// replaces whatever is pending, and a state event passes at once, so neither is delayed. A state
 /// other than `.captioning` also drops the pending text, since it says the speech no longer
 /// applies; `.captioning` leaves it be.
-struct CaptionEventCoalescer {
+public struct CaptionEventCoalescer {
 	private let interval: Double
 	private let now: () -> Double
 	private var lastVolatileSent: Double?
 	private var pending: EngineEvent?
 
-	init(interval: Double = 0.1, now: @escaping () -> Double) {
+	public init(interval: Double = 0.1, now: @escaping () -> Double) {
 		self.interval = interval
 		self.now = now
 	}
 
 	/// The events to deliver now for one arriving from the engine.
-	mutating func accept(_ event: EngineEvent) -> [EngineEvent] {
+	public mutating func accept(_ event: EngineEvent) -> [EngineEvent] {
 		guard case .caption(let update) = event else {
 			if case .state(let state) = event, state != .captioning { pending = nil }
 			return [event]
@@ -39,7 +39,7 @@ struct CaptionEventCoalescer {
 	}
 
 	/// The pending volatile caption, once its interval has passed.
-	mutating func takeDue() -> EngineEvent? {
+	public mutating func takeDue() -> EngineEvent? {
 		guard let event = pending, isDue else { return nil }
 		pending = nil
 		lastVolatileSent = now()
@@ -47,7 +47,7 @@ struct CaptionEventCoalescer {
 	}
 
 	/// Seconds until the pending volatile caption may be sent; nil when none is waiting.
-	var dueIn: Double? {
+	public var dueIn: Double? {
 		guard pending != nil, let last = lastVolatileSent else { return nil }
 		return max(0, interval - (now() - last))
 	}

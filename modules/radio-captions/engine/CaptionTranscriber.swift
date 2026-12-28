@@ -1,4 +1,5 @@
 import AVFoundation
+import CaptionLogic
 import Speech
 import os
 
@@ -148,12 +149,6 @@ public final class CaptionTranscriber {
 		}
 		return .failed(error.localizedDescription)
 	}
-}
-
-public struct CaptionUpdate: Sendable, Equatable {
-	public let text: String
-	public let isFinal: Bool
-	public let startSeconds: Double
 }
 
 public enum CaptionError: Error, Equatable {

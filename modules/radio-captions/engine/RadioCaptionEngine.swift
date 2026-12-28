@@ -1,15 +1,6 @@
 import AVFoundation
+import CaptionLogic
 import os
-
-public enum EngineState: Sendable, Equatable {
-	case downloading, reconnecting, captioning, music
-	case unavailable(String)
-}
-
-public enum EngineEvent: Sendable, Equatable {
-	case caption(CaptionUpdate)
-	case state(EngineState)
-}
 
 /// Captions the speech in a radio stream and skips its music, on the device.
 ///

@@ -1,5 +1,5 @@
 import Testing
-@testable import RadioCaptionEngine
+import CaptionLogic
 
 struct CaptionSessionLedgerTests {
 	@Test func aStartWithNothingStoppedMayRun() {
