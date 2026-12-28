@@ -65,16 +65,16 @@ export function patchPodfileForUITests(contents: string): string {
 	return result
 }
 
-/** Every Swift file under `dir`, depth-first, as paths relative to `dir`. */
-function swiftSourcesIn(dir: string, prefix = ''): string[] {
+/** Every file under `dir` whose name ends in `extension`, depth-first, as paths relative to `dir`. */
+function filesIn(dir: string, extension: string, prefix = ''): string[] {
 	let found: string[] = []
 	for (let entry of readdirSync(dir, {withFileTypes: true}).sort((a, b) =>
 		a.name.localeCompare(b.name),
 	)) {
 		let name = prefix ? `${prefix}/${entry.name}` : entry.name
 		if (entry.isDirectory()) {
-			found.push(...swiftSourcesIn(join(dir, entry.name), name))
-		} else if (entry.name.endsWith('.swift')) {
+			found.push(...filesIn(join(dir, entry.name), extension, name))
+		} else if (entry.name.endsWith(extension)) {
 			found.push(name)
 		}
 	}
@@ -216,8 +216,18 @@ export function ensureUITestTarget(
 	let mainGroup = project.getFirstProject().firstProject.mainGroup
 	project.addToPbxGroup(group.uuid, mainGroup)
 
-	for (let source of swiftSourcesIn(sourceDir)) {
+	for (let source of filesIn(sourceDir, '.swift')) {
 		project.addSourceFile(`${projectPath}/${source}`, {target: target.uuid}, group.uuid)
+	}
+	// What the tests play; see uitests/RadioStreamServer.swift.
+	for (let recording of filesIn(sourceDir, '.mp3')) {
+		// Not addResourceFile, which needs a Resources group that Expo does not make.
+		let file = project.addFile(`${projectPath}/${recording}`, group.uuid)
+		if (!file) continue
+		file.uuid = project.generateUuid()
+		file.target = target.uuid
+		project.addToPbxBuildFileSection(file)
+		project.addToPbxResourcesBuildPhase(file)
 	}
 	dropUndefinedFields(project)
 

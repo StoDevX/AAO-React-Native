@@ -9,14 +9,27 @@ class ModuleStreamingMediaTests: UITestCase {
 	}
 
 	/// The bar on Home opens the sheet on KMNK, Wiki Monkeys' one station. The
-	/// player's controls are buttons VoiceOver can name. Leave playback idle:
-	/// KMNK's fixture uses a live stream, whose failure can replace Pause with Stop.
+	/// player's controls are buttons VoiceOver can name.
 	func testTheBarOpensTheSheetOnTheStation() throws {
 		let ids = TestIdentifiers.StreamingMedia.self
 		StreamingMediaScreen(app: app)
 			.openSheetFromBar(expecting: ids.playKmnk)
 			.checkButtons([ids.playKmnk] + ids.kmnkActions)
 			.closeSheet(expectingBar: ids.idleBar)
+	}
+
+	/// Play puts KMNK on the air, which the bar on Home says once there is
+	/// sound, and Pause stops it with the station still loaded.
+	func testTheStationPlaysAndPauses() throws {
+		let ids = TestIdentifiers.StreamingMedia.self
+		let station = try RadioStreamServer()
+		addTeardownBlock { station.stop() }
+		StreamingMediaScreen(app: app)
+			.openSheetFromBar(expecting: ids.playKmnk)
+			.press(ids.playKmnk, expecting: ids.pauseKmnk)
+			.closeSheet(expectingBar: ids.kmnkPlayingBar)
+			.press(ids.pauseKmnk, expecting: ids.playKmnk)
+			.checkShows(ids.kmnkPausedBar)
 	}
 
 	/// Turning Customize's Radio Player off takes the idle bar off Home, but

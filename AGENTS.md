@@ -578,6 +578,11 @@ it, Variety and its Comic, Horoscopes and Photo columns, and each Variety
 story on its own. `source/features/newspaper/__tests__/valley-echo-fixture.test.ts`
 says what has to stay true of it for those tests to mean anything.
 
+The radio's UI test plays KMNK, Wiki Monkeys' station, from a recording
+(`uitests/Fixtures/kmnk.mp3`) that `uitests/RadioStreamServer.swift` serves on
+the loopback interface, so it needs no real station. The port there and the one
+in the fixture's `GET-sources.yaml` must match.
+
 ### Chaos Runs
 
 `mise run chaos` drives the app at random on a booted simulator while it breaks

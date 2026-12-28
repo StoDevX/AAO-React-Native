@@ -33,6 +33,13 @@ struct StreamingMediaScreen: Screen {
 		return self
 	}
 
+	/// Press the player's button named `label`, and wait for it to become `next`.
+	@discardableResult
+	func press(_ label: String, expecting next: String) -> Self {
+		tap(app.buttonLabelled(label), until: app.buttonLabelled(next), named: label)
+		return self
+	}
+
 	/// From the open player, show today's schedule and then the full one.
 	@discardableResult
 	func openFullSchedule() -> Self {

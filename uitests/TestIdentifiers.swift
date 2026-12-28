@@ -550,6 +550,11 @@ struct TestIdentifiers {
 	enum StreamingMedia {
 		/// Play in source/features/streaming/radio/player-view, naming Wiki Monkeys' station.
 		static let playKmnk = "Play KMNK 91.7, The Peak"
+		/// The same button once the station is starting or playing.
+		static let pauseKmnk = "Pause KMNK 91.7, The Peak"
+		/// The Now Playing bar with KMNK loaded: its name, then what it is doing.
+		static let kmnkPlayingBar = "KMNK 91.7, The Peak, Playing"
+		static let kmnkPausedBar = "KMNK 91.7, The Peak, Paused"
 		/// The player's bottom row, as VoiceOver names it. KMNK has no chat, so
 		/// its Chat button is a dimmed "Chat unavailable" rather than a link.
 		static let kmnkActions = [

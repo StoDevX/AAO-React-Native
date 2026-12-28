@@ -180,6 +180,20 @@ describe('ensureUITestTarget', () => {
 		assert.ok(!sources.join(' ').includes('Info.plist'))
 	})
 
+	it('bundles the recordings the tests play, and only those', () => {
+		let sourceDir = makeSourceDir()
+		mkdirSync(join(sourceDir, 'Fixtures'))
+		writeFileSync(join(sourceDir, 'Fixtures/station.mp3'), '')
+		let project = ensureUITestTarget(loadProject(), {
+			name: TARGET,
+			sourceDir,
+			projectPath: PROJECT_PATH,
+		})
+		let phase = project.pbxResourcesBuildPhaseObj(project.findTargetKey(TARGET) as string)
+		let resources = (phase?.files ?? []).map((file) => file.comment)
+		assert.deepEqual(resources, ['station.mp3 in Resources'])
+	})
+
 	// Xcode shrugs off `explicitFileType = undefined`. x86sim's xcodebuild takes
 	// it as the file's type, compiles none of the sources, and still reports that
 	// the test build succeeded.
