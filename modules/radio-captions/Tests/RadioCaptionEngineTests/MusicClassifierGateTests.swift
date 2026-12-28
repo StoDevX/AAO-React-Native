@@ -1,5 +1,6 @@
 import AVFoundation
 import XCTest
+import CaptionLogic
 @testable import RadioCaptionEngine
 
 /// The real sound classifier and gate over real audio: `say` speech, then music.

@@ -1,5 +1,5 @@
 import Testing
-@testable import RadioCaptionEngine
+import CaptionLogic
 
 struct StreamURLTests {
 	@Test(arguments: ["https://example.com/stream", "http://s3.voscast.com:8000/krlx"])

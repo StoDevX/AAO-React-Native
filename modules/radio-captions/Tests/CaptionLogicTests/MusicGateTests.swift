@@ -1,5 +1,5 @@
 import Testing
-@testable import RadioCaptionEngine
+import CaptionLogic
 
 struct MusicGateTests {
 	@Test func startsClosedAsMusic() {

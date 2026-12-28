@@ -1,6 +1,7 @@
 import Foundation
 import Network
 import XCTest
+import CaptionLogic
 @testable import RadioCaptionEngine
 
 /// These run the whole engine: the real decoder, classifier, gate and speech model, on real
