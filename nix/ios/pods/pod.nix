@@ -8,6 +8,7 @@
   stdenvNoCC,
   codegen,
   npm-package,
+  pod-headers,
   podspec,
   react-native-prebuilt,
   swift,
@@ -48,20 +49,7 @@ let
       ;
   };
 
-  # CocoaPods puts a pod's headers in one folder, or one named by the podspec
-  # inside it, and drops the folders they came from unless it says to keep them.
-  # Xcode finds a pod's own headers by bare name as well.
-  headers = runCommand "headers-${name}" { nativeBuildInputs = [ jq ]; } ''
-    mkdir -p $out/pods/${name} $out/by-name
-    jq -r '.parts[] | (.header_dir // "") as $dir | .header_mappings_dir as $keep | .headers[] |
-      . as $header | [$header, ($dir + "/" + (if $keep and startswith($keep + "/")
-        then ltrimstr($keep + "/") else split("/")[-1] end))] | @tsv' ${spec} |
-      while IFS=$'\t' read -r header place; do
-        mkdir -p "$out/pods/${name}/$(dirname "$place")"
-        ln -sf "${package}/$header" "$out/pods/${name}/$place"
-        ln -sf "${package}/$header" $out/by-name/
-      done
-  '';
+  headers = pod-headers { inherit name package spec; };
 
   sdk = "${toolchain}/.swiftpm/swift-sdks/darwin.artifactbundle/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk";
 

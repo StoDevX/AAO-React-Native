@@ -57,6 +57,7 @@ pkgs.lib.makeScope pkgs.newScope (self: {
   codegen = self.callPackage ./pods/codegen.nix { };
   npm-package = self.callPackage ./pods/npm-package.nix { };
   podspec = self.callPackage ./pods/podspec.nix { };
+  pod-headers = self.callPackage ./pods/headers.nix { };
   pod = self.callPackage ./pods/pod.nix { };
   # Each needs only an entry here; the project and the app read the list.
   native-pods = [

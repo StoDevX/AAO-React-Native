@@ -4,7 +4,9 @@
   lib,
   stdenvNoCC,
   expo-macros,
+  jq,
   npm-package,
+  pod-headers,
   react-native-prebuilt,
   runCommand,
   swift,
@@ -19,6 +21,8 @@ let
     slice=ios-arm64_x86_64-simulator
     tar xzf ${npm-package "expo-modules-core"}/prebuilds/output/debug/xcframeworks/ExpoModulesCore.tar.gz
     cp -r ExpoModulesCore.xcframework/$slice/ExpoModulesCore.framework $out/
+    tar xzf ${npm-package "expo-modules-core"}/prebuilds/output/debug/xcframeworks/ExpoModulesWorklets.tar.gz
+    cp -r ExpoModulesWorklets.xcframework/$slice/ExpoModulesWorklets.framework $out/
     tar xzf ${npm-package "expo-modules-jsi"}/prebuilds/output/headers/xcframeworks/ExpoModulesJSIHeaders.tar.gz
     cp -r ExpoModulesJSIHeaders.xcframework/$slice $out/javascript
   '';
@@ -46,6 +50,18 @@ let
       ]
     );
 
+  # The same for the Objective-C in a module
+  objc =
+    ios:
+    lib.concatStringsSep " " [
+      "${swift}/usr/bin/clang -target arm64-apple-ios${ios}-simulator -isysroot ${sdk}"
+      "-O0 -g -w -DDEBUG=1 -DCOCOAPODS=1 -DRCT_REMOVE_LEGACY_ARCH=1"
+      "-fobjc-arc -fobjc-abi-version=2 -fobjc-legacy-dispatch -DOBJC_OLD_DISPATCH_PROTOTYPES=0"
+      "-include ${sdk}/System/Library/Frameworks/UIKit.framework/Headers/UIKit.h"
+      "-F${expo} -F${react-native-prebuilt} -I${react-native-prebuilt}/headers"
+      "-I${react-native-prebuilt}/dependency-headers"
+    ];
+
   # Apple's and Expo's interfaces, read once for all the modules that need the
   # same. Doing so takes a minute, and compiling a small module after it takes a
   # second.
@@ -72,16 +88,49 @@ in
   ios,
   # Without this it is compiled with no Expo or React Native to import.
   withExpo ? true,
+  # For a module that is part Objective-C, which its Swift uses: what podspec.nix
+  # read, relative to src
+  spec ? null,
+  # Objective-C pods it imports, as pod.nix gives them
+  pods ? [ ],
   # What CocoaPods imports into every file of a pod, which some forget to import
   implicitImports ? [ ],
   # Other modules it imports, as this function gives them
   uses ? [ ],
 }:
+let
+  own = {
+    podName = name;
+    headers = pod-headers {
+      inherit name spec;
+      package = src;
+    };
+  };
+  mixed = spec != null;
+
+  # CocoaPods makes a pod a module of all its headers.
+  allPods = pods ++ lib.optional mixed own;
+  podModules = runCommand "pod-modules-${name}" { } (
+    "mkdir $out\n"
+    + lib.concatMapStrings (pod: ''
+      (cd ${pod.headers}/pods && find -L ${pod.podName} -maxdepth 1 -name '*.h' | sort) |
+        sed 's/.*/#import <&>/' >$out/${pod.podName}-umbrella.h
+      echo 'module ${pod.podName} { umbrella header "${pod.podName}-umbrella.h" export * }' >$out/${pod.podName}.modulemap
+    '') allPods
+  );
+  podFlags = lib.concatMapStringsSep " " (
+    pod:
+    "-Xcc -fmodule-map-file=${podModules}/${pod.podName}.modulemap -Xcc -I${pod.headers}/pods -Xcc -I${pod.headers}/pods/${pod.podName}"
+  ) allPods;
+in
 stdenvNoCC.mkDerivation {
   name = "swift-module-${name}";
   inherit src;
   dontUnpack = true;
-  nativeBuildInputs = [ swift-env ];
+  nativeBuildInputs = [
+    jq
+    swift-env
+  ];
   passthru = {
     inherit installed;
     podName = name;
@@ -98,7 +147,17 @@ stdenvNoCC.mkDerivation {
     ${compiler ios withExpo} -emit-module -emit-module-path ${name}.swiftmodule -module-name ${name} \
       ${lib.concatMapStringsSep " " (used: "-I ${used}") uses} \
       ${lib.concatMapStringsSep " " (name: "-Xfrontend -import-module -Xfrontend ${name}") implicitImports} \
+      ${podFlags} ${lib.optionalString mixed "-import-underlying-module"} \
       -enable-batch-mode -j "$NIX_BUILD_CORES" @../sources
+    ${lib.optionalString mixed ''
+      jq -r '[.parts[].sources[] | select(test("\\.mm?$"))] | unique[]' ${spec} |
+        while read -r file; do
+          case "$file" in *.mm) language="-std=c++20 -stdlib=libc++" ;; *) language=-std=gnu11 ;; esac
+          swift-env ${objc ios} $language -iquote ${own.headers}/by-name ${
+            lib.concatMapStringsSep " " (pod: "-I${pod.headers}/pods -I${pod.headers}/pods/${pod.podName}") allPods
+          } -c "$src/$file" -o "$(echo "$file" | tr / _).o"
+        done
+    ''}
     swift-env ${swift}/usr/bin/llvm-ar --format=darwin rcsD lib${name}.a *.o
   '';
   installPhase = ''

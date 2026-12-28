@@ -1,15 +1,20 @@
-# Expo's own modules that hold nothing but Swift, each compiled by itself. Its
-# podspec gives the files; the package's version comes from pnpm-lock.yaml.
+# Expo's own modules, each compiled by itself. The first few hold a little
+# Objective-C, which their Swift uses; the rest hold nothing but Swift. A
+# module's podspec gives the files; its version comes from pnpm-lock.yaml.
 {
   lib,
   jq,
   npm-package,
+  pod-screens,
   podspec,
   swift-module,
 }:
 let
+  # The pods that some of them import
+  pods.ExpoRouter = [ pod-screens ];
+
   build =
-    name: npm:
+    mixed: name: npm:
     let
       spec = podspec {
         inherit name npm;
@@ -23,9 +28,16 @@ let
       installed = "$(realpath -e node_modules/${npm} || realpath -e node_modules/.pnpm/node_modules/${npm})/ios";
       ios = "16.4";
       implicitImports = [ "UIKit" ];
+      pods = pods.${name} or [ ];
+      spec = if mixed then spec else null;
     };
 in
-lib.mapAttrs build {
+lib.mapAttrs (build true) {
+  ExpoApplication = "expo-application";
+  ExpoAudio = "expo-audio";
+  ExpoUI = "@expo/ui";
+}
+// lib.mapAttrs (build false) {
   ExpoAsset = "expo-asset";
   ExpoCalendar = "expo-calendar";
   ExpoClipboard = "expo-clipboard";
@@ -39,6 +51,7 @@ lib.mapAttrs build {
   ExpoLocalization = "expo-localization";
   ExpoMailComposer = "expo-mail-composer";
   ExpoNotifications = "expo-notifications";
+  ExpoRouter = "expo-router";
   ExpoSymbols = "expo-symbols";
   ExpoWebBrowser = "expo-web-browser";
 }
