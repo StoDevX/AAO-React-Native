@@ -147,6 +147,12 @@
       "schedule": ["at any time"]
     },
     {
+      "description": "move the Bundler in mise.toml and the one Gemfile.lock names together: Bundler hands over to the version the lockfile names, so moving only mise.toml's would test nothing",
+      "matchDatasources": ["rubygems"],
+      "matchPackageNames": ["bundler"],
+      "groupName": "bundler"
+    },
+    {
       "description": "leave the plugins' test fixtures alone: they copy what prebuild writes, so their versions follow Expo's template, and a failed lookup of one holds back every grouped update",
       "matchFileNames": ["plugins/fixtures/**"],
       "enabled": false
@@ -180,6 +186,15 @@
       "depNameTemplate": "oxc-project/oxc",
       "datasourceTemplate": "github-release-attachments",
       "versioningTemplate": "regex:^oxfmt_v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$"
+    },
+    {
+      "description": "the Bundler version at the end of Gemfile.lock, which Renovate's bundler manager reads but never updates",
+      "customType": "regex",
+      "managerFilePatterns": ["/^Gemfile\\.lock$/"],
+      "matchStrings": ["\\nBUNDLED WITH\\n\\s+(?<currentValue>\\S+)"],
+      "depNameTemplate": "bundler",
+      "datasourceTemplate": "rubygems",
+      "versioningTemplate": "ruby"
     },
     {
       "description": "the Swift packages our config plugins add to the Xcode project, which Renovate's swift manager cannot see; strict semver ignores DebugSwift's rc-1.22.8 style tags",
