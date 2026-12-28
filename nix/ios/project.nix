@@ -82,6 +82,13 @@ stdenvNoCC.mkDerivation {
       touch "$package/Empty.cxx"
     '') native-pods}
 
+    # Xcode's object IDs, counted rather than random, so that the project comes
+    # out the same each time. One of digits alone would be read back as a number.
+    for project in node_modules/.pnpm/xcode@*/node_modules/xcode/lib/pbxProject.js; do
+      sed -E -i 's/(uuid\.v4|crypto\.randomUUID)\(\)/("AA" + (global.xcodeObjects = (global.xcodeObjects || 0) + 1).toString(16).padStart(22, "0"))/' "$project"
+      grep -q xcodeObjects "$project"
+    done
+
     # Expo gives its scan for modules five seconds, which a busy disk can take.
     for scanner in node_modules/.pnpm/expo-modules-autolinking@*/node_modules/expo-modules-autolinking/build/platforms/apple/moduleScanner.js; do
       substituteInPlace "$scanner" --replace-fail 'timeout: 5000' 'timeout: 120000'
@@ -90,6 +97,8 @@ stdenvNoCC.mkDerivation {
     cp -r ios/ci_scripts "$TMPDIR/ci_scripts"
     ios-env expo prebuild --platform ios --clean --no-install
     cp -r "$TMPDIR/ci_scripts" ios/
+    # x86sim sets RUBYOPT itself, so the Podfile loads this.
+    sed -i "1i require '${./counted-ids.rb}'" ios/Podfile
 
     # CocoaPods registers its public index even when no pod comes from there, as
     # none does here. This is one with nothing in it.
@@ -112,6 +121,8 @@ stdenvNoCC.mkDerivation {
 
   installPhase = ''
     runHook preInstall
+    # pnpm's own records, which hold the time and a temporary path
+    rm node_modules/.modules.yaml node_modules/.pnpm-workspace-state-v1.json
     cp -a . $out
     runHook postInstall
   '';
