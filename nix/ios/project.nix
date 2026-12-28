@@ -85,9 +85,9 @@ stdenvNoCC.mkDerivation {
     '') native-pods}
     # The app's own Swift modules, likewise (nix/ios/swift-modules.nix)
     ${lib.concatMapStrings (module: ''
-      cat ${./swift-modules.rb} >>"modules/${module.folder}/ios/${module.podName}.podspec"
-      echo '!<arch>' >"modules/${module.folder}/ios/lib${module.podName}Nix.a"
-      touch "modules/${module.folder}/ios/Empty.cxx"
+      cat ${./swift-modules.rb} >>"modules/${module.folder}/${module.podName}.podspec"
+      echo '!<arch>' >"modules/${module.folder}/lib${module.podName}Nix.a"
+      touch "modules/${module.folder}/Empty.cxx"
     '') (lib.filter lib.isDerivation (lib.attrValues swift-modules))}
 
     # Xcode's object IDs, counted rather than random, so that the project comes

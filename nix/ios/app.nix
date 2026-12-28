@@ -44,7 +44,7 @@ stdenvNoCC.mkDerivation {
     '') native-pods}
     mkdir swift-modules
     ${lib.concatMapStrings (module: ''
-      cp ${module}/lib${module.podName}.a "modules/${module.folder}/ios/lib${module.podName}Nix.a"
+      cp ${module}/lib${module.podName}.a "modules/${module.folder}/lib${module.podName}Nix.a"
       cp -r ${module}/${module.podName}.swiftmodule swift-modules/
     '') (lib.filter lib.isDerivation (lib.attrValues swift-modules))}
   '';
