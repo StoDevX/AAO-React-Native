@@ -27,9 +27,9 @@ autoDedupe: true
 peerDependencyRules:
   allowedVersions:
     # @typescript-eslint/* and @tanstack/eslint-plugin-query both declare
-    # narrower typescript ranges than this repo's actual 7.0.2; both run fine
+    # narrower typescript ranges than this repo's actual 7.1.2; both run fine
     # against it in practice (tsc/oxlint/Jest all pass)
-    typescript: '7.0.2'
+    typescript: '7.1.2'
 
 publicHoistPattern:
   - expo-module-scripts
@@ -102,8 +102,8 @@ catalog:
   # so the tree ends up with two runtimes -- upward unless every module range
   # moves too, and downward always. Naming the version once removes the
   # question.
-  react: '19.3.1'
-  react-native: '0.89.1'
+  react: '19.3.0'
+  react-native: '0.88.2'
 
 # dependency version overrides (used to live in package.json)
 overrides:
@@ -113,13 +113,13 @@ overrides:
   # @expo/metro pins. Expo's metro is the one that bundles the app, and
   # metro-runtime ends up inside that bundle, so these follow Expo rather than
   # react-native.
-  'metro-runtime@': '0.87.1'
-  'metro-source-map@': '0.87.1'
-  'metro-symbolicate@': '0.87.1'
+  metro-runtime: '0.88.2'
+  metro-source-map: '0.88.2'
+  metro-symbolicate: '0.88.2'
   '@react-native/metro-config': '-'
   # expo-system-ui asks for ^0.88.1 and can float past the 0.88.2 react-native
   # ships with, installing a second copy of the same colour parser.
-  '@react-native/normalize-colors': '0.89.1'
+  '@react-native/normalize-colors': '0.88.2'
   '@react-native/community-cli-plugin': '-'
   # others
   'babel-jest@29': '30.5.2'
@@ -134,13 +134,13 @@ overrides:
   'terser>commander': '-'
   # Peers and transitive ranges a fresh resolve floats past what we pin, and
   # strictPeerDependencies then refuses the result.
-  # @expo/cli ranges ^58.0.14, and a fresh resolve floats to the newest, whose
+  # @expo/cli ranges ^58.0.28, and a fresh resolve floats to the newest, whose
   # expo-constants, expo-font and @expo/metro-runtime peers can outrun the Expo
-  # SDK we hold. 58.0.14 matches it. Move it when the Expo set moves.
+  # SDK we hold. 58.0.28 matches it. Move it when the Expo set moves.
   '@expo/router-server': '58.0.28'
-  # expo ranges ^58.1.11 here, and a fresh resolve floats to releases built for
+  # expo ranges ^58.1.27 here, and a fresh resolve floats to releases built for
   # the next Expo minor, which bring that minor's metro and leave the tree with
-  # two. 58.1.11 uses the metro our Expo does. Move it when the Expo set moves,
+  # two. 58.1.27 uses the metro our Expo does. Move it when the Expo set moves,
   # along with the metro-* overrides above.
   '@expo/cli': '58.1.27'
   # expo-router carries its own @expo/ui range, which a fresh resolve floats to
@@ -203,9 +203,9 @@ overrides:
 saveExact: true
 savePrefix: ''
 patchedDependencies:
-  '@expo/ui@58.0.20': patches/@expo__ui@58.0.20.patch
+  '@expo/ui@58.2.1': patches/@expo__ui@58.2.1.patch
   react-native-change-icon@5.0.0: patches/react-native-change-icon@5.0.0.patch
-  react-native-screens@4.30.0: patches/react-native-screens@4.30.0.patch
+  react-native-screens@4.31.0: patches/react-native-screens@4.31.0.patch
   react-native-webview@14.0.1: patches/react-native-webview@14.0.1.patch
   react-native@0.88.2: patches/react-native@0.88.2.patch
 permissions:

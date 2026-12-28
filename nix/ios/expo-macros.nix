@@ -8,21 +8,16 @@
 }:
 swiftPackage rec {
   pname = "ExpoModulesMacros";
-  version = "0.20.0";
+  version = "0.33.0";
   src = fetchurl {
     url = "https://registry.npmjs.org/expo-modules-macros/-/expo-modules-macros-${version}.tgz";
-    hash = "sha512-Ekgb5c9LQPM9CPnmDZdeWcOa1eBbCDUGrgdN5lIFNH2GWDUf9doeAOK7IqQOOVviamy37eIp5FW+N1zyrIwzoA==";
+    hash = "sha512-ddrT2jbYPYmiHmzcYOixRemFUUK9qQEb5pOBWgoFoW0gj3sGld1CZX0GwblUXeZMyEX65S9vc1bEhIAGVDRA9w==";
   };
-  sourceRoot = "package/apple";
+  sourceRoot = "package";
   lock = ./locks/expo-macros.json;
+  product = "ExpoModulesMacrosTool";
   installPhase = ''
-    mkdir -p $out/bin
-    for name in ExpoModulesMacros-tool ExpoModulesMacros; do
-      if test -f .build/release/$name; then
-        install -m755 .build/release/$name $out/bin/ExpoModulesMacros
-        break
-      fi
-    done
+    install -D -m755 .build/release/ExpoModulesMacrosTool $out/bin/ExpoModulesMacros
     ${patchelf}/bin/patchelf --set-rpath ${swift}/usr/lib/swift/linux $out/bin/ExpoModulesMacros
   '';
 }
