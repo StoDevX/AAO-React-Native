@@ -6,6 +6,10 @@ lockfile_version = 3
 version = "0.4.0"
 backend = "aqua:mgdm/htmlq"
 specifiers = ["0.4.0"]
+unsupported_platforms = [
+    "linux-arm64",
+    "linux-arm64-musl",
+]
 
 [tools."aqua:mgdm/htmlq"."platforms.linux-x64"]
 checksum = "sha256:4f63c8d9d835aa1f18f472da2eb5fc88295ede6aebcc7949fd428403707fc74a"
@@ -142,7 +146,7 @@ url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-win-x64.zip"
 
 [[tools."npm:@changesets/cli"]]
 version = "3.2.0"
-aube = { path = ".mise/locks/npm-changesets-cli/3.2.0", digest = "sha256:40147b0d6a3e1fe6477d21fbdb682d50659ba819b1e2c39a94ef5d95cb76b3da" }
+aube = { path = ".mise/locks/npm-changesets-cli/3.2.0", digest = "sha256:d0121f163f3f984ab078e1a0f8e6ec130d38a9c6aab8c8418e9c85a186e3cebe" }
 backend = "npm:@changesets/cli"
 specifiers = ["3.2.0"]
 
@@ -157,7 +161,7 @@ allow_low_downloads = "true"
 
 [[tools."npm:source-map-explorer"]]
 version = "2.5.3"
-aube = { path = ".mise/locks/npm-source-map-explorer/2.5.3", digest = "sha256:d1c1f8e7a6161cca34f163f604343fcb7228cae76d3ead6f77a94c7a7beb631a" }
+aube = { path = ".mise/locks/npm-source-map-explorer/2.5.3", digest = "sha256:06a74af86638532b86c3dd0fb21c5724ac92165683df83fe3d0a0c58fa6abff6" }
 backend = "npm:source-map-explorer"
 specifiers = ["2.5.3"]
 
