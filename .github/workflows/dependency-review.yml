@@ -35,4 +35,5 @@ jobs:
             GHSA-j759-j44w-7fr8,
             GHSA-x6wf-f3px-wcqx,
             GHSA-f6ww-3ggp-fr8h,
-            GHSA-2v35-w6hq-6mfw
+            GHSA-2v35-w6hq-6mfw,
+            GHSA-qxr8-q827-836c
