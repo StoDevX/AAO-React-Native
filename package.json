@@ -159,7 +159,7 @@
     "oxlint-tsgolint": "7.1.2000",
     "sf-symbols-typescript": "2.2.0",
     "typescript": "7.0.2",
-    "xcode": "3.0.1",
+    "xcode": "4.0.0",
     "yaml": "2.9.1"
   },
   "engines": {
