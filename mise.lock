@@ -38,30 +38,32 @@ backend = "gem:bundler"
 specifiers = ["4.1.4"]
 
 [[tools."github:MobAI-App/simslim"]]
-version = "0.19.0"
+version = "0.19.1"
 backend = "github:MobAI-App/simslim"
-specifiers = ["0.19.0"]
+specifiers = ["v0.19.1"]
 
 [tools."github:MobAI-App/simslim"."platforms.macos-arm64"]
-checksum = "sha256:62df7aab1f5800688a030920f208265832a15face4f1ee230b1d4b0dfb45b92f"
-url = "https://github.com/MobAI-App/simslim/releases/download/v0.19.0/simslim-v0.19.0-macos-arm64.tar.gz"
+checksum = "sha256:75327b3b300e9c02e7f1230f6e560be91fb4fd3cccc679e3407cb3d5b2e4200d"
+checksum_source = "mise-versions"
+url = "https://github.com/MobAI-App/simslim/releases/download/v0.19.1/simslim-v0.19.1-macos-arm64.tar.gz"
+url_api = "https://api.github.com/repos/MobAI-App/simslim/releases/assets/949445215"
 
 [[tools."github:cameroncooke/AXe"]]
-version = "2.4.0"
+version = "2.4.1"
 backend = "github:cameroncooke/AXe"
-specifiers = ["v2.4.0"]
+specifiers = ["v2.4.1"]
 
 [tools."github:cameroncooke/AXe"."platforms.macos-arm64"]
-checksum = "sha256:7858cb73f16b79e9718d7889e03e17fa19016473b3b9173fd97ae6f6534a32e2"
+checksum = "sha256:f3cec3ea61330d728c4276e60fcaa1bc52e80457addb8a44755c543e9187b1ef"
 checksum_source = "mise-versions"
-url = "https://github.com/cameroncooke/AXe/releases/download/v2.4.0/AXe-macOS-homebrew-v2.4.0.tar.gz"
-url_api = "https://api.github.com/repos/cameroncooke/AXe/releases/assets/953458196"
+url = "https://github.com/cameroncooke/AXe/releases/download/v2.4.1/AXe-macOS-homebrew-v2.4.1.tar.gz"
+url_api = "https://api.github.com/repos/cameroncooke/AXe/releases/assets/954804982"
 
 [tools."github:cameroncooke/AXe"."platforms.macos-x64"]
-checksum = "sha256:7858cb73f16b79e9718d7889e03e17fa19016473b3b9173fd97ae6f6534a32e2"
+checksum = "sha256:f3cec3ea61330d728c4276e60fcaa1bc52e80457addb8a44755c543e9187b1ef"
 checksum_source = "mise-versions"
-url = "https://github.com/cameroncooke/AXe/releases/download/v2.4.0/AXe-macOS-homebrew-v2.4.0.tar.gz"
-url_api = "https://api.github.com/repos/cameroncooke/AXe/releases/assets/953458196"
+url = "https://github.com/cameroncooke/AXe/releases/download/v2.4.1/AXe-macOS-homebrew-v2.4.1.tar.gz"
+url_api = "https://api.github.com/repos/cameroncooke/AXe/releases/assets/954804982"
 
 [[tools.hk]]
 version = "2.19.0"
@@ -269,19 +271,21 @@ checksum = "sha256:dca0bfe073ac61a40d53db6a4ef00b6b452149bbd915e87b3e5f842cd43d6
 url = "https://github.com/oneclick/rubyinstaller2/releases/download/RubyInstaller-4.1.0-1/rubyinstaller-4.1.0-1-x64.7z"
 
 [[tools.sentry]]
-version = "3.8.0"
+version = "3.8.4"
 backend = "aqua:getsentry/sentry-cli"
-specifiers = ["3.8.0"]
+specifiers = ["3.8.4"]
 
 [tools.sentry."platforms.macos-arm64"]
-checksum = "sha256:1dda212b0e168b9c4dc48d7d3aa24c1c37de9c6edf786e6ae661236e529969cd"
-url = "https://github.com/getsentry/sentry-cli/releases/download/3.8.0/sentry-cli-Darwin-arm64"
-url_api = "https://api.github.com/repos/getsentry/sentry-cli/releases/assets/568158233"
+checksum = "sha256:fb14923cff95ee5192459e56169b1278bcea575817702b549d3f9c34c25e09f4"
+checksum_source = "mise-versions"
+url = "https://github.com/getsentry/sentry-cli/releases/download/3.8.4/sentry-cli-Darwin-arm64"
+url_api = "https://api.github.com/repos/getsentry/sentry-cli/releases/assets/847534867"
 
 [tools.sentry."platforms.macos-x64"]
-checksum = "sha256:279c795b15de7a76106d30b6611b7942b1a97323307327bafc18335f10384c4d"
-url = "https://github.com/getsentry/sentry-cli/releases/download/3.8.0/sentry-cli-Darwin-x86_64"
-url_api = "https://api.github.com/repos/getsentry/sentry-cli/releases/assets/568158237"
+checksum = "sha256:11689b71943f38ea669d53b539a6ce863eff21605e52243deca164893c04ed75"
+checksum_source = "mise-versions"
+url = "https://github.com/getsentry/sentry-cli/releases/download/3.8.4/sentry-cli-Darwin-x86_64"
+url_api = "https://api.github.com/repos/getsentry/sentry-cli/releases/assets/847534870"
 
 [[tools.shellcheck]]
 version = "0.12.0"

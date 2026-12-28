@@ -20,11 +20,11 @@
   },
   "devDependencies": {
     "@jest/globals": "30.5.2",
-    "@testing-library/react-native": "14.1.0"
+    "@testing-library/react-native": "14.1.1"
   },
   "peerDependencies": {
     "moment": "^2.31.0",
-    "moment-timezone": "^0.6.5",
+    "moment-timezone": "^0.6.6",
     "react": "catalog:",
     "react-native": "catalog:"
   }
