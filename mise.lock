@@ -147,10 +147,10 @@ backend = "npm:@changesets/cli"
 specifiers = ["3.2.0"]
 
 [[tools."npm:flakiness"]]
-version = "0.348.0"
-aube = { path = ".mise/locks/npm-flakiness/0.348.0~da344f14", digest = "sha256:50d7190aba3270a36ecf2d026c73c68eb608a3db72e6bbf118ecf74e1c9f2134" }
+version = "0.349.0"
+aube = { path = ".mise/locks/npm-flakiness/0.349.0~da344f14", digest = "sha256:06078ed110f1996805bbd516c3c2eb0dea4a1e887bd213b99adbd7235679e8c8" }
 backend = "npm:flakiness"
-specifiers = ["0.348.0"]
+specifiers = ["0.349.0"]
 
 [tools."npm:flakiness".options]
 allow_low_downloads = "true"

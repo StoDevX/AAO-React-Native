@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       flakiness:
-        specifier: 0.348.0
-        version: 0.348.0(zod@4.6.7)
+        specifier: 0.349.0
+        version: 0.349.0(zod@4.6.7)
 
 packages:
 
@@ -77,8 +77,8 @@ packages:
   emoji-regex@10.6.0:
     resolution: {integrity: sha512-toUI84YS5YmxW219erniWD0CIVOo46xGKColeNQRgOzDorgBi1v4D71/OFzgD9GO2UGKIv1C3Sp8DAn0+j5w7A==}
 
-  flakiness@0.348.0:
-    resolution: {integrity: sha512-VXz3jzpuLuG9wT9YYlg431eVBwYX5Mhjm01W2ThcOI0iIIe/ztF7s0xAzWZZNjpUeDV/EmJkmpp8msEDXokfIg==}
+  flakiness@0.349.0:
+    resolution: {integrity: sha512-kOqmAPmhsKVScHS87bto5Zp1u84pxCqkxzZRjV3AlTwQ2R8FDSFcXQzr74RDAnDTXbl7V/2VZEk93hi+sKF7qw==}
     hasBin: true
 
   get-east-asian-width@1.7.0:
@@ -238,7 +238,7 @@ snapshots:
 
   emoji-regex@10.6.0: {}
 
-  flakiness@0.348.0(zod@4.6.7):
+  flakiness@0.349.0(zod@4.6.7):
     dependencies:
       '@flakiness/flakiness-report': 0.36.0(zod@4.6.7)
       '@flakiness/sdk': 3.6.0(@flakiness/flakiness-report@0.36.0(zod@4.6.7))
