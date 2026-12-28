@@ -153,7 +153,37 @@ pkgs.lib.makeScope pkgs.newScope (self: {
       "ReactNativeEnrichedMarkdown/RCTComponentViewHelpers.h"
     ];
   };
-  debug-swift = self.callPackage ./packages/debug-swift { };
+  prebuilt-package = self.callPackage ./packages/prebuilt.nix { };
+  # Likewise for Swift packages.
+  native-packages = [
+    self.package-debug-swift
+    self.package-kickstart
+  ];
+  package-debug-swift = self.prebuilt-package {
+    package = "DebugSwift";
+    modules = [
+      {
+        name = "DebugSwift";
+        path = "DebugSwift";
+      }
+    ];
+    resources = "DebugSwift/Resources";
+  };
+  package-kickstart = self.prebuilt-package {
+    package = "KickstartSDK";
+    product = "KickstartSignal";
+    modules = [
+      {
+        name = "KickstartShared";
+        path = "Sources/KickstartShared";
+      }
+      {
+        name = "KickstartSignal";
+        path = "Sources/KickstartSignal";
+      }
+    ];
+    resources = "Sources/KickstartSignal/Resources";
+  };
   app = self.callPackage ./app.nix { };
   javascript = self.callPackage ./javascript.nix { };
   simulator-app = self.callPackage ./simulator-app.nix { };

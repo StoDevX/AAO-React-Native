@@ -6,7 +6,7 @@
   nodejs_24,
   unzip,
   ios-env,
-  debug-swift,
+  native-packages,
   native-pods,
   project,
   swift-dependencies,
@@ -65,10 +65,12 @@ stdenvNoCC.mkDerivation {
     directory = "DerivedData/SourcePackages";
   }
   + ''
-    # Compiled already, in place of its source
-    rm -rf DerivedData/SourcePackages/checkouts/DebugSwift
-    cp -r ${debug-swift} DerivedData/SourcePackages/checkouts/DebugSwift
-    chmod -R u+w DerivedData/SourcePackages/checkouts/DebugSwift
+    # Compiled already, in place of their source
+    ${lib.concatMapStrings (built: ''
+      rm -rf DerivedData/SourcePackages/checkouts/${built.package}
+      cp -r ${built} DerivedData/SourcePackages/checkouts/${built.package}
+      chmod -R u+w DerivedData/SourcePackages/checkouts/${built.package}
+    '') native-packages}
   '';
 
   buildPhase = ''
