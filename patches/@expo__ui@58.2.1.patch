@@ -1,5 +1,5 @@
 diff --git a/android/src/main/java/expo/modules/ui/ModalBottomSheetView.kt b/android/src/main/java/expo/modules/ui/ModalBottomSheetView.kt
-index 9ca09321e7068ced9a490fdd06dac7a2d8ec3949..b77778bd67b97405c16929426b7f51a515c08458 100644
+index d43f4db..96ac200 100644
 --- a/android/src/main/java/expo/modules/ui/ModalBottomSheetView.kt
 +++ b/android/src/main/java/expo/modules/ui/ModalBottomSheetView.kt
 @@ -8,6 +8,9 @@ import android.content.Context
@@ -9,10 +9,10 @@ index 9ca09321e7068ced9a490fdd06dac7a2d8ec3949..b77778bd67b97405c16929426b7f51a5
 +import androidx.activity.ComponentActivity
 +import androidx.activity.ComponentDialog
 +import androidx.activity.OnBackPressedCallback
+ import androidx.compose.foundation.layout.WindowInsets
  import androidx.compose.material3.BottomSheetDefaults
  import androidx.compose.material3.ExperimentalMaterial3Api
- import androidx.compose.material3.MaterialTheme
-@@ -94,6 +97,33 @@ private fun ForwardKeyEventsToActivity(activity: Activity?) {
+@@ -97,6 +100,33 @@ private fun ForwardKeyEventsToActivity(activity: Activity?) {
    }
  }
  
@@ -46,7 +46,7 @@ index 9ca09321e7068ced9a490fdd06dac7a2d8ec3949..b77778bd67b97405c16929426b7f51a5
  @Composable
  fun FunctionalComposableScope.ModalBottomSheetContent(
    props: ModalBottomSheetViewProps,
-@@ -177,6 +207,7 @@ fun FunctionalComposableScope.ModalBottomSheetContent(
+@@ -190,6 +220,7 @@ fun FunctionalComposableScope.ModalBottomSheetContent(
      modifier = ModifierRegistry.applyModifiers(props.modifiers, appContext, composableScope, globalEventDispatcher)
    ) {
      ForwardKeyEventsToActivity(appContext.currentActivity)
@@ -55,7 +55,7 @@ index 9ca09321e7068ced9a490fdd06dac7a2d8ec3949..b77778bd67b97405c16929426b7f51a5
    }
  
 diff --git a/android/src/main/java/expo/modules/ui/ModifierRegistry.kt b/android/src/main/java/expo/modules/ui/ModifierRegistry.kt
-index 68b3df6d42fd65a982c3926e5500f5e9e06e7a56..bdf195ffe266e0568c1bb5fa1d026a4bad6f1480 100644
+index 06f0d59..4787baf 100644
 --- a/android/src/main/java/expo/modules/ui/ModifierRegistry.kt
 +++ b/android/src/main/java/expo/modules/ui/ModifierRegistry.kt
 @@ -22,6 +22,7 @@ import androidx.compose.foundation.clickable
@@ -125,7 +125,7 @@ index 68b3df6d42fd65a982c3926e5500f5e9e06e7a56..bdf195ffe266e0568c1bb5fa1d026a4b
  // Color animation specs reuse the JS `$type` shape from `@expo/ui/jetpack-compose/modifiers/animation` (spring / tween / snap).
  // Keyframes are float-only and aren't supported for colors.
  private fun parseColorAnimationSpec(raw: Any?): AnimationSpec<androidx.compose.ui.graphics.Color>? {
-@@ -551,6 +588,58 @@ object ModifierRegistry {
+@@ -559,6 +596,58 @@ object ModifierRegistry {
        }
      }
  
@@ -185,7 +185,7 @@ index 68b3df6d42fd65a982c3926e5500f5e9e06e7a56..bdf195ffe266e0568c1bb5fa1d026a4b
        val params = recordFromMap<BorderParams>(map, appContext)
        params.borderColor?.let { borderColor ->
 diff --git a/build/jetpack-compose/modifiers/index.d.ts b/build/jetpack-compose/modifiers/index.d.ts
-index 0decc53cc54b04316c0809b509df3b4a07d984b4..08be8ba5b7aaa0a2bec13234206f1f17f15ad634 100644
+index 2381c8e..b7caadd 100644
 --- a/build/jetpack-compose/modifiers/index.d.ts
 +++ b/build/jetpack-compose/modifiers/index.d.ts
 @@ -104,6 +104,52 @@ export declare const offset: (x: number, y: number) => import("./createModifier"
@@ -242,7 +242,7 @@ index 0decc53cc54b04316c0809b509df3b4a07d984b4..08be8ba5b7aaa0a2bec13234206f1f17
   * Adds a border around the view.
   * @param borderWidth - Border width in dp.
 diff --git a/build/jetpack-compose/modifiers/index.js b/build/jetpack-compose/modifiers/index.js
-index e174ad8eb7469299251c29f6641c10cd8ed452bf..59c1ff01fde35ca3a54e515bfffb0532b35036d6 100644
+index 6c90b43..affef98 100644
 --- a/build/jetpack-compose/modifiers/index.js
 +++ b/build/jetpack-compose/modifiers/index.js
 @@ -122,6 +122,48 @@ export { animated, spring, tween, snap, keyframes } from './animation';
@@ -294,54 +294,9 @@ index e174ad8eb7469299251c29f6641c10cd8ed452bf..59c1ff01fde35ca3a54e515bfffb0532
  /**
   * Adds a border around the view.
   * @param borderWidth - Border width in dp.
-diff --git a/build/swift-ui/ContentUnavailableView/index.d.ts b/build/swift-ui/ContentUnavailableView/index.d.ts
-index eacb35e0a7a25f379e02ddeb2d45377a329e3f6e..06bd61cb5ac8d86c02c61c92cbfbb2b186756410 100644
---- a/build/swift-ui/ContentUnavailableView/index.d.ts
-+++ b/build/swift-ui/ContentUnavailableView/index.d.ts
-@@ -13,6 +13,11 @@ export interface ContentUnavailableViewProps extends CommonViewModifierProps {
-      * Description of why the content is not available.
-      */
-     description?: string;
-+    /**
-+     * Controls the user can act on, drawn under the description -- typically a
-+     * single button that retries.
-+     */
-+    actions?: React.ReactNode;
- }
- /**
-  * Displays a native Swift UI ContentUnavailableView.
-diff --git a/build/swift-ui/ContentUnavailableView/index.js b/build/swift-ui/ContentUnavailableView/index.js
-index cb82ad470d8f3fac3fb0e69013a64c774a4b3ba0..f8ad5d85ebd5a4ddaf6c6eed965908aea3ef3c80 100644
---- a/build/swift-ui/ContentUnavailableView/index.js
-+++ b/build/swift-ui/ContentUnavailableView/index.js
-@@ -1,9 +1,10 @@
- import { jsx as _jsx } from "react/jsx-runtime";
- import { requireNativeView } from 'expo';
-+import { Slot } from '../SlotView';
- import { createViewModifierEventListener } from '../modifiers/utils';
- const ContentUnavailableViewNativeView = requireNativeView('ExpoUI', 'ContentUnavailableView');
- function transformContentUnavailableViewProps(props) {
--    const { modifiers, ...restProps } = props;
-+    const { modifiers, actions: _actions, ...restProps } = props;
-     return {
-         modifiers,
-         ...modifiers ? createViewModifierEventListener(modifiers) : undefined,
-@@ -16,7 +17,11 @@ function transformContentUnavailableViewProps(props) {
-  * @platform tvos 17.0+
-  */ export function ContentUnavailableView(props) {
-     return /*#__PURE__*/ _jsx(ContentUnavailableViewNativeView, {
--        ...transformContentUnavailableViewProps(props)
-+        ...transformContentUnavailableViewProps(props),
-+        children: props.actions ? /*#__PURE__*/ _jsx(Slot, {
-+            name: "actions",
-+            children: props.actions
-+        }) : null
-     });
- }
- 
 diff --git a/build/swift-ui/HangingText/index.d.ts b/build/swift-ui/HangingText/index.d.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..d08232a073aef5a8f011f7ce4e26ceaada54d8d5
+index 0000000..d08232a
 --- /dev/null
 +++ b/build/swift-ui/HangingText/index.d.ts
 @@ -0,0 +1,40 @@
@@ -387,7 +342,7 @@ index 0000000000000000000000000000000000000000..d08232a073aef5a8f011f7ce4e26ceaa
 +export declare function HangingText({ children, modifiers, ...props }: HangingTextProps): import("react/jsx-runtime").JSX.Element;
 diff --git a/build/swift-ui/HangingText/index.js b/build/swift-ui/HangingText/index.js
 new file mode 100644
-index 0000000000000000000000000000000000000000..ac66d3a43bc5b7595f76132c7dac76b8092a167c
+index 0000000..ac66d3a
 --- /dev/null
 +++ b/build/swift-ui/HangingText/index.js
 @@ -0,0 +1,17 @@
@@ -409,21 +364,21 @@ index 0000000000000000000000000000000000000000..ac66d3a43bc5b7595f76132c7dac76b8
 +    });
 +}
 diff --git a/build/swift-ui/RNHostView.js b/build/swift-ui/RNHostView.js
-index 4b5e4ecfb7dcec4d01c9508bd785b296c273a672..5a7042f74ed5a99034234ff9a0758dfb97bfadc4 100644
+index 77c9c76..c4e8a04 100644
 --- a/build/swift-ui/RNHostView.js
 +++ b/build/swift-ui/RNHostView.js
-@@ -17,7 +17,8 @@ export function RNHostView({ matchContents, ...props }) {
+@@ -17,7 +17,8 @@ export function RNHostView({ matchContents, boundedByHost, ...props }) {
          layoutRoot: layoutRoot,
          matchContentsHorizontal: matchContentsHorizontal,
          matchContentsVertical: matchContentsVertical,
 -        expoInternalSizeFromChildren: matchContentsHorizontal || matchContentsVertical,
 +        // expoInternalSizeFromChildren is left off: with it set, ExpoViewShadowNode
 +        // measures the hosted content with no width limit (expo/expo#50216).
+         expoInternalBoundedByHost: boundedByHost,
          // `matchContents` can only be used once on mount
          // So we force unmount when it changes to prevent unexpected layout
-         key: `${matchContentsHorizontal}-${matchContentsVertical}`
 diff --git a/build/swift-ui/TabView/index.d.ts b/build/swift-ui/TabView/index.d.ts
-index 8b5f6dbe4789075fa1f5caf1a2a1f3806dcfe3c0..ae52c4e56432fb950b2ca04f89a843ad10aa3ebe 100644
+index 8b5f6db..ae52c4e 100644
 --- a/build/swift-ui/TabView/index.d.ts
 +++ b/build/swift-ui/TabView/index.d.ts
 @@ -15,6 +15,13 @@ export interface TabViewProps extends CommonViewModifierProps {
@@ -441,7 +396,7 @@ index 8b5f6dbe4789075fa1f5caf1a2a1f3806dcfe3c0..ae52c4e56432fb950b2ca04f89a843ad
       * `<TabView.Tab>` elements defining the pages.
       */
 diff --git a/build/swift-ui/TabView/index.js b/build/swift-ui/TabView/index.js
-index 0e8cc33d3b19e7a206672f765f15d589572d2c03..86a94529a1f0334ff20ea75019cbb19a43a20ba7 100644
+index 0e8cc33..86a9452 100644
 --- a/build/swift-ui/TabView/index.js
 +++ b/build/swift-ui/TabView/index.js
 @@ -4,12 +4,13 @@ import { createViewModifierEventListener } from '../modifiers/utils';
@@ -461,7 +416,7 @@ index 0e8cc33d3b19e7a206672f765f15d589572d2c03..86a94529a1f0334ff20ea75019cbb19a
  }
  /**
 diff --git a/build/swift-ui/index.d.ts b/build/swift-ui/index.d.ts
-index abf47ae882861880e8206b8fa077318800d76ba9..63edc5d1e7e56ab16fa36d3096d7c4b753a2c4a0 100644
+index abf47ae..63edc5d 100644
 --- a/build/swift-ui/index.d.ts
 +++ b/build/swift-ui/index.d.ts
 @@ -10,6 +10,7 @@ export * from './ControlGroup';
@@ -473,7 +428,7 @@ index abf47ae882861880e8206b8fa077318800d76ba9..63edc5d1e7e56ab16fa36d3096d7c4b7
  export * from './Form';
  export * from './Gauge';
 diff --git a/build/swift-ui/index.js b/build/swift-ui/index.js
-index 96ca69155a7770d5e8f9096b1ce27e8e294f8dda..dab6ae341d02d5b75f15495f7a1efe81d18917e4 100644
+index 96ca691..dab6ae3 100644
 --- a/build/swift-ui/index.js
 +++ b/build/swift-ui/index.js
 @@ -10,6 +10,7 @@ export * from './ControlGroup';
@@ -484,57 +439,30 @@ index 96ca69155a7770d5e8f9096b1ce27e8e294f8dda..dab6ae341d02d5b75f15495f7a1efe81
  export * from './DisclosureGroup';
  export * from './Form';
  export * from './Gauge';
-diff --git a/build/swift-ui/modifiers/index.d.ts b/build/swift-ui/modifiers/index.d.ts
-index 0de5cd2557155bcb25ba88fc02e88478e3aa4547..b226d5a29a0aba94760763e77da8d7334e61cbe1 100644
---- a/build/swift-ui/modifiers/index.d.ts
-+++ b/build/swift-ui/modifiers/index.d.ts
-@@ -1113,6 +1113,17 @@ export declare const font: (params: {
-      * Dynamic Type setting.
-      */
-     textStyle?: "largeTitle" | "title" | "title2" | "title3" | "headline" | "subheadline" | "body" | "callout" | "footnote" | "caption" | "caption2";
-+    /**
-+     * Draws lowercase letters as small capitals, using the font's own small-cap
-+     * glyphs. Mirrors SwiftUI's `Font.smallCaps()`.
-+     */
-+    smallCaps?: boolean;
-+    /**
-+     * The space between lines of text in this font, relative to its standard
-+     * leading. Mirrors SwiftUI's `Font.leading(_:)`, so it scales with Dynamic
-+     * Type where a fixed `lineHeight` would not.
-+     */
-+    leading?: "standard" | "tight" | "loose";
- }) => ModifierConfig;
- /**
-  * A standard size for Dynamic Type, from `xSmall` through the five
 diff --git a/ios/ContentUnavailableView.swift b/ios/ContentUnavailableView.swift
-index 3e07eceecb782b3c924ee9e3d5ec20424ef7f491..190d26a536036f9be84322536ce92d80ea3243e1 100644
+index 56dc559..190d26a 100644
 --- a/ios/ContentUnavailableView.swift
 +++ b/ios/ContentUnavailableView.swift
-@@ -18,7 +18,21 @@ public struct ContentUnavailableView: ExpoSwiftUI.View {
- 
+@@ -19,9 +19,15 @@ public struct ContentUnavailableView: ExpoSwiftUI.View {
    public var body: some View {
      if #available(iOS 17.0, tvOS 17.0, *) {
--      SwiftUI.ContentUnavailableView(props.title, systemImage: props.systemImage, description: Text(props.description))
-+      SwiftUI.ContentUnavailableView {
+       SwiftUI.ContentUnavailableView {
+-        Label(props.title, systemImage: props.systemImage)
 +        if props.systemImage.isEmpty {
 +          Text(props.title)
 +        } else {
 +          Label(props.title, systemImage: props.systemImage)
 +        }
-+      } description: {
+       } description: {
+-        Text(props.description)
 +        if !props.description.isEmpty {
 +          Text(props.description)
 +        }
-+      } actions: {
-+        if let actions = props.children?.slot("actions") {
-+          actions
-+        }
-+      }
-     }
-   }
- }
+       } actions: {
+         if let actions = props.children?.slot("actions") {
+           actions
 diff --git a/ios/ExpoUIModule.swift b/ios/ExpoUIModule.swift
-index 265f3186bb9e52f5b8d1f7dc7a95fa12e593459b..542b407fa02f11e285fdcf81577490f0c3097bb9 100644
+index 265f318..542b407 100644
 --- a/ios/ExpoUIModule.swift
 +++ b/ios/ExpoUIModule.swift
 @@ -200,6 +200,7 @@ public final class ExpoUIModule: Module {
@@ -547,7 +475,7 @@ index 265f3186bb9e52f5b8d1f7dc7a95fa12e593459b..542b407fa02f11e285fdcf81577490f0
      ExpoUIView(BackgroundView.self)
 diff --git a/ios/HangingTextView.swift b/ios/HangingTextView.swift
 new file mode 100644
-index 0000000000000000000000000000000000000000..2c04f3920f054dfca5fc76d612c1c5249bfca635
+index 0000000..2c04f39
 --- /dev/null
 +++ b/ios/HangingTextView.swift
 @@ -0,0 +1,163 @@
@@ -714,60 +642,8 @@ index 0000000000000000000000000000000000000000..2c04f3920f054dfca5fc76d612c1c524
 +    }
 +  }
 +}
-diff --git a/ios/Modifiers/FontModifier.swift b/ios/Modifiers/FontModifier.swift
-index 094cee1a9b3ff97f38777c38d44f79391fa2c9db..1d0781d4dbe23301fe16195c15d69b67748e89a8 100644
---- a/ios/Modifiers/FontModifier.swift
-+++ b/ios/Modifiers/FontModifier.swift
-@@ -29,6 +29,20 @@ internal enum FontWeight: String, Enumerable {
-   }
- }
- 
-+internal enum FontLeading: String, Enumerable {
-+  case standard
-+  case tight
-+  case loose
-+
-+  func toSwiftUI() -> Font.Leading {
-+    switch self {
-+    case .standard: .standard
-+    case .tight: .tight
-+    case .loose: .loose
-+    }
-+  }
-+}
-+
- internal enum FontDesign: String, Enumerable {
-   case `default`
-   case rounded
-@@ -81,6 +95,8 @@ internal struct FontModifier: ViewModifier, Record {
-   @Field var weight: FontWeight?
-   @Field var design: FontDesign?
-   @Field var textStyle: FontTextStyle?
-+  @Field var smallCaps: Bool?
-+  @Field var leading: FontLeading?
- 
-   func body(content: Content) -> some View {
-     content.font(resolveFont())
-@@ -90,6 +106,17 @@ internal struct FontModifier: ViewModifier, Record {
-   // same `Font` as the view path, instead of a fixed-size `Font.custom` that
-   // drops `relativeTo` (Dynamic Type) and `weight`.
-   func resolveFont() -> Font {
-+    var font = resolveBaseFont()
-+    if smallCaps == true {
-+      font = font.smallCaps()
-+    }
-+    if let leading {
-+      font = font.leading(leading.toSwiftUI())
-+    }
-+    return font
-+  }
-+
-+  private func resolveBaseFont() -> Font {
-     if let family = family {
-       let baseSize = size ?? 17
-       var font: Font = if let textStyle = textStyle {
 diff --git a/ios/Modifiers/ScrollPositionModifier.swift b/ios/Modifiers/ScrollPositionModifier.swift
-index 2b9e034d0c6aff0255d44c36de08733ffca5e892..9f6733772e31741e848cfc70b970c5a259e6fbc9 100644
+index 2b9e034..9f67337 100644
 --- a/ios/Modifiers/ScrollPositionModifier.swift
 +++ b/ios/Modifiers/ScrollPositionModifier.swift
 @@ -37,16 +37,64 @@ private struct ScrollPositionWrapper<C: View>: View {
@@ -840,33 +716,10 @@ index 2b9e034d0c6aff0255d44c36de08733ffca5e892..9f6733772e31741e848cfc70b970c5a2
 +  }
  }
 diff --git a/ios/Modifiers/ViewModifierRegistry.swift b/ios/Modifiers/ViewModifierRegistry.swift
-index eac8fd514a73aa1052edffe1d84dc8c387b46bb2..d91f3ca57bc7912bed690fb86cff9a6d489a8f6e 100644
+index af2dac8..8e87d86 100644
 --- a/ios/Modifiers/ViewModifierRegistry.swift
 +++ b/ios/Modifiers/ViewModifierRegistry.swift
-@@ -43,6 +43,22 @@ internal struct CornerRadiusModifier: ViewModifier, Record {
-   }
- }
- 
-+/// Attaches the letter a native A-Z jumplist rail shows for this `Section`.
-+/// `sectionIndexLabel(_:)` is iOS 26+ only; below that this is a no-op, so the
-+/// list looks exactly as it did before the patch.
-+internal struct SectionIndexLabelModifier: ViewModifier, Record {
-+  @Field var label: String = ""
-+
-+  @ViewBuilder
-+  func body(content: Content) -> some View {
-+    if #available(iOS 26.0, *) {
-+      content.sectionIndexLabel(label)
-+    } else {
-+      content
-+    }
-+  }
-+}
-+
- internal struct ShadowModifier: ViewModifier, Record {
-   @Field var color: Color = .white
-   @Field var radius: CGFloat = 0
-@@ -519,6 +535,32 @@ internal struct OnAppearModifier: ViewModifier, Record {
+@@ -519,6 +519,32 @@ internal struct OnAppearModifier: ViewModifier, Record {
    }
  }
  
@@ -899,50 +752,7 @@ index eac8fd514a73aa1052edffe1d84dc8c387b46bb2..d91f3ca57bc7912bed690fb86cff9a6d
  internal struct OnDisappearModifier: ViewModifier, Record {
    var eventDispatcher: EventDispatcher?
  
-@@ -1187,6 +1229,23 @@ internal enum TextLinePattern: String, Enumerable {
-   case dashDotDot
- }
- 
-+@available(iOS 16.0, macOS 13.0, tvOS 16.0, *)
-+internal extension TextLinePattern {
-+  /// The SwiftUI pattern this maps to. `TextUnderLine` and `TextStrikeThrough`
-+  /// each still switch over all five cases inline, upstream's own code and
-+  /// left alone; the nested-`Text` arms below need the same mapping, so it is
-+  /// factored out here rather than written inline a third time.
-+  var lineStyle: Text.LineStyle.Pattern {
-+    switch self {
-+    case .solid: return .solid
-+    case .dash: return .dash
-+    case .dot: return .dot
-+    case .dashDot: return .dashDot
-+    case .dashDotDot: return .dashDotDot
-+    }
-+  }
-+}
-+
- internal struct TextUnderLine: ViewModifier, Record {
-   @Field var isActive: Bool = false
-   @Field var pattern: TextLinePattern = .solid
-@@ -1635,6 +1694,18 @@ public class ViewModifierRegistry {
-         return text.foregroundColor(color)
-       }
-       return text
-+    case "strikethrough":
-+      guard #available(iOS 16.0, macOS 13.0, tvOS 16.0, *),
-+            let modifier = try? TextStrikeThrough(from: params, appContext: appContext)
-+      else { return text }
-+      return text.strikethrough(
-+        modifier.isActive, pattern: modifier.pattern.lineStyle, color: modifier.color)
-+    case "underline":
-+      guard #available(iOS 16.0, macOS 13.0, tvOS 16.0, *),
-+            let modifier = try? TextUnderLine(from: params, appContext: appContext)
-+      else { return text }
-+      return text.underline(
-+        modifier.isActive, pattern: modifier.pattern.lineStyle, color: modifier.color)
-     default:
-       #if DEBUG
-       return Text(" ['\(type)' not supported for nested Text]").foregroundColor(.red)
-@@ -2496,6 +2567,14 @@ extension ViewModifierRegistry {
+@@ -2525,6 +2551,10 @@ extension ViewModifierRegistry {
        return try ListStyleModifier(from: params, appContext: appContext)
      }
  
@@ -950,15 +760,11 @@ index eac8fd514a73aa1052edffe1d84dc8c387b46bb2..d91f3ca57bc7912bed690fb86cff9a6d
 +      return try OpenURLActionModifier(from: params, appContext: appContext, eventDispatcher: eventDispatcher)
 +    }
 +
-+    register("sectionIndexLabel") { params, appContext, _ in
-+      return try SectionIndexLabelModifier(from: params, appContext: appContext)
-+    }
-+
-     register("moveDisabled") { params, appContext, _ in
-       return try MoveDisabledModifier(from: params, appContext: appContext)
+     register("sectionIndexLabel") { params, appContext, _ in
+       return try SectionIndexLabelModifier(from: params, appContext: appContext)
      }
 diff --git a/ios/TabView/TabView.swift b/ios/TabView/TabView.swift
-index 0d6fbf2c012bf394d32316e888ca11cf88187bee..1f976091f9fd05ed588bb99f41d27d61b8de0702 100644
+index de878a9..6b720df 100644
 --- a/ios/TabView/TabView.swift
 +++ b/ios/TabView/TabView.swift
 @@ -7,6 +7,7 @@ internal final class TabViewProps: UIBaseViewProps {
@@ -987,15 +793,21 @@ index 0d6fbf2c012bf394d32316e888ca11cf88187bee..1f976091f9fd05ed588bb99f41d27d61
        guard !didApplyDefaultSelection else { return }
        didApplyDefaultSelection = true
        if props.selection == nil {
-@@ -58,6 +63,7 @@ internal struct TabView: ExpoSwiftUI.View {
-         ) {
-           // The tab's own body does not run here, so publish its zero content origin on its content.
-           Self.tabContent(for: tab.props.children ?? [])
-+            .background(PagingScrollViewFinder(tracker: settle))
-             .publishZeroContentOrigin(tab.props.shadowNodeProxy)
+@@ -56,11 +61,13 @@ internal struct TabView: ExpoSwiftUI.View {
+         let item = if let assetName = tab.props.assetName {
+           SwiftUI.Tab(label, image: assetName, value: tab.props.value) {
+             Self.tabContent(for: tab.props.children ?? [])
++              .background(PagingScrollViewFinder(tracker: settle))
+               .publishZeroContentOrigin(tab.props.shadowNodeProxy)
+           }
+         } else {
+           SwiftUI.Tab(label, systemImage: tab.props.systemImage ?? "", value: tab.props.value) {
+             Self.tabContent(for: tab.props.children ?? [])
++              .background(PagingScrollViewFinder(tracker: settle))
+               .publishZeroContentOrigin(tab.props.shadowNodeProxy)
+           }
          }
- #if !os(tvOS)
-@@ -161,3 +167,84 @@ internal struct TabView: ExpoSwiftUI.View {
+@@ -167,3 +174,84 @@ internal struct TabView: ExpoSwiftUI.View {
      return nil
    }
  }
@@ -1081,7 +893,7 @@ index 0d6fbf2c012bf394d32316e888ca11cf88187bee..1f976091f9fd05ed588bb99f41d27d61
 +  }
 +}
 diff --git a/src/jetpack-compose/modifiers/index.ts b/src/jetpack-compose/modifiers/index.ts
-index 9ab09f9867e129561e1563787a6898425df58b2c..205d4cbae4c52d834d3115453345c24677255cda 100644
+index dfae852..c94994c 100644
 --- a/src/jetpack-compose/modifiers/index.ts
 +++ b/src/jetpack-compose/modifiers/index.ts
 @@ -162,6 +162,79 @@ export const offset = (x: number, y: number) => createModifier('offset', { x, y
