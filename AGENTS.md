@@ -77,6 +77,9 @@ These patterns are especially important in this codebase:
   `./with-alternate-icons.ts` — because Node strips the types and loads the
   result as ESM. For the same reason a plugin importing a type as a value
   breaks at runtime, so type imports there are `import type`.
+- The radio transcriber's pytest tests (`scripts/radio/transcribe/`) need a Mac,
+  for its `say` voices. Neither `mise run test` nor `agent:pre-commit` runs
+  them; the Radio Transcriber workflow does, when that folder changes.
 - Tests live adjacent to source files or in `__tests__/` directories
 - Mock native modules and external APIs
 - Descriptive test names; group with `describe` blocks
