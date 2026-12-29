@@ -1,5 +1,5 @@
-# The app and its UI tests, compiled for the simulator. It holds no JavaScript
-# yet, so it needs Metro or a bundle beside it to run.
+# The app, compiled for the simulator. It holds no JavaScript yet, so it needs
+# Metro or a bundle beside it to run.
 {
   lib,
   stdenvNoCC,
@@ -95,22 +95,19 @@ stdenvNoCC.mkDerivation {
   buildPhase = ''
     runHook preBuild
     export NODE_OPTIONS="--require=$IOS_HOME/.local/share/x86sim/tools/dev/cocoapods/node-linux.js"
-    ios-env xcodebuild build-for-testing \
+    ios-env xcodebuild build \
       -workspace ios/AllAboutAnything.xcworkspace -scheme AllAboutAnything \
       -configuration Debug -sdk iphonesimulator \
       -derivedDataPath "$PWD/DerivedData" \
       -disableAutomaticPackageResolution \
-      -only-testing:AllAboutAnythingUITests \
       CODE_SIGN_IDENTITY= CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
     runHook postBuild
   '';
 
   installPhase = ''
     runHook preInstall
-    mkdir $out
-    cp -r DerivedData/Build/Products/*.xctestrun $out/
-    mkdir $out/Debug-iphonesimulator
-    cp -r DerivedData/Build/Products/Debug-iphonesimulator/*.app $out/Debug-iphonesimulator/
+    mkdir -p $out/Debug-iphonesimulator
+    cp -r DerivedData/Build/Products/Debug-iphonesimulator/AllAboutAnything.app $out/Debug-iphonesimulator/
     runHook postInstall
   '';
   dontFixup = true;

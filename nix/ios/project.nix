@@ -58,7 +58,6 @@ stdenvNoCC.mkDerivation {
       ../../pnpm-workspace.yaml
       ../../react-native.config.js
       ../../tsconfig.json
-      ../../uitests
     ];
   };
 
@@ -129,6 +128,8 @@ stdenvNoCC.mkDerivation {
       substituteInPlace "$scanner" --replace-fail 'timeout: 5000' 'timeout: 120000'
     done
 
+    # The UI tests are compiled apart (see uitests.nix), so their target is empty.
+    mkdir uitests
     cp -r ios/ci_scripts "$TMPDIR/ci_scripts"
     ios-env expo prebuild --platform ios --clean --no-install
     cp -r "$TMPDIR/ci_scripts" ios/

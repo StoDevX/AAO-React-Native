@@ -27,6 +27,7 @@ stdenvNoCC.mkDerivation {
         ../../macos
         ../../nix
         ../../uitests
+        (lib.fileset.fileFilter (file: file.hasExt "swift") ../../modules)
       ]
     );
   };
