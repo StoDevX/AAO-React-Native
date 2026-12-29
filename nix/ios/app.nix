@@ -130,7 +130,7 @@ stdenvNoCC.mkDerivation {
     printf 'APPL????' >"$app/PkgInfo"
     chmod -R u+w "$app"
     GEM_HOME=${cocoapods}/gems GEM_PATH=${cocoapods}/gems swift-env ${cocoapods}/ruby/bin/ruby \
-      ${./app-resources.rb} ${project}/ios ${icons}/Info.plist /build/source "$app"
+      ${./app-resources.rb} ${project}/ios ${icons}/Info.plist "$(cat ${project}/made-in)" "$app"
 
     # The packages' own resources, which SwiftPM would name for them
     ${lib.concatMapStrings (package: ''

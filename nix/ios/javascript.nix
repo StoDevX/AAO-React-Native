@@ -1,5 +1,6 @@
 # The app's JavaScript and the images it loads, bundled as `mise run bundle:ios`
-# does for the UI tests in CI.
+# does for the UI tests in CI. That is a build for testing: Metro takes a
+# `.mock.ts` file over the one it stands in for, so Sentry never starts.
 {
   lib,
   stdenvNoCC,
@@ -10,7 +11,7 @@
   writableTmpDirAsHomeHook,
   zstd,
   npm-packages,
-  variant ? "aao",
+  variant,
 }:
 stdenvNoCC.mkDerivation {
   name = "all-about-olaf-javascript";

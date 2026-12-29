@@ -6,9 +6,16 @@
   runCommand,
   actool,
   x86sim-env,
-  primary ? "windmill",
+  variant,
 }:
 let
+  # `ios.icon` in app.config.ts. Only the one variant has been built this way.
+  primary =
+    {
+      aao = "windmill";
+    }
+    .${variant} or (throw "nix/ios/icons.nix does not know the icon of the app variant ${variant}");
+
   # Only what goes into the catalog, by the names plugins/with-alternate-icons.ts
   # and with-custom-symbols.ts look for
   source = lib.cleanSourceWith {

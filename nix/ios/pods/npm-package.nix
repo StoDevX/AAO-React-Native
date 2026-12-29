@@ -9,7 +9,10 @@
 let
   root = ../../..;
   lock = builtins.readFile (root + "/pnpm-lock.yaml");
-  importers = lib.head (lib.splitString "\npackages:\n" lock);
+  # What the app itself asks for, which comes before its modules
+  app = lib.head (
+    lib.splitString "\n\n  modules/" (lib.head (lib.splitString "\npackages:\n" lock))
+  );
   packages = lib.head (lib.splitString "\nsnapshots:\n" (lib.last (lib.splitString "\npackages:\n" lock)));
 in
 name:
@@ -22,13 +25,16 @@ let
     );
   found = map read (lib.tail (lib.splitString "\n  ${key}" packages));
   # Where the lockfile holds more than one version, the one the app asks for
-  asked = lib.head (
-    builtins.match "        version: ([^(]+).*" (
-      lib.elemAt (lib.splitString "\n" (
-        lib.elemAt (lib.splitString "\n      ${if lib.hasPrefix "@" name then "'${name}'" else name}:\n" importers) 1
-      )) 1
-    )
-  );
+  entries = lib.splitString "\n      ${if lib.hasPrefix "@" name then "'${name}'" else name}:\n" app;
+  asked =
+    if lib.length entries < 2 then
+      null
+    else
+      lib.head (
+        builtins.match "        version: ([^(]+).*" (
+          lib.elemAt (lib.splitString "\n" (lib.elemAt entries 1)) 1
+        )
+      );
   chosen =
     if lib.length found == 1 then
       lib.head found

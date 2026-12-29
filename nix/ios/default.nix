@@ -8,6 +8,9 @@
 pkgs.lib.makeScope pkgs.newScope (self: {
   inherit nix2container xcode-xip;
 
+  # The app to build, as APP_VARIANT names it
+  variant = "aao";
+
   x86sim = pkgs.appimageTools.extract {
     pname = "x86sim";
     version = "0.21.0";

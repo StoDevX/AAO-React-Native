@@ -137,11 +137,16 @@ stdenvNoCC.mkDerivation {
     cat prefix.pch $objcxxPath >shared-objcxx.h
     cat prefix.pch $cxxPath >shared-cxx.h
     swift-env $objcxx -x objective-c++-header shared-objcxx.h -o shared-objcxx.pch &
+    headers=($!)
     swift-env $cxx -x c++-header shared-cxx.h -o shared-cxx.pch &
+    headers+=($!)
     swift-env $objc -x objective-c-header prefix.pch -o shared-objc.pch &
-    wait -n
-    wait -n
-    wait -n
+    headers+=($!)
+    # One at a time, since a bare wait hides a failure and `wait -n` fails if
+    # they have all finished.
+    for compiler in "''${headers[@]}"; do
+      wait "$compiler"
+    done
 
     cat >compile <<COMPILE
     case "\$1" in

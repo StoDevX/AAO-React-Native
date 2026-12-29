@@ -18,7 +18,7 @@
   pod-downloads,
   swift-modules,
   x86sim-env,
-  variant ? "aao",
+  variant,
 }:
 let
   # Nix's sandbox has no lookup service for ios-env to hide.
@@ -48,8 +48,15 @@ stdenvNoCC.mkDerivation {
       ../../assets
       ../../ios/ci_scripts
       ../../ios_scripts
+      # Which app.config.ts imports
+      ../../modules/colors/adaptive-colors.json
       (lib.fileset.fileFilter (
-        file: !(file.hasExt "ts" || file.hasExt "tsx" || file.hasExt "swift")
+        file:
+        file.hasExt "podspec"
+        || lib.elem file.name [
+          "expo-module.config.json"
+          "package.json"
+        ]
       ) ../../modules)
       ../../package.json
       ../../patches
@@ -160,6 +167,8 @@ stdenvNoCC.mkDerivation {
     # pnpm's own records, which hold the time and a temporary path
     rm node_modules/.modules.yaml node_modules/.pnpm-workspace-state-v1.json
     cp -a . $out
+    # Some of its files name the folder it was made in.
+    echo "$PWD" >$out/made-in
     runHook postInstall
   '';
   # Xcode's files and other packages' scripts; nothing here is Nix's to fix.

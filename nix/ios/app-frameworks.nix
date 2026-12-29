@@ -39,7 +39,7 @@ runCommand "app-frameworks" { } ''
     path="$(sed -n "s|^install_xcframework \"\''${PODS_ROOT}/\([^\"]*/$name\.xcframework\)\".*|\1|p" "$support/$pod/$pod-xcframeworks.sh" | sort -u)"
     # Some are links into the folder the project was made in.
     if [ -L "$pods/$path" ]; then
-      found="$(readlink "$pods/$path" | sed 's|^/build/source/|${project}/|')"
+      found="$(readlink "$pods/$path" | sed "s|^$(cat ${project}/made-in)/|${project}/|")"
     else
       found="$pods/$path"
     fi
