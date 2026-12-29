@@ -1,0 +1,38 @@
+{
+  "pnpm": {
+    "all-about-olaf": {
+      "source": "mw9fxvn9a9d3ajlbxzj6yq2gggi0z336-source",
+      "hash": "sha256-3AMwmKtPeAD6fqLI6Rc8SYSDlChzDnXD1j5Hmq0f2gY="
+    },
+    "changeset": {
+      "source": "ga5l4nx3cj5pmvmyrl5ra88g2vjd929k-changeset-lock",
+      "hash": "sha256-1rbV7OGzkZs1flyZOPJyU1qlhw/qZmNS5vf+i0ugvyQ="
+    },
+    "flakiness": {
+      "source": "pc87jghrbqk32glr0xb73v6279g04qhb-flakiness-lock",
+      "hash": "sha256-XiZZX423An86csPpWGx+bXr66n1aNeqNibsp93wq2eE="
+    },
+    "source-map-explorer": {
+      "source": "3xf953kkp7axzs12wq1yp072yrych022-source-map-explorer-lock",
+      "hash": "sha256-kc173LizfuH00ruRN79Ywm7cTNHzpAsWqyxtuGC45gc="
+    }
+  },
+  "downloads": {
+    "react-native": {
+      "version": "0.88.2",
+      "hash": "sha256-LWXtvVKY362GufR+FJ3DdWDsZVWVJ4su/ujZ5kCxALc="
+    },
+    "react-native-dependencies": {
+      "version": "0.88.2",
+      "hash": "sha256-M33t3Rar8qlpjgyWFnELVdXAltpadN/BbvZcy6MKTVA="
+    },
+    "hermes": {
+      "version": "260318099.0.5",
+      "hash": "sha256-ySwUemaOM0mwQfJ+RXhZ6A1QUS3Aqk2SQZh7TGRnViU="
+    },
+    "sentry-cocoa": {
+      "version": "9.30.1",
+      "hash": "sha256-v2vCMIufHRHMDVrVoyTb4wCvo3yDkYCey23TdY+nKOI="
+    }
+  }
+}

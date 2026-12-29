@@ -33,11 +33,19 @@
         xcode-xip = xcodeFor system;
       });
 
-      # Intel only: x86sim's release is.
-      legacyPackages.x86_64-linux.ios = import ./nix/ios {
-        pkgs = nixpkgs.legacyPackages.x86_64-linux;
-        xcode-xip = xcodeFor "x86_64-linux";
-        inherit (nix2container.packages.x86_64-linux) nix2container;
-      };
+      legacyPackages = forEachSystem (
+        pkgs:
+        {
+          npm-tools = pkgs.callPackage ./nix/npm-tools.nix { };
+        }
+        # Intel only: x86sim's release is.
+        // nixpkgs.lib.optionalAttrs (pkgs.system == "x86_64-linux") {
+          ios = import ./nix/ios {
+            inherit pkgs;
+            xcode-xip = xcodeFor pkgs.system;
+            inherit (nix2container.packages.${pkgs.system}) nix2container;
+          };
+        }
+      );
     };
 }

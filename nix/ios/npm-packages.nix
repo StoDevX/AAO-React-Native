@@ -19,5 +19,5 @@ fetchPnpmDeps {
       (lib.fileset.fileFilter (file: file.name == "package.json") ../../modules)
     ];
   };
-  hash = "sha256-3AMwmKtPeAD6fqLI6Rc8SYSDlChzDnXD1j5Hmq0f2gY=";
+  inherit ((lib.importJSON ../pins.json).pnpm.all-about-olaf) hash;
 }

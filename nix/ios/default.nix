@@ -250,7 +250,14 @@ pkgs.lib.makeScope pkgs.newScope (self: {
   app = self.callPackage ./app.nix { };
   javascript = self.callPackage ./javascript.nix { };
   simulator-app = self.callPackage ./simulator-app.nix { };
-  pod-downloads = import ./pod-downloads.nix { inherit (pkgs) fetchurl runCommand unzip; };
+  pod-downloads = import ./pod-downloads.nix {
+    inherit (pkgs)
+      lib
+      fetchurl
+      runCommand
+      unzip
+      ;
+  };
   cocoapods = self.callPackage ./cocoapods.nix { };
   iphone-python = self.callPackage ./iphone-python.nix { };
 
