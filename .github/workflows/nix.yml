@@ -1,0 +1,131 @@
+# Builds the iOS app on Linux with Nix, from a private cache on a tailnet. The
+# cache holds Apple's SDK, so nothing here goes to an artifact or GitHub's
+# cache. It is not a required check: the cache's machine may be offline.
+name: Nix
+
+on:
+  push: {branches: [master]}
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # A master run pushes what it built, so let it finish.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
+jobs:
+  simulator-app:
+    name: Simulator App
+    # A fork gets no secrets. Renovate's branches fail until someone runs
+    # `mise run update-nix` on them.
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+      !startsWith(github.head_ref, 'renovate/'))
+    runs-on: ubuntu-26.04
+    timeout-minutes: 350
+    # Only master may use nix-cache-write, whose key can push.
+    environment: ${{ github.ref == 'refs/heads/master' && 'nix-cache-write' || 'nix-cache-read' }}
+    permissions:
+      contents: read
+      id-token: write # Proves this run's identity to Tailscale
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Free disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /usr/share/swift \
+            /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      # The toolchain runs bubblewrap inside Nix's sandbox.
+      - name: Allow unprivileged user namespaces
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+
+      - name: Join the tailnet
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          audience: ${{ secrets.TS_AUDIENCE }}
+          tags: tag:aao-ci
+          ping: ${{ secrets.CACHE_HOST }},${{ secrets.NAS_HOST }}
+          use-cache: 'false'
+          log-mode: quiet
+
+      # Nix's daemon does the downloading, so it needs the credentials.
+      - name: Add the caches
+        env:
+          CACHE_HOST: ${{ secrets.CACHE_HOST }}
+          CACHE_KEY_ID: ${{ secrets.CACHE_KEY_ID }}
+          CACHE_SECRET_KEY: ${{ secrets.CACHE_SECRET_KEY }}
+          CACHE_PUBLIC_KEYS: ${{ secrets.CACHE_PUBLIC_KEYS }}
+          NAS_HOST: ${{ secrets.NAS_HOST }}
+          NAS_HOST_KEY: ${{ secrets.NAS_HOST_KEY }}
+          NAS_SSH_KEY: ${{ secrets.NAS_SSH_KEY }}
+        run: |
+          umask 077
+          # Nix prints the key's "=" as "%3D", which GitHub's own masking misses.
+          echo "::add-mask::${NAS_HOST_KEY%%=*}"
+          printf '%s\n' "$NAS_SSH_KEY" | sudo tee /etc/nix/nas-ssh-key >/dev/null
+          printf 'AWS_ACCESS_KEY_ID=%s\nAWS_SECRET_ACCESS_KEY=%s\n' "$CACHE_KEY_ID" "$CACHE_SECRET_KEY" |
+            sudo tee /etc/nix/cache.env >/dev/null
+          sudo chmod 600 /etc/nix/nas-ssh-key /etc/nix/cache.env
+          sudo mkdir -p /etc/systemd/system/nix-daemon.service.d
+          printf '[Service]\nEnvironmentFile=/etc/nix/cache.env\n' |
+            sudo tee /etc/systemd/system/nix-daemon.service.d/cache.conf >/dev/null
+          sudo tee -a /etc/nix/nix.conf >/dev/null <<EOF
+          extra-substituters = s3://aao-nix?endpoint=https://$CACHE_HOST&region=garage&priority=30 ssh://svc-nixread@$NAS_HOST?ssh-key=/etc/nix/nas-ssh-key&base64-ssh-public-host-key=$NAS_HOST_KEY&priority=50
+          extra-trusted-public-keys = $CACHE_PUBLIC_KEYS
+          EOF
+          sudo chmod 644 /etc/nix/nix.conf
+          sudo systemctl daemon-reload
+          sudo systemctl restart nix-daemon
+
+      - name: Check that both caches answer
+        run: |
+          fail=0
+          sudo bash -c 'set -a; . /etc/nix/cache.env; exec "$0" store info --store "$1"' \
+            "$(command -v nix)" "$(sed -n 's/^extra-substituters = \([^ ]*\) .*/\1/p' /etc/nix/nix.conf)" ||
+            { echo '::error::The Garage cache did not answer'; fail=1; }
+          sudo "$(command -v nix)" store info --store "$(sed -n 's/^extra-substituters = [^ ]* //p' /etc/nix/nix.conf)" ||
+            { echo "::error::The NAS's Nix store did not answer"; fail=1; }
+          exit "$fail"
+
+      # Leaves time in the job for the push.
+      - name: Build
+        id: build
+        timeout-minutes: 270
+        run: |
+          nix build .#ios.simulator-app --print-build-logs --keep-going
+          du -shL result
+
+      # Also after a failed build, so the next run starts from what finished.
+      - name: Push what this run built
+        if: ${{ !cancelled() && steps.build.outcome != 'skipped' && github.ref == 'refs/heads/master' }}
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.CACHE_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CACHE_SECRET_KEY }}
+          CACHE_HOST: ${{ secrets.CACHE_HOST }}
+          SIGNING_KEY: ${{ secrets.CACHE_SIGNING_KEY }}
+        run: |
+          key=$RUNNER_TEMP/signing-key
+          (umask 077; printf '%s' "$SIGNING_KEY" >"$key")
+          # "ultimate" marks a path built here rather than downloaded.
+          nix path-info --all --json --json-format 1 |
+            jq -r 'to_entries[] | select(.value.ultimate and (.key | endswith(".drv") | not)) | .key' >"$RUNNER_TEMP/built"
+          echo "Built $(wc -l <"$RUNNER_TEMP/built") paths"
+          [ -s "$RUNNER_TEMP/built" ] || exit 0
+          xargs nix copy --to "s3://aao-nix?endpoint=https://$CACHE_HOST&region=garage&compression=zstd&multipart-upload=true&secret-key=$key" <"$RUNNER_TEMP/built" ||
+            echo '::warning::Not everything reached the cache; the next run rebuilds what is missing'
+
+      - name: Report disk use
+        if: ${{ !cancelled() }}
+        run: df -h /
