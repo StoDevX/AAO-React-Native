@@ -66,6 +66,8 @@ describe('serve while builds change', () => {
 		t.after(() => server.close())
 		let base = `http://127.0.0.1:${server.address().port}`
 		let stop = new AbortController()
+		// a failure below would otherwise leave the swaps running, and the file never ending
+		t.after(() => stop.abort())
 		let swaps = (async () => {
 			for (let n = 1; !stop.signal.aborted; n++) {
 				let next = await buildFolder(parent, n)
@@ -92,6 +94,8 @@ describe('serve while builds change', () => {
 		t.after(() => server.close())
 		let base = `http://127.0.0.1:${server.address().port}`
 		let stop = new AbortController()
+		// a failure below would otherwise leave the swaps running, and the file never ending
+		t.after(() => stop.abort())
 		let swaps = (async () => {
 			for (let n = 1; !stop.signal.aborted; n++) {
 				let previous = current
@@ -109,6 +113,19 @@ describe('serve while builds change', () => {
 		stop.abort()
 		await swaps
 		assert.deepEqual([...statuses], [200])
+	})
+
+	it('serves the new build when the old one goes before its file is opened', async (t) => {
+		let parent = await mkdtemp(path.join(tmpdir(), 'data-editor-'))
+		let current = await buildFolder(parent, 1)
+		let removed = path.join(parent, 'build-0')
+		let reads = 0
+		let root = () => (reads++ === 0 ? removed : current)
+		let server = await serve({root, port: 0, host: '127.0.0.1'})
+		t.after(() => server.close())
+		let response = await fetch(`http://127.0.0.1:${server.address().port}/hours.json`)
+		assert.equal(response.status, 200)
+		assert.equal((await response.json()).build, 1)
 	})
 
 	it('answers 404 before there is any build', async (t) => {

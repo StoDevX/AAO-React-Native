@@ -157,10 +157,14 @@ pkgs.lib.makeScope pkgs.newScope (self: {
   pod-markdown = self.pod {
     name = "ReactNativeEnrichedMarkdown";
     npm = "react-native-enriched-markdown";
+    generate = {
+      library = "EnrichedMarkdownTextSpec";
+      sources = "src";
+    };
     sharedObjCxx = [
       "React/RCTViewComponentView.h"
-      "ReactNativeEnrichedMarkdown/ComponentDescriptors.h"
-      "ReactNativeEnrichedMarkdown/RCTComponentViewHelpers.h"
+      "react/renderer/components/EnrichedMarkdownTextSpec/ComponentDescriptors.h"
+      "react/renderer/components/EnrichedMarkdownTextSpec/RCTComponentViewHelpers.h"
     ];
   };
   pod-webview = self.pod {

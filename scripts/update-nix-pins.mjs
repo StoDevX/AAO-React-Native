@@ -50,8 +50,8 @@ let check = process.argv.includes('--check')
 
 let read = (file) => readFileSync(path.join(REPO_ROOT, file), 'utf8')
 let readJson = (file) => JSON.parse(read(file))
-let writeJson = (file, value, indent) =>
-	writeFileSync(path.join(REPO_ROOT, file), `${JSON.stringify(value, null, indent)}\n`)
+let writeJson = (file, value) =>
+	writeFileSync(path.join(REPO_ROOT, file), `${JSON.stringify(value, null, 2)}\n`)
 
 function run(command, args) {
 	let {error, status, stdout, stderr} = spawnSync(command, args, {
@@ -99,12 +99,12 @@ let npmPackage = (name) =>
 let changes = []
 
 /** Saves what `apply` changes, or puts the file back if it fails. */
-function update(file, indent, apply) {
+function update(file, apply) {
 	let before = read(file)
 	try {
 		let value = JSON.parse(before)
-		apply(value, () => writeJson(file, value, indent))
-		writeJson(file, value, indent)
+		apply(value, () => writeJson(file, value))
+		writeJson(file, value)
 	} catch (error) {
 		writeFileSync(path.join(REPO_ROOT, file), before)
 		throw error
@@ -124,7 +124,7 @@ function updatePnpmPackages() {
 		if (check) {
 			continue
 		}
-		update(PINS, '\t', (pins, save) => {
+		update(PINS, (pins, save) => {
 			pins.pnpm[name] = {source, hash: ''}
 			save()
 			pins.pnpm[name].hash = learnHash(`${PACKAGES}.${attribute}`)
@@ -156,7 +156,7 @@ function updateDownloads(reactNative) {
 		if (check) {
 			continue
 		}
-		update(PINS, '\t', (pins, save) => {
+		update(PINS, (pins, save) => {
 			pins.downloads[name] = {version, hash: ''}
 			save()
 			pins.downloads[name].hash = learnHash(`${PACKAGES}.${DOWNLOADS[name]}`)
@@ -174,7 +174,7 @@ function updateCodegen(reactNative) {
 	if (check) {
 		return
 	}
-	update(`${CODEGEN}/package.json`, 2, (value, save) => {
+	update(`${CODEGEN}/package.json`, (value, save) => {
 		value.dependencies['@react-native/codegen'] = reactNative
 		save()
 		output('npm', ['install', '--package-lock-only', '--ignore-scripts', '--prefix', CODEGEN])
@@ -191,7 +191,7 @@ function updateSwiftPackages() {
 		if (check) {
 			continue
 		}
-		update(SWIFT_LOCK, 2, (lock) => {
+		update(SWIFT_LOCK, (lock) => {
 			let {artifacts, dependencies} = lock.state.object
 			let entry = dependencies.find(({packageRef}) => packageRef.identity === identity)
 			let checkout = (hash) =>

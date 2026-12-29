@@ -1,5 +1,5 @@
 diff --git a/android/src/main/java/com/swmansion/rnscreens/CustomToolbar.kt b/android/src/main/java/com/swmansion/rnscreens/CustomToolbar.kt
-index e0762e87bc2080805bec5e9f25523fc6d42afae6..9e271adfb035330ab2251d939172e4cc271cc59f 100644
+index e0762e8..9e271ad 100644
 --- a/android/src/main/java/com/swmansion/rnscreens/CustomToolbar.kt
 +++ b/android/src/main/java/com/swmansion/rnscreens/CustomToolbar.kt
 @@ -6,6 +6,9 @@ import android.os.Build

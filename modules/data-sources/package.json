@@ -10,12 +10,12 @@
   },
   "dependencies": {
     "@frogpond/api": "workspace:*",
-    "zod": "4.6.6"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@jest/globals": "30.5.2"
   },
   "peerDependencies": {
-    "@tanstack/react-query": "^5.104.1"
+    "@tanstack/react-query": "^5.108.9"
   }
 }

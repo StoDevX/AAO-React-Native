@@ -83,6 +83,7 @@
         "@react-native-community/netinfo",
         "@react-native-masked-view/masked-view",
         "@sentry/react-native",
+        "react-native-gesture-handler",
         "react-native-reanimated",
         "react-native-safe-area-context",
         "react-native-screens",
@@ -103,6 +104,13 @@
       "description": "hold the metro packages pnpm-workspace.yaml overrides, and move them as one PR: they must match the version @expo/metro pins, because Expo's metro bundles the app and metro-runtime ends up inside that bundle, so they move when Expo does",
       "matchPackageNames": ["metro-runtime", "metro-source-map", "metro-symbolicate"],
       "groupName": "metro",
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "hold sentry-cli on the dashboard: mise.toml pins the version @sentry/react-native pins, so it moves when that package does rather than on each release. Matched by its mise name, and in its own group so it never holds back the weekly patch PR",
+      "matchManagers": ["mise"],
+      "matchDepNames": ["sentry"],
+      "groupName": "sentry-cli",
       "dependencyDashboardApproval": true
     },
     {
@@ -132,6 +140,24 @@
       "schedule": ["at any time"]
     },
     {
+      "description": "move oxfmt and the checksum of the copy the Mac data editor bundles together: the editor's build downloads the version in package.json and refuses an archive the checksum does not match. The release age keeps the GitHub release from arriving before the npm package, which waits as long, and the schedule keeps patches out of the Monday window the patch group sets.",
+      "matchPackageNames": ["oxfmt", "oxc-project/oxc"],
+      "groupName": "oxfmt",
+      "minimumReleaseAge": "3 days",
+      "schedule": ["at any time"]
+    },
+    {
+      "description": "move the Bundler in mise.toml and the one Gemfile.lock names together: Bundler hands over to the version the lockfile names, so moving only mise.toml's would test nothing",
+      "matchDatasources": ["rubygems"],
+      "matchPackageNames": ["bundler"],
+      "groupName": "bundler"
+    },
+    {
+      "description": "leave the plugins' test fixtures alone: they copy what prebuild writes, so their versions follow Expo's template, and a failed lookup of one holds back every grouped update",
+      "matchFileNames": ["plugins/fixtures/**"],
+      "enabled": false
+    },
+    {
       "description": "look androidx up in Google's Maven repository, the only one that has it: the modules' build.gradle files name just mavenCentral(), whose rate limiting then fails the lookup, and Renovate leaves every grouped update alone in a run where any lookup fails",
       "matchDatasources": ["maven"],
       "matchPackageNames": ["androidx.**"],
@@ -152,6 +178,24 @@
     }
   ],
   "customManagers": [
+    {
+      "description": "the checksum of the oxfmt archive the Mac data editor bundles; oxc releases its other tools and crates from the same repository, so the versioning accepts oxfmt's tags alone",
+      "customType": "regex",
+      "managerFilePatterns": ["/^macos/DataEditor/oxfmt\\.sha256$/"],
+      "matchStrings": ["(?<currentDigest>[a-f0-9]{64})  (?<currentValue>oxfmt_v\\S+)"],
+      "depNameTemplate": "oxc-project/oxc",
+      "datasourceTemplate": "github-release-attachments",
+      "versioningTemplate": "regex:^oxfmt_v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$"
+    },
+    {
+      "description": "the Bundler version at the end of Gemfile.lock, which Renovate's bundler manager reads but never updates",
+      "customType": "regex",
+      "managerFilePatterns": ["/^Gemfile\\.lock$/"],
+      "matchStrings": ["\\nBUNDLED WITH\\n\\s+(?<currentValue>\\S+)"],
+      "depNameTemplate": "bundler",
+      "datasourceTemplate": "rubygems",
+      "versioningTemplate": "ruby"
+    },
     {
       "description": "the Swift packages our config plugins add to the Xcode project, which Renovate's swift manager cannot see; strict semver ignores DebugSwift's rc-1.22.8 style tags",
       "customType": "regex",

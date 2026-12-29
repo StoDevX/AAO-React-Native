@@ -41,3 +41,5 @@ The tests generate speech with the macOS `say` command and transcribe it with th
 ```bash
 uv run pytest
 ```
+
+CI runs them on a Mac when a pull request or a push to master changes this folder (`.github/workflows/radio-transcriber.yml`).

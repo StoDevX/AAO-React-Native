@@ -18,6 +18,24 @@ function fileIn(root, pathname) {
 }
 
 /**
+ * Opens the file `pathname` names in the current build. A build can be
+ * replaced and removed before its file is opened, so a file that will not open
+ * is looked for again in the build that replaced it.
+ */
+async function openCurrent(root, pathname) {
+	let currentRoot = typeof root === 'function' ? root : () => root
+	let current = currentRoot()
+	for (;;) {
+		let file = current === undefined ? undefined : fileIn(current, pathname)
+		// oxlint-disable-next-line eslint/no-await-in-loop -- each try depends on the last having failed
+		let handle = file === undefined ? undefined : await open(file).catch(() => undefined)
+		let latest = currentRoot()
+		if (handle || latest === current) return {file, handle}
+		current = latest
+	}
+}
+
+/**
  * Serves the files under `root` to the phone and to the local Worker. `root`
  * is a folder, or a function returning the current build's folder (undefined
  * before the first), read on every request. Each file is opened before its
@@ -36,9 +54,7 @@ export function serve({root, port, host = '::'}) {
 			response.writeHead(400).end()
 			return
 		}
-		let current = typeof root === 'function' ? root() : root
-		let file = current === undefined ? undefined : fileIn(current, pathname)
-		let handle = file === undefined ? undefined : await open(file).catch(() => undefined)
+		let {file, handle} = await openCurrent(root, pathname)
 		let info = handle ? await handle.stat().catch(() => undefined) : undefined
 		if (!handle || !info?.isFile()) {
 			await handle?.close()

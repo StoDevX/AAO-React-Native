@@ -12,16 +12,11 @@ swiftPackage {
   pname = "ExpoModulesMacros";
   inherit (package) version;
   src = package;
-  sourceRoot = "${package.name}/apple";
+  sourceRoot = package.name;
   lock = ./locks/expo-macros.json;
+  product = "ExpoModulesMacrosTool";
   installPhase = ''
-    mkdir -p $out/bin
-    for name in ExpoModulesMacros-tool ExpoModulesMacros; do
-      if test -f .build/release/$name; then
-        install -m755 .build/release/$name $out/bin/ExpoModulesMacros
-        break
-      fi
-    done
+    install -D -m755 .build/release/ExpoModulesMacrosTool $out/bin/ExpoModulesMacros
     ${patchelf}/bin/patchelf --set-rpath ${swift}/usr/lib/swift/linux $out/bin/ExpoModulesMacros
   '';
 }
