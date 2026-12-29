@@ -22,10 +22,7 @@ struct CustomizeScreen: Screen {
 		// flipped nothing fails here rather than as a missing bar on Home.
 		let changed = sheet.switches
 			.matching(NSPredicate(format: "identifier == %@ AND value != %@", id, before)).firstMatch
-		// The element spans the whole row, and a tap at its centre lands on the
-		// label, which flips nothing in a Form -- as for a person. Tap the
-		// switch at the trailing end instead.
-		return tap(toggle, until: changed, named: "Radio Player", wait: 5, at: CGVector(dx: 0.92, dy: 0.5))
+		return tap(toggle, until: changed, named: "Radio Player", wait: 5, by: { $0.pressSwitch() })
 	}
 
 	@discardableResult

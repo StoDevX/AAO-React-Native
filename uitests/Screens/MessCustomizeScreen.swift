@@ -30,7 +30,7 @@ struct MessCustomizeScreen: Screen {
 		if toggle.value as? String != wanted {
 			let flipped = sheet.switches
 				.matching(NSPredicate(format: "identifier == %@ AND value == %@", id, wanted)).firstMatch
-			tap(toggle, until: flipped, named: "Dark page for Photo stories", wait: 5, at: CGVector(dx: 0.92, dy: 0.5))
+			tap(toggle, until: flipped, named: "Dark page for Photo stories", wait: 5, by: { $0.pressSwitch() })
 		}
 		return self
 	}

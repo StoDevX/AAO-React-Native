@@ -118,7 +118,10 @@ struct MapScreen: Screen {
 	func expandSheet() -> Self {
 		let fullTop = app.frame.height / 4
 		for _ in 1...3 {
-			app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.93))
+			// By the grabber: a drag on the list scrolls it with whatever is left
+			// once the sheet is up, and can carry the first rows out of view.
+			app.buttons[TestIdentifiers.Navigation.sheetGrabber].firstMatch
+				.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
 				.press(
 					forDuration: 0.1,
 					thenDragTo: app.coordinate(
