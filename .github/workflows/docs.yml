@@ -23,7 +23,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  xcode_version: 'Xcode_27.0'
+  xcode_version: 'Xcode_27.3'
 
 jobs:
   cache-lookup:
