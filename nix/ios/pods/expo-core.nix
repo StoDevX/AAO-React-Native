@@ -1,5 +1,6 @@
 # Expo's core, which all of its modules import, and its worklets half, each
-# compiled from its npm package.
+# compiled from its npm package. expo-frameworks.nix says how to go back to the
+# ones Expo publishes.
 {
   expo-module,
   framework,

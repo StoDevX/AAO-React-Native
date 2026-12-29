@@ -11,6 +11,7 @@
   sd-web-image,
 }:
 let
+  # expo-frameworks.nix says how to go back to the ones Expo publishes.
   compiled = [
     expo-core
     expo-modules-jsi
