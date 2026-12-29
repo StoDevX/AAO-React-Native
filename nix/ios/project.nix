@@ -14,6 +14,7 @@
   ios-env,
   native-pods,
   npm-packages,
+  other-modules,
   pod-downloads,
   swift-modules,
   x86sim-env,
@@ -84,14 +85,20 @@ stdenvNoCC.mkDerivation {
       echo '!<arch>' >"$package/lib${pod.podName}Nix.a"
       touch "$package/Empty.cxx"
     '') native-pods}
-    # Swift modules, the app's own and Expo's, likewise (nix/ios/swift-modules.nix
-    # and expo-modules.nix)
+    # Swift modules, whoever's they are, likewise (nix/ios/swift-modules.nix,
+    # expo-modules.nix and other-modules.nix)
     ${lib.concatMapStrings (module: ''
       cat ${./swift-modules.rb} >>"${module.installed}/${module.podName}.podspec"
       echo '!<arch>' >"${module.installed}/lib${module.podName}Nix.a"
       touch "${module.installed}/Empty.cxx"
     '') (
-      lib.filter lib.isDerivation (lib.attrValues swift-modules ++ lib.attrValues expo-modules)
+      lib.filter lib.isDerivation (
+        lib.concatMap lib.attrValues [
+          swift-modules
+          expo-modules
+          other-modules
+        ]
+      )
     )}
 
     # Xcode's object IDs, counted rather than random, so that the project comes

@@ -9,6 +9,7 @@
   ios-env,
   native-packages,
   native-pods,
+  other-modules,
   project,
   swift-dependencies,
   swift-modules,
@@ -48,7 +49,13 @@ stdenvNoCC.mkDerivation {
       cp ${module}/lib${module.podName}.a "${module.installed}/lib${module.podName}Nix.a"
       cp -r ${module}/${module.podName}.swiftmodule swift-modules/
     '') (
-      lib.filter lib.isDerivation (lib.attrValues swift-modules ++ lib.attrValues expo-modules)
+      lib.filter lib.isDerivation (
+        lib.concatMap lib.attrValues [
+          swift-modules
+          expo-modules
+          other-modules
+        ]
+      )
     )}
   '';
 

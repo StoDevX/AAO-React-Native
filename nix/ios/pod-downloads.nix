@@ -35,7 +35,7 @@ in
     url = "${maven}/hermes/hermes-ios/${hermes}/hermes-ios-${hermes}-hermes-ios-debug.tar.gz";
     hash = "sha256-ySwUemaOM0mwQfJ+RXhZ6A1QUS3Aqk2SQZh7TGRnViU=";
   };
-  SENTRY_XCFRAMEWORK_CACHE_DIR = runCommand "sentry-xcframeworks" { nativeBuildInputs = [ unzip ]; } ''
+  SENTRY_XCFRAMEWORK_CACHE_DIR = runCommand "sentry-xcframeworks" { nativeBuildInputs = [ unzip ]; passthru.version = sentry; } ''
     mkdir -p $out/${sentry}
     unzip -q ${sentryZip} -d $out/${sentry}
   '';

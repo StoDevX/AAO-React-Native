@@ -4,6 +4,7 @@
   lib,
   stdenvNoCC,
   expo-macros,
+  codegen,
   jq,
   npm-package,
   pod-headers,
@@ -93,6 +94,11 @@ in
   # For a module that is part Objective-C, which its Swift uses: what podspec.nix
   # read, relative to src
   spec ? null,
+  # Where its TypeScript is, for one that leaves React Native to generate code:
+  # what codegen.nix takes
+  generate ? null,
+  # Folders of other frameworks it imports
+  frameworks ? [ ],
   # Objective-C pods it imports, as pod.nix gives them
   pods ? [ ],
   # What CocoaPods imports into every file of a pod, which some forget to import
@@ -109,6 +115,9 @@ let
     };
   };
   mixed = spec != null;
+  searches =
+    map (framework: "-F${framework}") frameworks
+    ++ lib.optional (generate != null) "-I${codegen generate}";
 
   # CocoaPods makes a pod a module of all its headers.
   allPods = pods ++ lib.optional mixed own;
@@ -150,25 +159,29 @@ stdenvNoCC.mkDerivation {
         jq -r --arg name "$1" '[.parts[].settings[$name] // "" | split(" ")[] | select(. != "" and . != "$(inherited)")] | join(" ")' ${spec}
       }
       swiftSettings="$(setting OTHER_SWIFT_FLAGS)"
+      cxxSettings="$(setting OTHER_CPLUSPLUSFLAGS)"
       cSettings="$(setting OTHER_CFLAGS) $(jq -r '[.parts[].compiler_flags[] | split(" ")[] | select(. != "" and . != "$(inherited)")] | unique | join(" ")' ${spec})"
     ''}
     ${compiler ios withExpo} -emit-module -emit-module-path ${name}.swiftmodule -module-name ${name} \
       -swift-version ${swiftVersion} \
       ${lib.concatMapStringsSep " " (used: "-I ${used}") uses} \
       ${lib.concatMapStringsSep " " (name: "-Xfrontend -import-module -Xfrontend ${name}") implicitImports} \
+      ${lib.concatMapStringsSep " " (search: "-Xcc ${search}") searches} \
+      ${lib.concatMapStringsSep " " (framework: "-F ${framework}") frameworks} \
       ${podFlags} ${lib.optionalString mixed "-import-underlying-module $swiftSettings -emit-objc-header -emit-objc-header-path ${name}-Swift.h"} \
       -enable-batch-mode -j "$NIX_BUILD_CORES" @../sources
     ${lib.optionalString mixed ''
-      jq -r '[.parts[].sources[] | select(test("\\.(c|mm?)$"))] | unique[]' ${spec} |
+      jq -r '[.parts[].sources[] | select(test("\\.(c|cpp|mm?)$"))] | unique[]' ${spec} |
         while read -r file; do
           case "$file" in
-            *.mm) language="${objc} -std=c++20 -stdlib=libc++" ;;
-            *.m) language="${objc} -std=gnu11" ;;
+            *.mm) language="$cxxSettings ${objc} -std=c++20 -stdlib=libc++" ;;
+            *.cpp) language="$cxxSettings -std=c++20 -stdlib=libc++" ;;
+            *.m) language="${objc} -std=gnu11 -fmodules -fmodules-cache-path=$TMPDIR/modules" ;;
             *) language=-std=gnu11 ;;
           esac
           swift-env ${clang ios} $cSettings $language -iquote . -iquote ${own.headers}/by-name ${
             lib.concatMapStringsSep " " (pod: "-I${pod.headers}/pods -I${pod.headers}/pods/${pod.podName}") allPods
-          } -c "$src/$file" -o "$(echo "$file" | tr / _).o"
+          } ${toString searches} -c "$src/$file" -o "$(echo "$file" | tr / _).o"
         done
     ''}
     swift-env ${swift}/usr/bin/llvm-ar --format=darwin rcsD lib${name}.a *.o

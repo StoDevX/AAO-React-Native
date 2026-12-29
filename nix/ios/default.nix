@@ -188,6 +188,7 @@ pkgs.lib.makeScope pkgs.newScope (self: {
   };
   swift-module = self.callPackage ./pods/swift-module.nix { };
   expo-modules = pkgs.lib.recurseIntoAttrs (self.callPackage ./expo-modules.nix { });
+  other-modules = pkgs.lib.recurseIntoAttrs (self.callPackage ./other-modules.nix { });
   # The app's own, by module name
   swift-modules = pkgs.lib.recurseIntoAttrs (self.callPackage ./swift-modules.nix { });
   app = self.callPackage ./app.nix { };

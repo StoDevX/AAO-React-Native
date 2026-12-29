@@ -28,7 +28,7 @@ puts JSON.pretty_generate(
       name: part.name,
       sources: relative.(accessor.source_files - accessor.headers),
       headers: relative.(accessor.headers),
-      private_headers: relative.(accessor.private_headers + accessor.project_headers),
+      private_headers: relative.(accessor.headers - accessor.public_headers),
       header_dir: consumer.header_dir,
       header_mappings_dir: consumer.header_mappings_dir,
       compiler_flags: consumer.compiler_flags,
