@@ -29,7 +29,7 @@ let
 
   bundle = "${toolchain}/.swiftpm/swift-sdks/darwin.artifactbundle";
   platform = "${bundle}/Developer/Platforms/iPhoneSimulator.platform/Developer";
-  sdk = "${platform}/SDKs/iPhoneSimulator27.0.sdk";
+  sdk = "${platform}/SDKs/iPhoneSimulator.sdk";
   swiftResources = "${bundle}/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift";
 
   modules = lib.filter lib.isDerivation (

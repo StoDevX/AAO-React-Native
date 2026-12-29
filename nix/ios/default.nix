@@ -4,9 +4,10 @@
   pkgs,
   nix2container,
   xcode-xip,
+  xcode-version,
 }:
 pkgs.lib.makeScope pkgs.newScope (self: {
-  inherit nix2container xcode-xip;
+  inherit nix2container xcode-xip xcode-version;
 
   # The app to build, as APP_VARIANT names it
   variant = "aao";

@@ -22,7 +22,7 @@ let
   );
 
   bundle = "${toolchain}/.swiftpm/swift-sdks/darwin.artifactbundle";
-  sdk = "${bundle}/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk";
+  sdk = "${bundle}/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk";
   clangResources = "${bundle}/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/clang";
   ios = "16.4";
   clang = "${swift}/usr/bin/clang -target arm64-apple-ios${ios}-simulator -isysroot ${sdk} -resource-dir ${clangResources}";

@@ -16,12 +16,13 @@
   sweetpad,
   x86sim,
   x86sim-env,
+  xcode-version,
   xcode-xip,
   xtool,
 }:
 stdenvNoCC.mkDerivation {
   pname = "ios-toolchain";
-  version = "27.0";
+  version = xcode-version;
   dontUnpack = true;
   nativeBuildInputs = [ x86sim-env ];
 

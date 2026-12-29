@@ -17,7 +17,7 @@ let
   package = "${npm-package "expo-modules-jsi"}/apple";
 
   bundle = "${toolchain}/.swiftpm/swift-sdks/darwin.artifactbundle";
-  sdk = "${bundle}/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk";
+  sdk = "${bundle}/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk";
   swiftResources = "${bundle}/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift";
   target = "-target arm64-apple-ios${ios}-simulator";
 

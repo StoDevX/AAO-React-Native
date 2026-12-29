@@ -12,7 +12,7 @@
 generate:
 let
   code = codegen generate;
-  sdk = "${toolchain}/.swiftpm/swift-sdks/darwin.artifactbundle/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk";
+  sdk = "${toolchain}/.swiftpm/swift-sdks/darwin.artifactbundle/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk";
   # What Xcode passes for ReactCodegen, the pod that holds this code otherwise
   clang = lib.concatStringsSep " " [
     "${swift}/usr/bin/clang -target arm64-apple-ios15.1-simulator -isysroot ${sdk}"

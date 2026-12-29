@@ -54,7 +54,7 @@ let
 
   headers = pod-headers { inherit name package spec; };
 
-  sdk = "${toolchain}/.swiftpm/swift-sdks/darwin.artifactbundle/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk";
+  sdk = "${toolchain}/.swiftpm/swift-sdks/darwin.artifactbundle/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk";
 
   # What Xcode passes for a Debug build of any pod, less warnings and caches
   flags = [

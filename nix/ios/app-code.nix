@@ -18,7 +18,7 @@
 }:
 let
   generated = "${project}/ios/build/generated/ios";
-  sdk = "${toolchain}/.swiftpm/swift-sdks/darwin.artifactbundle/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk";
+  sdk = "${toolchain}/.swiftpm/swift-sdks/darwin.artifactbundle/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk";
 
   modules = lib.filter lib.isDerivation (
     lib.concatMap lib.attrValues [

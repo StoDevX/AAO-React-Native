@@ -18,7 +18,7 @@ let
 
   bundle = "${toolchain}/.swiftpm/swift-sdks/darwin.artifactbundle";
   platform = "${bundle}/Developer/Platforms/iPhoneSimulator.platform/Developer";
-  sdk = "${platform}/SDKs/iPhoneSimulator27.0.sdk";
+  sdk = "${platform}/SDKs/iPhoneSimulator.sdk";
   swiftResources = "${bundle}/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift";
 
   products = "__TESTROOT__/Debug-iphonesimulator";
@@ -115,7 +115,7 @@ stdenvNoCC.mkDerivation {
     runner=$out/Debug-iphonesimulator/${name}-Runner.app
     tests=$runner/PlugIns/${name}.xctest
     mkdir -p "$tests"
-    cp ${testRun} $out/${app}_${app}_iphonesimulator27.0-arm64.xctestrun
+    cp ${testRun} $out/${app}_${app}_iphonesimulator-arm64.xctestrun
 
     cp "$TMPDIR/objects/${name}" "$tests/"
     swift-env ${bundle}/toolset/bin/dsymutil "$tests/${name}" -o "$tests.dSYM"

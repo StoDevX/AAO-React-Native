@@ -22,7 +22,7 @@
 }:
 let
   developer = "${toolchain}/.swiftpm/swift-sdks/darwin.artifactbundle/Developer";
-  sdk = "${developer}/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk";
+  sdk = "${developer}/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk";
   swiftResources = "${developer}/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift";
 
   # The compiler, set for the iOS a module needs and the Expo it uses, if any
