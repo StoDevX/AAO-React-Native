@@ -56,6 +56,8 @@ lib.mapAttrs
       environment = {
         inherit (pod-downloads) SENTRY_XCFRAMEWORK_CACHE_DIR;
       };
-      frameworks = _: [ "${pod-downloads.SENTRY_XCFRAMEWORK_CACHE_DIR}/${pod-downloads.SENTRY_XCFRAMEWORK_CACHE_DIR.version}/Sentry.xcframework" ];
+      frameworks = _: [
+        "${pod-downloads.SENTRY_XCFRAMEWORK_CACHE_DIR}/${pod-downloads.SENTRY_XCFRAMEWORK_CACHE_DIR.version}/Sentry.xcframework"
+      ];
     };
   }

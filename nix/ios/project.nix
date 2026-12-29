@@ -23,6 +23,18 @@
 let
   # Nix's sandbox has no lookup service for ios-env to hide.
   sandboxed-ios-env = ios-env.override { environment = x86sim-env; };
+
+  modules = lib.filter lib.isDerivation (
+    lib.concatMap lib.attrValues [
+      swift-modules
+      expo-modules
+      other-modules
+    ]
+  );
+  # What React Native calls the code it generates for each
+  generated = lib.filter (library: library != null) (
+    map (pod: pod.library or null) (native-pods ++ modules)
+  );
 in
 stdenvNoCC.mkDerivation {
   name = "ios-project-${variant}";
@@ -91,15 +103,19 @@ stdenvNoCC.mkDerivation {
       cat ${./swift-modules.rb} >>"${module.installed}/${module.podName}.podspec"
       echo '!<arch>' >"${module.installed}/lib${module.podName}Nix.a"
       touch "${module.installed}/Empty.cxx"
-    '') (
-      lib.filter lib.isDerivation (
-        lib.concatMap lib.attrValues [
-          swift-modules
-          expo-modules
-          other-modules
-        ]
-      )
-    )}
+    '') modules}
+
+    # The code React Native generates for them is in those libraries too, so its
+    # own pod keeps only what is written for the app as a whole.
+    cat >>"$(realpath -e node_modules/react-native)/scripts/codegen/templates/ReactCodegen.podspec.template" <<'RUBY'
+    .tap do |spec|
+      spec.exclude_files = Array(spec.attributes_hash["exclude_files"]) + %w[${
+        lib.concatMapStringsSep " " (
+          library: "${library}/*.mm react/renderer/components/${library}/*.cpp"
+        ) generated
+      }]
+    end
+    RUBY
 
     # Xcode's object IDs, counted rather than random, so that the project comes
     # out the same each time. One of digits alone would be read back as a number.

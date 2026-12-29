@@ -7,6 +7,7 @@
   runCommand,
   stdenvNoCC,
   codegen,
+  generated-objects,
   npm-package,
   pod-headers,
   podspec,
@@ -63,7 +64,8 @@ let
     (map (pod: "-I${pod.headers}/pods/${pod.podName} -I${pod.headers}/pods") uses)
     # Xcode finds other pods' headers by bare name too.
     "-iquote ${react-native-prebuilt}/React.framework/Headers"
-    (lib.optionalString (generate != null) "-I${generated}")
+    # Some include their own by bare name.
+    (lib.optionalString (generate != null) "-I${generated} -iquote ${generated}/${generate.library}")
     "-I${react-native-prebuilt}/headers -I${react-native-prebuilt}/dependency-headers"
     "-F${react-native-prebuilt}"
     (map (framework: "-F${framework}") frameworks)
@@ -83,6 +85,7 @@ stdenvNoCC.mkDerivation {
   passthru = {
     inherit spec headers npm;
     podName = name;
+    library = generate.library or null;
     # Where pnpm put the package, in shell. One that only another package asks
     # for is not beside the app's own.
     installed = "$(realpath -e node_modules/${npm} || realpath -e node_modules/.pnpm/node_modules/${npm})";
@@ -148,7 +151,9 @@ stdenvNoCC.mkDerivation {
     COMPILE
     jq -r '[.parts[].sources[]] | unique[]' ${spec} >sources
     swift-env bash -c 'cd "$1" && xargs -P "$NIX_BUILD_CORES" -n 1 bash -e "$2/compile" <"$2/sources"' -- ${package} "$build"
-    swift-env ${swift}/usr/bin/llvm-ar --format=darwin rcsD lib${name}.a objects/*.o
+    swift-env ${swift}/usr/bin/llvm-ar --format=darwin rcsD lib${name}.a objects/*.o ${
+      lib.optionalString (generate != null) "${generated-objects (generate // { inherit package; })}/*.o"
+    }
   '';
   installPhase = ''
     mkdir -p $out/lib

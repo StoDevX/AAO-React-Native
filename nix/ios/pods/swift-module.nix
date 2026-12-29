@@ -5,6 +5,7 @@
   stdenvNoCC,
   expo-macros,
   codegen,
+  generated-objects,
   jq,
   npm-package,
   pod-headers,
@@ -144,6 +145,7 @@ stdenvNoCC.mkDerivation {
   passthru = {
     inherit installed;
     podName = name;
+    library = generate.library or null;
   };
   buildPhase = ''
     export HOME="$TMPDIR"
@@ -165,7 +167,9 @@ stdenvNoCC.mkDerivation {
     ${compiler ios withExpo} -emit-module -emit-module-path ${name}.swiftmodule -module-name ${name} \
       -swift-version ${swiftVersion} \
       ${lib.concatMapStringsSep " " (used: "-I ${used}") uses} \
-      ${lib.concatMapStringsSep " " (name: "-Xfrontend -import-module -Xfrontend ${name}") implicitImports} \
+      ${
+        lib.concatMapStringsSep " " (name: "-Xfrontend -import-module -Xfrontend ${name}") implicitImports
+      } \
       ${lib.concatMapStringsSep " " (search: "-Xcc ${search}") searches} \
       ${lib.concatMapStringsSep " " (framework: "-F ${framework}") frameworks} \
       ${podFlags} ${lib.optionalString mixed "-import-underlying-module $swiftSettings -emit-objc-header -emit-objc-header-path ${name}-Swift.h"} \
@@ -180,11 +184,15 @@ stdenvNoCC.mkDerivation {
             *) language=-std=gnu11 ;;
           esac
           swift-env ${clang ios} $cSettings $language -iquote . -iquote ${own.headers}/by-name ${
-            lib.concatMapStringsSep " " (pod: "-I${pod.headers}/pods -I${pod.headers}/pods/${pod.podName}") allPods
+            lib.concatMapStringsSep " " (
+              pod: "-I${pod.headers}/pods -I${pod.headers}/pods/${pod.podName}"
+            ) allPods
           } ${toString searches} -c "$src/$file" -o "$(echo "$file" | tr / _).o"
         done
     ''}
-    swift-env ${swift}/usr/bin/llvm-ar --format=darwin rcsD lib${name}.a *.o
+    swift-env ${swift}/usr/bin/llvm-ar --format=darwin rcsD lib${name}.a *.o ${
+      lib.optionalString (generate != null) "${generated-objects generate}/*.o"
+    }
   '';
   installPhase = ''
     mkdir -p $out/${name}.swiftmodule

@@ -55,6 +55,7 @@ pkgs.lib.makeScope pkgs.newScope (self: {
   project = self.callPackage ./project.nix { };
   react-native-prebuilt = self.callPackage ./pods/react-native-prebuilt.nix { };
   codegen = self.callPackage ./pods/codegen.nix { };
+  generated-objects = self.callPackage ./pods/generated.nix { };
   npm-package = self.callPackage ./pods/npm-package.nix { };
   podspec = self.callPackage ./pods/podspec.nix { };
   pod-headers = self.callPackage ./pods/headers.nix { };
@@ -68,6 +69,13 @@ pkgs.lib.makeScope pkgs.newScope (self: {
     self.pod-maplibre
     self.pod-gesture-handler
     self.pod-safe-area-context
+    self.pod-webview
+    self.pod-netinfo
+    self.pod-masked-view
+    self.pod-zeroconf
+    self.pod-keychain
+    self.pod-restart
+    self.pod-change-icon
   ];
   pod-screens = self.pod {
     name = "RNScreens";
@@ -154,6 +162,54 @@ pkgs.lib.makeScope pkgs.newScope (self: {
       "ReactNativeEnrichedMarkdown/ComponentDescriptors.h"
       "ReactNativeEnrichedMarkdown/RCTComponentViewHelpers.h"
     ];
+  };
+  pod-webview = self.pod {
+    name = "react-native-webview";
+    npm = "react-native-webview";
+    generate = {
+      library = "RNCWebViewSpec";
+      sources = "src";
+    };
+  };
+  pod-netinfo = self.pod {
+    name = "react-native-netinfo";
+    npm = "@react-native-community/netinfo";
+    generate = {
+      library = "RNCNetInfoSpec";
+      sources = "src/internal";
+    };
+  };
+  pod-masked-view = self.pod {
+    name = "RNCMaskedView";
+    npm = "@react-native-masked-view/masked-view";
+  };
+  pod-zeroconf = self.pod {
+    name = "react-native-zeroconf";
+    npm = "react-native-zeroconf";
+  };
+  pod-keychain = self.pod {
+    name = "RNKeychain";
+    npm = "react-native-keychain";
+    generate = {
+      library = "RNKeychainSpec";
+      sources = "src";
+    };
+  };
+  pod-restart = self.pod {
+    name = "RestartNewArch";
+    npm = "react-native-restart-newarch";
+    generate = {
+      library = "RNRestartSpec";
+      sources = "src";
+    };
+  };
+  pod-change-icon = self.pod {
+    name = "react-native-change-icon";
+    npm = "react-native-change-icon";
+    generate = {
+      library = "RNChangeIconSpec";
+      sources = ".";
+    };
   };
   prebuilt-package = self.callPackage ./packages/prebuilt.nix { };
   # Likewise for Swift packages.

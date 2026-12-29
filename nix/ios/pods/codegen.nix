@@ -3,6 +3,7 @@
 # node_modules; this reads one package, so that others don't matter.
 {
   importNpmLock,
+  jq,
   nodejs_24,
   runCommand,
 }:
@@ -19,17 +20,29 @@ in
   library,
   sources,
 }:
-runCommand "codegen-${library}" { nativeBuildInputs = [ nodejs_24 ]; } ''
-  codegen=${generator}/node_modules/@react-native/codegen/lib
-  node $codegen/cli/combine/combine-js-to-schema-cli.js --platform ios schema.json ${package}/${sources}
-  mkdir $out
-  node -e '
-    const {generate} = require(process.argv[1] + "/generators/RNCodegen")
-    const schema = JSON.parse(require("fs").readFileSync("schema.json", "utf8"))
-    const [library, out] = process.argv.slice(2)
-    generate(
-      {libraryName: library, schema, outputDirectory: out, packageName: "", assumeNonnull: true, useLocalIncludePaths: false, includeGetDebugPropsImplementation: false},
-      {generators: ["componentsIOS", "modulesIOS", "modulesCxx"]},
-    )
-  ' "$codegen" ${library} "$out"
-''
+runCommand "codegen-${library}"
+  {
+    nativeBuildInputs = [
+      jq
+      nodejs_24
+    ];
+  }
+  ''
+    codegen=${generator}/node_modules/@react-native/codegen/lib
+    node $codegen/cli/combine/combine-js-to-schema-cli.js --platform ios schema.json ${package}/${sources}
+    mkdir $out
+    node -e '
+      const {generate} = require(process.argv[1] + "/generators/RNCodegen")
+      const schema = JSON.parse(require("fs").readFileSync("schema.json", "utf8"))
+      const [library, out, type] = process.argv.slice(2)
+      const generators = {
+        all: ["componentsIOS", "modulesIOS", "modulesCxx"],
+        components: ["componentsIOS"],
+        modules: ["modulesIOS", "modulesCxx"],
+      }
+      generate(
+        {libraryName: library, schema, outputDirectory: out, packageName: "", assumeNonnull: true, useLocalIncludePaths: false, includeGetDebugPropsImplementation: false},
+        {generators: generators[type]},
+      )
+    ' "$codegen" ${library} "$out" "$(jq -r .codegenConfig.type ${package}/package.json)"
+  ''

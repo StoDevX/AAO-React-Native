@@ -21,9 +21,9 @@ let
   # The lock file holds what Xcode records once it has fetched the packages,
   # which has to agree with the versions the project pins.
   revisions = map (pin: pin.state.revision) (lib.importJSON ../../ios_scripts/Package.resolved).pins;
-  locked = map (
-    dependency: dependency.state.checkoutState.revision
-  ) (lib.importJSON ./locks/app.json).state.object.dependencies;
+  locked =
+    map (dependency: dependency.state.checkoutState.revision)
+      (lib.importJSON ./locks/app.json).state.object.dependencies;
 in
 assert lib.assertMsg (
   lib.naturalSort revisions == lib.naturalSort locked
@@ -45,18 +45,21 @@ stdenvNoCC.mkDerivation {
       cp ${pod}/lib/lib${pod.podName}.a "${pod.installed}/lib${pod.podName}Nix.a"
     '') native-pods}
     mkdir swift-modules
-    ${lib.concatMapStrings (module: ''
-      cp ${module}/lib${module.podName}.a "${module.installed}/lib${module.podName}Nix.a"
-      cp -r ${module}/${module.podName}.swiftmodule swift-modules/
-    '') (
-      lib.filter lib.isDerivation (
-        lib.concatMap lib.attrValues [
-          swift-modules
-          expo-modules
-          other-modules
-        ]
+    ${lib.concatMapStrings
+      (module: ''
+        cp ${module}/lib${module.podName}.a "${module.installed}/lib${module.podName}Nix.a"
+        cp -r ${module}/${module.podName}.swiftmodule swift-modules/
+      '')
+      (
+        lib.filter lib.isDerivation (
+          lib.concatMap lib.attrValues [
+            swift-modules
+            expo-modules
+            other-modules
+          ]
+        )
       )
-    )}
+    }
   '';
 
   env = {
