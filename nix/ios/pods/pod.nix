@@ -30,6 +30,8 @@
   # Folders of frameworks it includes, and whether its Objective-C has @import
   frameworks ? [ ],
   modules ? false,
+  # Other folders of headers
+  includes ? [ ],
   # What the Podfile sets for it
   environment ? { },
   # Headers that most files read. Reading React Native's takes fourteen seconds,
@@ -69,6 +71,7 @@ let
     "-I${react-native-prebuilt}/headers -I${react-native-prebuilt}/dependency-headers"
     "-F${react-native-prebuilt}"
     (map (framework: "-F${framework}") frameworks)
+    (map (include: "-I${include}") includes)
   ];
   cxx = "-std=c++20 -stdlib=libc++ -D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_DEBUG";
   objc = "-fobjc-arc -fobjc-abi-version=2 -fobjc-legacy-dispatch -DOBJC_OLD_DISPATCH_PROTOTYPES=0";

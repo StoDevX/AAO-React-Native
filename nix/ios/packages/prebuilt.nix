@@ -1,6 +1,6 @@
-# Compiles a Swift package the app uses, once, and gives back a package to put
-# in its place that holds the result as static libraries. The resources stay as
-# they are, since only the app's build can put them in the app.
+# Compiles a Swift package the app uses, once, as a static library for each of its
+# modules beside its Swift interface. The resources stay as they are, for app.nix
+# to put in the app.
 {
   lib,
   fetchgit,
@@ -21,26 +21,26 @@
 }:
 let
   inherit (lib.importJSON ../locks/app.json) hashes state;
-  locked = lib.findSingle (
-    dependency: dependency.subpath == package
-  ) (throw "nix/ios/locks/app.json holds no ${package}")
-    (throw "nix/ios/locks/app.json holds ${package} twice")
-    state.object.dependencies;
+  locked =
+    lib.findSingle (dependency: dependency.subpath == package)
+      (throw "nix/ios/locks/app.json holds no ${package}")
+      (throw "nix/ios/locks/app.json holds ${package} twice")
+      state.object.dependencies;
 
   developer = "${toolchain}/.swiftpm/swift-sdks/darwin.artifactbundle/Developer";
   sdk = "${developer}/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk";
   swiftResources = "${developer}/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift";
-  resourcesTarget = "${product}Resources";
+  # The folder app.nix puts the resources in
+  bundle = "${package}_${product}Resources";
   names = map (module: module.name) modules;
 
-  # What SwiftPM writes for a target with resources, here looking for the bundle
-  # of the target that holds them below.
+  # What SwiftPM writes for a target with resources
   resourceAccessor = builtins.toFile "resource_bundle_accessor.swift" ''
     import Foundation
 
     extension Foundation.Bundle {
       static let module: Bundle = {
-        let url = Bundle.main.bundleURL.appendingPathComponent("${package}_${resourcesTarget}.bundle")
+        let url = Bundle.main.bundleURL.appendingPathComponent("${bundle}.bundle")
         guard let bundle = Bundle(url: url) else {
           fatalError("could not load ${product}'s resources from \(url.path)")
         }
@@ -48,43 +48,6 @@ let
       }()
     }
   '';
-
-  manifest = builtins.toFile "Package.swift" ''
-    // swift-tools-version:6.0
-    import PackageDescription
-
-    let package = Package(
-        name: "${package}",
-        defaultLocalization: "en",
-        platforms: [.iOS(.v15)],
-        products: [
-            .library(name: "${product}", targets: ${builtins.toJSON (names ++ [ resourcesTarget ])})
-        ],
-        targets: [
-            ${lib.concatMapStrings (name: ''.binaryTarget(name: "${name}", path: "${name}.xcframework"), '') names}
-            .target(name: "${resourcesTarget}", path: "${resourcesTarget}", resources: [.process("Resources")])
-        ]
-    )
-  '';
-
-  xcframework =
-    name:
-    builtins.toFile "Info.plist" (
-      lib.generators.toPlist { escape = true; } {
-        AvailableLibraries = [
-          {
-            BinaryPath = "lib${name}.a";
-            LibraryIdentifier = "ios-arm64-simulator";
-            LibraryPath = "lib${name}.a";
-            SupportedArchitectures = [ "arm64" ];
-            SupportedPlatform = "ios";
-            SupportedPlatformVariant = "simulator";
-          }
-        ];
-        CFBundlePackageType = "XFWK";
-        XCFrameworkFormatVersion = "1.0";
-      }
-    );
 in
 stdenvNoCC.mkDerivation {
   pname = "swift-package-${lib.toLower package}";
@@ -95,7 +58,10 @@ stdenvNoCC.mkDerivation {
     hash = hashes.${package};
   };
   nativeBuildInputs = [ swift-env ];
-  passthru = { inherit package; };
+  passthru = {
+    inherit package bundle;
+    moduleNames = names;
+  };
 
   buildPhase = ''
     runHook preBuild
@@ -126,17 +92,13 @@ stdenvNoCC.mkDerivation {
     runHook postBuild
   '';
   installPhase = ''
-    mkdir -p $out/${resourcesTarget}
-    cp ${manifest} $out/Package.swift
-    cp -r ${resources} $out/${resourcesTarget}/Resources
-    echo 'enum Empty {}' >$out/${resourcesTarget}/Empty.swift
+    mkdir $out
+    cp -r ${resources} $out/Resources
     ${lib.concatMapStrings (name: ''
-      slice=$out/${name}.xcframework/ios-arm64-simulator
-      mkdir -p $slice/${name}.swiftmodule
-      cp ${xcframework name} $out/${name}.xcframework/Info.plist
-      cp "$TMPDIR/objects/${name}/lib${name}.a" $slice/
+      cp "$TMPDIR/objects/${name}/lib${name}.a" $out/
+      mkdir $out/${name}.swiftmodule
       for kind in swiftmodule swiftdoc; do
-        cp "$TMPDIR/modules/${name}.$kind" $slice/${name}.swiftmodule/arm64-apple-ios-simulator.$kind
+        cp "$TMPDIR/modules/${name}.$kind" $out/${name}.swiftmodule/arm64-apple-ios-simulator.$kind
       done
     '') names}
   '';

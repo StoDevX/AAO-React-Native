@@ -19,11 +19,16 @@ let
   folders.ExpoLogBox = "";
 
   # What a podspec copies in beside it as it loads
-  sources.ExpoSQLite = package: runCommand "expo-sqlite-sources" { } ''
-    cp -r ${package}/ios $out
-    chmod u+w $out
-    cp ${package}/vendor/sqlite3/sqlite3.{c,h} $out/
-  '';
+  sources.ExpoSQLite =
+    package:
+    runCommand "expo-sqlite-sources" { } ''
+      cp -r ${package}/ios $out
+      chmod u+w $out
+      cp ${package}/vendor/sqlite3/sqlite3.{c,h} $out/
+      # Expo renames SQLite's functions, as AsyncStorage brings a copy of its own,
+      # but not its three variables.
+      sed -E -i "s/\bsqlite3_(version|temp_directory|data_directory)\b/exsqlite3_\1/g" $out/sqlite3.{c,h}
+    '';
 
   build =
     mixed: name: npm:
@@ -71,6 +76,7 @@ lib.mapAttrs (build true) {
   ExpoMailComposer = "expo-mail-composer";
   ExpoNotifications = "expo-notifications";
   ExpoRouter = "expo-router";
+  ExpoStatusBar = "expo-status-bar";
   ExpoSymbols = "expo-symbols";
   ExpoWebBrowser = "expo-web-browser";
 }

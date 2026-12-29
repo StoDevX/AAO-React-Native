@@ -88,8 +88,8 @@ stdenvNoCC.mkDerivation {
     for package in node_modules/.pnpm/expo-modules-macros@*/node_modules/expo-modules-macros; do
       install -m755 ${expo-macros}/bin/ExpoModulesMacros "$package/apple/ExpoModulesMacros"
     done
-    # Pods that Nix compiles itself (nix/ios/pods). app.nix puts the libraries
-    # in place of these empty ones.
+    # Pods that Nix compiles itself (nix/ios/pods). CocoaPods lists each in the
+    # settings app.nix links by, so it needs a library to find, if an empty one.
     ${lib.concatMapStrings (pod: ''
       package="${pod.installed}"
       cat ${./pods/prebuilt.rb} >>"$package/${pod.podName}.podspec"

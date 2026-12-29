@@ -76,6 +76,7 @@ pkgs.lib.makeScope pkgs.newScope (self: {
     self.pod-keychain
     self.pod-restart
     self.pod-change-icon
+    self.pod-worklets-adapter
   ];
   pod-screens = self.pod {
     name = "RNScreens";
@@ -116,6 +117,8 @@ pkgs.lib.makeScope pkgs.newScope (self: {
     sharedObjCxx = [ "react/renderer/uimanager/UIManager.h" ];
     sharedCxx = [ "react/renderer/uimanager/UIManager.h" ];
   };
+  expo-core = self.callPackage ./pods/expo-core.nix { };
+  expo-modules-jsi = self.callPackage ./pods/expo-modules-jsi.nix { };
   maplibre-framework = self.callPackage ./pods/maplibre-framework.nix { };
   pod-maplibre = self.pod {
     name = "MapLibreReactNative";
@@ -215,6 +218,14 @@ pkgs.lib.makeScope pkgs.newScope (self: {
       sources = ".";
     };
   };
+  pod-worklets-adapter = self.pod {
+    name = "ExpoModulesWorkletsAdapter";
+    npm = "expo-modules-core";
+    npmDependencies = [ "react-native-worklets" ];
+    uses = [ self.pod-worklets ];
+    frameworks = [ self.expo-core ];
+    includes = [ "${self.expo-core}/javascript/Headers" ];
+  };
   prebuilt-package = self.callPackage ./packages/prebuilt.nix { };
   # Likewise for Swift packages.
   native-packages = [
@@ -252,6 +263,9 @@ pkgs.lib.makeScope pkgs.newScope (self: {
   # The app's own, by module name
   swift-modules = pkgs.lib.recurseIntoAttrs (self.callPackage ./swift-modules.nix { });
   app = self.callPackage ./app.nix { };
+  app-code = self.callPackage ./app-code.nix { };
+  app-frameworks = self.callPackage ./app-frameworks.nix { };
+  launch-screen = self.callPackage ./launch-screen.nix { };
   icons = self.callPackage ./icons.nix { };
   uitests = self.callPackage ./uitests.nix { };
   javascript = self.callPackage ./javascript.nix { };

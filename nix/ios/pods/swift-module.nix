@@ -3,11 +3,11 @@
 {
   lib,
   stdenvNoCC,
+  expo-core,
   expo-macros,
   codegen,
   generated-objects,
   jq,
-  npm-package,
   pod-headers,
   react-native-prebuilt,
   runCommand,
@@ -16,19 +16,6 @@
   toolchain,
 }:
 let
-  # Expo's core, as its npm package ships it, and what it says of its JavaScript
-  # half, which only the app's build compiles
-  expo = runCommand "expo-modules-core-prebuilt" { } ''
-    mkdir $out
-    slice=ios-arm64_x86_64-simulator
-    tar xzf ${npm-package "expo-modules-core"}/prebuilds/output/debug/xcframeworks/ExpoModulesCore.tar.gz
-    cp -r ExpoModulesCore.xcframework/$slice/ExpoModulesCore.framework $out/
-    tar xzf ${npm-package "expo-modules-core"}/prebuilds/output/debug/xcframeworks/ExpoModulesWorklets.tar.gz
-    cp -r ExpoModulesWorklets.xcframework/$slice/ExpoModulesWorklets.framework $out/
-    tar xzf ${npm-package "expo-modules-jsi"}/prebuilds/output/headers/xcframeworks/ExpoModulesJSIHeaders.tar.gz
-    cp -r ExpoModulesJSIHeaders.xcframework/$slice $out/javascript
-  '';
-
   developer = "${toolchain}/.swiftpm/swift-sdks/darwin.artifactbundle/Developer";
   sdk = "${developer}/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk";
   swiftResources = "${developer}/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift";
@@ -45,7 +32,7 @@ let
         "-Xfrontend -no-serialize-debugging-options -Xfrontend -enable-cross-import-overlays"
       ]
       ++ lib.optionals withExpo [
-        "-F ${expo} -I ${expo}/javascript -Xcc -I${expo}/javascript/Headers -F ${react-native-prebuilt}"
+        "-F ${expo-core} -I ${expo-core}/javascript -Xcc -I${expo-core}/javascript/Headers -F ${react-native-prebuilt}"
         "-Xcc -I${react-native-prebuilt}/headers -Xcc -I${react-native-prebuilt}/dependency-headers"
         "-Xcc -fmodule-map-file=${react-native-prebuilt}/headers/module.modulemap"
         "-load-plugin-executable ${expo-macros}/bin/ExpoModulesMacros#ExpoModulesMacros"
@@ -58,7 +45,7 @@ let
     lib.concatStringsSep " " [
       "${swift}/usr/bin/clang -target arm64-apple-ios${ios}-simulator -isysroot ${sdk}"
       "-O0 -g -w -DDEBUG=1 -DCOCOAPODS=1 -DRCT_REMOVE_LEGACY_ARCH=1"
-      "-F${expo} -F${react-native-prebuilt} -I${react-native-prebuilt}/headers"
+      "-F${expo-core} -F${react-native-prebuilt} -I${react-native-prebuilt}/headers"
       "-I${react-native-prebuilt}/dependency-headers"
     ];
 
@@ -125,13 +112,15 @@ let
   podModules = runCommand "pod-modules-${name}" { } (
     "mkdir $out\n"
     + lib.concatMapStrings (pod: ''
-      ln -s ${pod.headers}/public.h $out/${pod.podName}-umbrella.h
-      echo 'module ${pod.podName} { umbrella header "${pod.podName}-umbrella.h" export * }' >$out/${pod.podName}.modulemap
+      # A module covers the folder of its umbrella header.
+      mkdir $out/${pod.podName}
+      ln -s ${pod.headers}/public.h $out/${pod.podName}/${pod.podName}-umbrella.h
+      echo 'module ${pod.podName} { umbrella header "${pod.podName}-umbrella.h" export * }' >$out/${pod.podName}/${pod.podName}.modulemap
     '') allPods
   );
   podFlags = lib.concatMapStringsSep " " (
     pod:
-    "-Xcc -fmodule-map-file=${podModules}/${pod.podName}.modulemap -Xcc -I${pod.headers}/pods -Xcc -I${pod.headers}/pods/${pod.podName}"
+    "-Xcc -fmodule-map-file=${podModules}/${pod.podName}/${pod.podName}.modulemap -Xcc -I${pod.headers}/pods -Xcc -I${pod.headers}/pods/${pod.podName}"
   ) allPods;
 in
 stdenvNoCC.mkDerivation {
@@ -146,6 +135,9 @@ stdenvNoCC.mkDerivation {
     inherit installed;
     podName = name;
     library = generate.library or null;
+    # For whoever imports it or links it
+    inherit frameworks;
+    pod = lib.optional mixed own;
   };
   buildPhase = ''
     export HOME="$TMPDIR"
