@@ -10,4 +10,6 @@ schedule:
     hours:
       - {days: [Mo, Tu, We, Th, Fr], from: '8:00am', to: '5:00pm'}
 
-breakSchedule: {}
+breakSchedule:
+  winterRegistrarClosure:
+    - {title: Hours, isPhysicallyOpen: false, hours: [], notes: Closed for Winter Break}
