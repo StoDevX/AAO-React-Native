@@ -1,5 +1,6 @@
 import argparse
 import json
+import logging
 import subprocess
 import sys
 from contextlib import nullcontext
@@ -7,6 +8,7 @@ from datetime import timedelta
 from pathlib import Path
 from urllib.parse import urlparse
 
+import ctranslate2
 import ffmpeg
 import numpy as np
 from ai_edge_litert.interpreter import Interpreter, OpResolverType
@@ -230,6 +232,10 @@ def parse_arguments(stations):
 def main():
     stream_urls = load_station_stream_urls()
     arguments = parse_arguments(sorted(stream_urls))
+
+    # CTranslate2 runs Whisper. On Apple Silicon it logs a warning that suggests its experimental
+    # GPU backend, so only its errors are shown.
+    ctranslate2.set_log_level(logging.ERROR)
 
     print("Loading Whisper Model and VAD…")
     # 'cpu' is safe for all macs; Apple Silicon will automatically optimize memory usage
