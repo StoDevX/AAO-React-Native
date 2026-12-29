@@ -1,7 +1,8 @@
-# Expo's bridge between Swift and React Native's JavaScript engine. Expo ships
-# its headers alone, for each app to compile against its own React Native.
+# Expo's bridge between Swift and React Native's JavaScript engine: its framework,
+# and in include/ what importing it takes.
 {
   lib,
+  framework-info,
   npm-package,
   react-native-prebuilt,
   runCommand,
@@ -19,20 +20,6 @@ let
   sdk = "${bundle}/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk";
   swiftResources = "${bundle}/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift";
   target = "-target arm64-apple-ios${ios}-simulator";
-
-  infoPlist = builtins.toFile "Info.plist" (
-    lib.generators.toPlist { escape = true; } {
-      CFBundleExecutable = name;
-      CFBundleIdentifier = name;
-      CFBundleInfoDictionaryVersion = "6.0";
-      CFBundleName = name;
-      CFBundlePackageType = "FMWK";
-      CFBundleShortVersionString = "1.0";
-      CFBundleSupportedPlatforms = [ "iPhoneSimulator" ];
-      CFBundleVersion = "1";
-      MinimumOSVersion = ios;
-    }
-  );
 
   headers = "-I${swift}/usr/include -I${react-native-prebuilt}/headers -I${react-native-prebuilt}/dependency-headers";
   forClang = flags: lib.concatMapStringsSep " " (flag: "-Xcc ${flag}") (lib.splitString " " flags);
@@ -68,7 +55,26 @@ runCommand "expo-modules-jsi" { nativeBuildInputs = [ swift-env ]; } ''
     -Xfrontend -clang-header-expose-decls=has-expose-attr -Xcc -std=c++20 \
     -Xcc -fmodule-map-file="$PWD/module.modulemap" -Xcc -fmodule-map-file="$PWD/cxx/module.modulemap" \
     -Xcc -I$cxx/include -Xcc -I$cxx/include/Public ${forClang headers} \
-    -Xcc -iapinotes-modules -Xcc ${package}/APINotes -o ${name}.o @sources
+    -Xcc -iapinotes-modules -Xcc ${package}/APINotes -o ${name}.o \
+    -emit-module -emit-module-path ${name}.swiftmodule \
+    -emit-objc-header -emit-objc-header-path ${name}-Swift.h @sources
+
+  # What whoever imports it reads, laid out as Expo's build script has it
+  interface=$out/include/${name}.swiftmodule
+  headers=$out/include/Headers/${name}
+  mkdir -p $interface $headers
+  for kind in swiftmodule swiftdoc; do
+    cp ${name}.$kind $interface/arm64-apple-ios-simulator.$kind
+  done
+  cp ${name}-Swift.h $cxx/include/Public/*.h $headers/
+  {
+    echo 'module ${name} { header "${name}-Swift.h" export *'
+    echo 'explicit module Cxx { requires cplusplus'
+    for header in $cxx/include/Public/*.h; do
+      echo "header \"$(basename "$header")\""
+    done
+    echo 'export * } }'
+  } >$headers/module.modulemap
 
   # React Native's symbols come from the app.
   framework=$out/${name}.framework
@@ -80,5 +86,5 @@ runCommand "expo-modules-jsi" { nativeBuildInputs = [ swift-env ]; } ''
     -Xlinker -undefined -Xlinker dynamic_lookup -Xlinker -dead_strip \
     -Xlinker -unexported_symbols_list -Xlinker ${package}/scripts/unexported-swift-runtime-symbols.txt \
     *.o -o $framework/${name}
-  cp ${infoPlist} $framework/Info.plist
+  cp ${framework-info name ios} $framework/Info.plist
 ''

@@ -4,7 +4,8 @@
 // lockfiles, after a dependency moves:
 //
 //   nix/pins.json                what pnpm installs, and React Native's, Hermes'
-//                                and Sentry's prebuilt frameworks
+//                                and Sentry's prebuilt frameworks, and the
+//                                source of SDWebImage
 //   nix/ios/locks/app.json       the app's Swift packages
 //   nix/ios/pods/codegen/        React Native's code generator
 //
@@ -25,6 +26,7 @@ import {
 	reportedHash,
 	sentryCocoaVersion,
 	staleSwiftPackages,
+	swiftPackageVersions,
 } from './nix-pins.mjs'
 import {REPO_ROOT} from './paths.mjs'
 
@@ -44,6 +46,8 @@ const DOWNLOADS = {
 	'react-native-dependencies': 'ios.pod-downloads.RCT_USE_LOCAL_RN_DEP',
 	hermes: 'ios.pod-downloads.HERMES_ENGINE_TARBALL_PATH',
 	'sentry-cocoa': 'ios.pod-downloads.SENTRY_XCFRAMEWORK_CACHE_DIR',
+	SDWebImage: 'ios.sd-web-image.sources.SDWebImage',
+	SDWebImageWebPCoder: 'ios.sd-web-image.sources.SDWebImageWebPCoder',
 }
 
 let check = process.argv.includes('--check')
@@ -140,11 +144,16 @@ function updateDownloads(reactNative) {
 	let sentry = sentryCocoaVersion(
 		readFileSync(`${npmPackage('@sentry/react-native')}/RNSentry.podspec`, 'utf8'),
 	)
+	let {SDWebImage, SDWebImageWebPCoder} = swiftPackageVersions(
+		JSON.parse(readFileSync(`${npmPackage('expo-image-manipulator')}/spm.config.json`, 'utf8')),
+	)
 	let wanted = {
 		'react-native': reactNative,
 		'react-native-dependencies': reactNative,
 		hermes,
 		'sentry-cocoa': sentry,
+		SDWebImage,
+		SDWebImageWebPCoder,
 	}
 
 	for (let [name, version] of Object.entries(wanted)) {

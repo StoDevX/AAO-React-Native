@@ -33,6 +33,14 @@
     "sentry-cocoa": {
       "version": "9.30.1",
       "hash": "sha256-v2vCMIufHRHMDVrVoyTb4wCvo3yDkYCey23TdY+nKOI="
+    },
+    "SDWebImage": {
+      "version": "5.21.6",
+      "hash": "sha256-x9UolmK7gO3lIZmIW3Em2sfLbh3Xg//lQmcUDVkhEVo="
+    },
+    "SDWebImageWebPCoder": {
+      "version": "0.15.0",
+      "hash": "sha256-uGibOHS95pLsRdTcx6tVHbq7ZG3FByBvlmwWs9pHVN4="
     }
   }
 }

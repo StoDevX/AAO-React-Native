@@ -42,6 +42,19 @@ export function sentryCocoaVersion(podspec) {
 	return version
 }
 
+/** The Swift packages in an Expo module's spm.config.json, by product. */
+export function swiftPackageVersions(config) {
+	let packages = config.products.flatMap((product) => product.spmPackages ?? [])
+	return Object.fromEntries(
+		packages.map(({productName, version}) => {
+			if (!version.exact) {
+				throw new Error(`spm.config.json gives no exact version of ${productName}`)
+			}
+			return [productName, version.exact]
+		}),
+	)
+}
+
 /**
  * The Swift packages whose commit in Package.resolved is not the one Nix has.
  * One added or removed needs more than a new commit and hash, so it throws.

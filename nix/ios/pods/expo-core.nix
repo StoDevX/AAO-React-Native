@@ -1,13 +1,31 @@
-# Expo's core, as its npm package ships it, and what it says of its JavaScript
-# half, which expo-modules-jsi.nix compiles
-{ npm-package, runCommand }:
-runCommand "expo-modules-core-prebuilt" { } ''
-  mkdir $out
-  slice=ios-arm64_x86_64-simulator
-  tar xzf ${npm-package "expo-modules-core"}/prebuilds/output/debug/xcframeworks/ExpoModulesCore.tar.gz
-  cp -r ExpoModulesCore.xcframework/$slice/ExpoModulesCore.framework $out/
-  tar xzf ${npm-package "expo-modules-core"}/prebuilds/output/debug/xcframeworks/ExpoModulesWorklets.tar.gz
-  cp -r ExpoModulesWorklets.xcframework/$slice/ExpoModulesWorklets.framework $out/
-  tar xzf ${npm-package "expo-modules-jsi"}/prebuilds/output/headers/xcframeworks/ExpoModulesJSIHeaders.tar.gz
-  cp -r ExpoModulesJSIHeaders.xcframework/$slice $out/javascript
-''
+# Expo's core, which all of its modules import, and its worklets half, each
+# compiled from its npm package.
+{
+  expo-module,
+  framework,
+  symlinkJoin,
+}:
+let
+  build =
+    name: core:
+    framework {
+      module = expo-module {
+        inherit name;
+        npm = "expo-modules-core";
+        folder = "";
+        options = {
+          inherit core;
+          swiftVersion = "6";
+        };
+      };
+      links = if core == null then [ ] else [ core ];
+    };
+  core = build "ExpoModulesCore" null;
+in
+symlinkJoin {
+  name = "expo-core";
+  paths = [
+    core
+    (build "ExpoModulesWorklets" core)
+  ];
+}

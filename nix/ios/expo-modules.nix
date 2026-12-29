@@ -1,14 +1,10 @@
 # Expo's own modules, each compiled by itself. The first few hold some C or
-# Objective-C, which their Swift uses; the rest hold nothing but Swift. A
-# module's podspec gives the files; its version comes from pnpm-lock.yaml.
+# Objective-C, which their Swift uses; the rest hold nothing but Swift.
 {
   lib,
-  jq,
-  npm-package,
+  expo-module,
   runCommand,
   pod-screens,
-  podspec,
-  swift-module,
 }:
 let
   # The pods that some of them import
@@ -32,24 +28,15 @@ let
 
   build =
     mixed: name: npm:
-    let
+    expo-module {
+      inherit name npm mixed;
       folder = folders.${name} or "/ios";
-      spec = podspec {
-        inherit name npm;
-        podspec = "${lib.removePrefix "/" "${folder}/${name}.podspec"}";
+      source = sources.${name} or null;
+      options = {
+        pods = pods.${name} or [ ];
+        # The rest say 5.9, which Xcode takes as 5.
+        swiftVersion = if name == "Expo" then "6" else "5";
       };
-    in
-    swift-module {
-      inherit name;
-      src = (sources.${name} or (package: "${package}${folder}")) (npm-package npm);
-      sources = "${lib.getExe jq} -r '[.parts[].sources[] | select(endswith(\".swift\"))] | unique[]' ${spec}";
-      installed = "$(realpath -e node_modules/${npm} || realpath -e node_modules/.pnpm/node_modules/${npm})${folder}";
-      ios = "16.4";
-      # The rest say 5.9, which Xcode takes as 5.
-      swiftVersion = if name == "Expo" then "6" else "5";
-      implicitImports = [ "UIKit" ];
-      pods = pods.${name} or [ ];
-      spec = if mixed then spec else null;
     };
 in
 lib.mapAttrs (build true) {

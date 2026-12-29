@@ -8,6 +8,7 @@ import {
 	reportedHash,
 	sentryCocoaVersion,
 	staleSwiftPackages,
+	swiftPackageVersions,
 } from './nix-pins.mjs'
 
 describe('installedVersion', () => {
@@ -86,6 +87,27 @@ describe('staleSwiftPackages', () => {
 		assert.throws(
 			() => staleSwiftPackages({pins: []}, [locked('removed', 'a', '1.0.0')]),
 			/removed/u,
+		)
+	})
+})
+
+describe('swiftPackageVersions', () => {
+	let config = (...spmPackages) => ({products: [{name: 'ExpoFont'}, {spmPackages}]})
+
+	it('reads the versions an Expo module builds with, by product', () => {
+		let found = swiftPackageVersions(
+			config(
+				{productName: 'SDWebImage', version: {exact: '5.21.6'}},
+				{productName: 'SDWebImageWebPCoder', version: {exact: '0.15.0'}},
+			),
+		)
+		assert.deepEqual(found, {SDWebImage: '5.21.6', SDWebImageWebPCoder: '0.15.0'})
+	})
+
+	it('refuses a range, which names no one version', () => {
+		assert.throws(
+			() => swiftPackageVersions(config({productName: 'SDWebImage', version: {from: '5.0.0'}})),
+			/SDWebImage/u,
 		)
 	})
 })

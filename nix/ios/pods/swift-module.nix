@@ -4,6 +4,7 @@
   lib,
   stdenvNoCC,
   expo-core,
+  expo-modules-jsi,
   expo-macros,
   codegen,
   generated-objects,
@@ -20,9 +21,9 @@ let
   sdk = "${developer}/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk";
   swiftResources = "${developer}/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift";
 
-  # The compiler, set for the iOS a module needs and whether it uses Expo
+  # The compiler, set for the iOS a module needs and the Expo it uses, if any
   compiler =
-    ios: withExpo:
+    ios: withExpo: core:
     lib.concatStringsSep " " (
       [
         "swift-env ${swift}/usr/bin/swiftc -c -module-cache-path /build/interfaces"
@@ -32,7 +33,9 @@ let
         "-Xfrontend -no-serialize-debugging-options -Xfrontend -enable-cross-import-overlays"
       ]
       ++ lib.optionals withExpo [
-        "-F ${expo-core} -I ${expo-core}/javascript -Xcc -I${expo-core}/javascript/Headers -F ${react-native-prebuilt}"
+        "${
+          lib.optionalString (core != null) "-F ${core} "
+        }-I ${expo-modules-jsi}/include -Xcc -I${expo-modules-jsi}/include/Headers -F ${react-native-prebuilt}"
         "-Xcc -I${react-native-prebuilt}/headers -Xcc -I${react-native-prebuilt}/dependency-headers"
         "-Xcc -fmodule-map-file=${react-native-prebuilt}/headers/module.modulemap"
         "-load-plugin-executable ${expo-macros}/bin/ExpoModulesMacros#ExpoModulesMacros"
@@ -41,11 +44,13 @@ let
 
   # The same for the C and Objective-C in a module
   clang =
-    ios:
+    ios: core:
     lib.concatStringsSep " " [
       "${swift}/usr/bin/clang -target arm64-apple-ios${ios}-simulator -isysroot ${sdk}"
       "-O0 -g -w -DDEBUG=1 -DCOCOAPODS=1 -DRCT_REMOVE_LEGACY_ARCH=1"
-      "-F${expo-core} -F${react-native-prebuilt} -I${react-native-prebuilt}/headers"
+      "${
+        lib.optionalString (core != null) "-F${core} "
+      }-I${expo-modules-jsi}/include/Headers -F${react-native-prebuilt} -I${react-native-prebuilt}/headers"
       "-I${react-native-prebuilt}/dependency-headers"
     ];
 
@@ -55,13 +60,18 @@ let
   # same. Doing so takes a minute, and compiling a small module after it takes a
   # second.
   interfaces =
-    ios: withExpo:
-    runCommand "swift-interfaces-ios${ios}${lib.optionalString withExpo "-expo"}"
+    ios: withExpo: core:
+    runCommand
+      "swift-interfaces-ios${ios}${
+        lib.optionalString withExpo (if core == null then "-expo-javascript" else "-${core.name}")
+      }"
       { nativeBuildInputs = [ swift-env ]; }
       ''
         export HOME="$TMPDIR"
-        printf 'import %s\n' SwiftUI UIKit ${lib.optionalString withExpo "ExpoModulesCore"} >Interfaces.swift
-        ${compiler ios withExpo} -swift-version 5 -module-name Interfaces Interfaces.swift
+        printf 'import %s\n' SwiftUI UIKit ${
+          lib.optionalString withExpo (if core == null then "ExpoModulesJSI" else "ExpoModulesCore")
+        } >Interfaces.swift
+        ${compiler ios withExpo core} -swift-version 5 -module-name Interfaces Interfaces.swift
         cp -r /build/interfaces $out
       '';
 in
@@ -79,6 +89,8 @@ in
   swiftVersion ? "5",
   # Without this it is compiled with no Expo or React Native to import.
   withExpo ? true,
+  # The folder of Expo's core frameworks, for the core's own parts to do without
+  core ? expo-core,
   # For a module that is part Objective-C, which its Swift uses: what podspec.nix
   # read, relative to src
   spec ? null,
@@ -132,7 +144,7 @@ stdenvNoCC.mkDerivation {
     swift-env
   ];
   passthru = {
-    inherit installed;
+    inherit installed ios;
     podName = name;
     library = generate.library or null;
     # For whoever imports it or links it
@@ -146,7 +158,7 @@ stdenvNoCC.mkDerivation {
     [ -s sources ]
     mkdir objects
     cd objects
-    cp -r ${interfaces ios withExpo} /build/interfaces
+    cp -r ${interfaces ios withExpo core} /build/interfaces
     chmod -R u+w /build/interfaces
     ${lib.optionalString mixed ''
       setting() {
@@ -154,9 +166,9 @@ stdenvNoCC.mkDerivation {
       }
       swiftSettings="$(setting OTHER_SWIFT_FLAGS)"
       cxxSettings="$(setting OTHER_CPLUSPLUSFLAGS)"
-      cSettings="$(setting OTHER_CFLAGS) $(jq -r '[.parts[].compiler_flags[] | split(" ")[] | select(. != "" and . != "$(inherited)")] | unique | join(" ")' ${spec})"
+      cSettings="$(setting OTHER_CFLAGS) $(jq -r '[.parts[].compiler_flags[] | split(" ")[] | select(. != "" and . != "$(inherited)")] | unique | join(" ")' ${spec}) $(setting GCC_PREPROCESSOR_DEFINITIONS | sed -E 's/[^ ]+/-D&/g')"
     ''}
-    ${compiler ios withExpo} -emit-module -emit-module-path ${name}.swiftmodule -module-name ${name} \
+    ${compiler ios withExpo core} -emit-module -emit-module-path ${name}.swiftmodule -module-name ${name} \
       -swift-version ${swiftVersion} \
       ${lib.concatMapStringsSep " " (used: "-I ${used}") uses} \
       ${
@@ -164,23 +176,25 @@ stdenvNoCC.mkDerivation {
       } \
       ${lib.concatMapStringsSep " " (search: "-Xcc ${search}") searches} \
       ${lib.concatMapStringsSep " " (framework: "-F ${framework}") frameworks} \
-      ${podFlags} ${lib.optionalString mixed "-import-underlying-module $swiftSettings -emit-objc-header -emit-objc-header-path ${name}-Swift.h"} \
+      ${podFlags} ${lib.optionalString mixed "-import-underlying-module $swiftSettings"} \
+      -emit-objc-header -emit-objc-header-path ${name}-Swift.h \
       -enable-batch-mode -j "$NIX_BUILD_CORES" @../sources
     ${lib.optionalString mixed ''
+      cat >../compile <<COMPILE
+      case "\$1" in
+        *.mm) language="$cxxSettings ${objc} -std=c++20 -stdlib=libc++" ;;
+        *.cpp) language="$cxxSettings -std=c++20 -stdlib=libc++" ;;
+        *.m) language="${objc} -std=gnu11 -fmodules -fmodules-cache-path=$TMPDIR/modules" ;;
+        *) language=-std=gnu11 ;;
+      esac
+      ${clang ios core} $cSettings \$language -iquote . -iquote ${own.headers}/by-name ${
+        lib.concatMapStringsSep " " (
+          pod: "-I${pod.headers}/pods -I${pod.headers}/pods/${pod.podName}"
+        ) allPods
+      } ${toString searches} -c "$src/\$1" -o "\$(echo "\$1" | tr / _).o"
+      COMPILE
       jq -r '[.parts[].sources[] | select(test("\\.(c|cpp|mm?)$"))] | unique[]' ${spec} |
-        while read -r file; do
-          case "$file" in
-            *.mm) language="$cxxSettings ${objc} -std=c++20 -stdlib=libc++" ;;
-            *.cpp) language="$cxxSettings -std=c++20 -stdlib=libc++" ;;
-            *.m) language="${objc} -std=gnu11 -fmodules -fmodules-cache-path=$TMPDIR/modules" ;;
-            *) language=-std=gnu11 ;;
-          esac
-          swift-env ${clang ios} $cSettings $language -iquote . -iquote ${own.headers}/by-name ${
-            lib.concatMapStringsSep " " (
-              pod: "-I${pod.headers}/pods -I${pod.headers}/pods/${pod.podName}"
-            ) allPods
-          } ${toString searches} -c "$src/$file" -o "$(echo "$file" | tr / _).o"
-        done
+        swift-env xargs -r -P "$NIX_BUILD_CORES" -n 1 bash -e ../compile
     ''}
     swift-env ${swift}/usr/bin/llvm-ar --format=darwin rcsD lib${name}.a *.o ${
       lib.optionalString (generate != null) "${generated-objects generate}/*.o"
@@ -188,7 +202,7 @@ stdenvNoCC.mkDerivation {
   '';
   installPhase = ''
     mkdir -p $out/${name}.swiftmodule
-    cp lib${name}.a $out/
+    cp lib${name}.a ${name}-Swift.h $out/
     for kind in swiftmodule swiftdoc; do
       cp ${name}.$kind $out/${name}.swiftmodule/arm64-apple-ios-simulator.$kind
     done

@@ -117,6 +117,10 @@ pkgs.lib.makeScope pkgs.newScope (self: {
     sharedObjCxx = [ "react/renderer/uimanager/UIManager.h" ];
     sharedCxx = [ "react/renderer/uimanager/UIManager.h" ];
   };
+  app-binaries = self.callPackage ./pods/app-binaries.nix { };
+  framework = self.callPackage ./pods/framework.nix { };
+  framework-info = self.callPackage ./pods/framework-info.nix { };
+  sd-web-image = self.callPackage ./pods/sd-web-image.nix { };
   expo-core = self.callPackage ./pods/expo-core.nix { };
   expo-modules-jsi = self.callPackage ./pods/expo-modules-jsi.nix { };
   maplibre-framework = self.callPackage ./pods/maplibre-framework.nix { };
@@ -224,7 +228,7 @@ pkgs.lib.makeScope pkgs.newScope (self: {
     npmDependencies = [ "react-native-worklets" ];
     uses = [ self.pod-worklets ];
     frameworks = [ self.expo-core ];
-    includes = [ "${self.expo-core}/javascript/Headers" ];
+    includes = [ "${self.expo-modules-jsi}/include/Headers" ];
   };
   prebuilt-package = self.callPackage ./packages/prebuilt.nix { };
   # Likewise for Swift packages.
@@ -258,6 +262,8 @@ pkgs.lib.makeScope pkgs.newScope (self: {
     resources = "Sources/KickstartSignal/Resources";
   };
   swift-module = self.callPackage ./pods/swift-module.nix { };
+  expo-module = self.callPackage ./expo-module.nix { };
+  expo-frameworks = pkgs.lib.recurseIntoAttrs (self.callPackage ./expo-frameworks.nix { });
   expo-modules = pkgs.lib.recurseIntoAttrs (self.callPackage ./expo-modules.nix { });
   other-modules = pkgs.lib.recurseIntoAttrs (self.callPackage ./other-modules.nix { });
   # The app's own, by module name
