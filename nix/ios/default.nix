@@ -252,6 +252,7 @@ pkgs.lib.makeScope pkgs.newScope (self: {
   # The app's own, by module name
   swift-modules = pkgs.lib.recurseIntoAttrs (self.callPackage ./swift-modules.nix { });
   app = self.callPackage ./app.nix { };
+  icons = self.callPackage ./icons.nix { };
   uitests = self.callPackage ./uitests.nix { };
   javascript = self.callPackage ./javascript.nix { };
   simulator-app = self.callPackage ./simulator-app.nix { };
