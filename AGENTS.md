@@ -338,7 +338,7 @@ Its push step says how much the run built; `Built 0 paths` means everything
 came from the cache. Refilling the cache by hand is for whoever runs it.
 
 It is not a required check, because the cache can be offline; the job then fails
-before the build and says which part did not answer.
+before the build, when it joins the private network or checks the caches.
 
 **The toolchain holds Apple's SDK, so never put it, or a Nix store path that
 contains it, in an artifact or in GitHub's cache.** Logs are public too: keep

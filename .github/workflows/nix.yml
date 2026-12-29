@@ -104,23 +104,32 @@ jobs:
         id: build
         timeout-minutes: 270
         run: |
+          # Installing Nix built a few paths of its own.
+          nix path-info --all >"$RUNNER_TEMP/before"
           nix build .#ios.simulator-app --print-build-logs --keep-going
           du -shL result
 
       # Also after a failed build, so the next run starts from what finished.
+      # The build's own result stands, whatever happens here.
       - name: Push what this run built
         if: ${{ !cancelled() && steps.build.outcome != 'skipped' && github.ref == 'refs/heads/master' }}
+        continue-on-error: true
+        timeout-minutes: 50
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.CACHE_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.CACHE_SECRET_KEY }}
           CACHE_HOST: ${{ secrets.CACHE_HOST }}
           SIGNING_KEY: ${{ secrets.CACHE_SIGNING_KEY }}
         run: |
+          set -o pipefail
           key=$RUNNER_TEMP/signing-key
           (umask 077; printf '%s' "$SIGNING_KEY" >"$key")
           # "ultimate" marks a path built here rather than downloaded.
           nix path-info --all --json --json-format 1 |
-            jq -r 'to_entries[] | select(.value.ultimate and (.key | endswith(".drv") | not)) | .key' >"$RUNNER_TEMP/built"
+            jq -r --rawfile before "$RUNNER_TEMP/before" '
+              INDEX($before | split("\n")[]; .) as $old | to_entries[]
+              | select(.value.ultimate and (.key | endswith(".drv") | not) and ($old[.key] | not))
+              | .key' >"$RUNNER_TEMP/built"
           echo "Built $(wc -l <"$RUNNER_TEMP/built") paths"
           [ -s "$RUNNER_TEMP/built" ] || exit 0
           xargs nix copy --to "s3://aao-nix?endpoint=https://$CACHE_HOST&region=garage&compression=zstd&multipart-upload=true&secret-key=$key" <"$RUNNER_TEMP/built" ||
