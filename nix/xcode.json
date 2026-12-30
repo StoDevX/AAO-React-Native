@@ -1,0 +1,17 @@
+{
+  "default": "27.3",
+  "versions": {
+    "27": {
+      "file": "Xcode_27.xip",
+      "hash": "sha256-aicMU6WgxeCseBJTQtRMPP/ycW7DkDc81eMINNgKZ8M="
+    },
+    "27.2": {
+      "file": "Xcode_27.2.xip",
+      "hash": "sha256-wosFUmIlOU+kAX1/mRnByJiCJxPtymiHLLRwFZnwGXg="
+    },
+    "27.3": {
+      "file": "Xcode_27.3.xip",
+      "hash": "sha256-cwejq4lx8DSyQ7ZqzsSI36fXg8ZDOK7X+Fu9Qjbuk7A="
+    }
+  }
+}

@@ -559,6 +559,10 @@ run = "node scripts/chaos.mjs --bundled"
 description = "Bring the versions and hashes Nix needs into line with the lockfiles (needs Nix)"
 run = "node scripts/update-nix-pins.mjs"
 
+[tasks."add-xcode"]
+description = "Add an Xcode for the Nix build: a version to download from Apple, or a .xip (needs Nix)"
+run = "node scripts/add-xcode.mjs"
+
 [tasks."scrape-student-wages"]
 description = "Update data/student-wages.yaml from St. Olaf's compensation page"
 run = "node scripts/scrape-student-wages.mjs"

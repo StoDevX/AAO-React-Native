@@ -5,9 +5,9 @@
   lib,
   fetchgit,
   stdenvNoCC,
-  swift,
-  swift-env,
-  toolchain,
+  swift-compiler,
+  compiler-env,
+  simulator-sdk,
 }:
 {
   # The package, as nix/ios/locks/app.json names it
@@ -27,8 +27,8 @@ let
       (throw "nix/ios/locks/app.json holds ${package} twice")
       state.object.dependencies;
 
-  developer = "${toolchain}/.swiftpm/swift-sdks/darwin.artifactbundle/Developer";
-  sdk = "${developer}/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk";
+  developer = "${simulator-sdk}/.swiftpm/swift-sdks/darwin.artifactbundle/Developer";
+  sdk = "${developer}/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk";
   swiftResources = "${developer}/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift";
   # The folder app.nix puts the resources in
   bundle = "${package}_${product}Resources";
@@ -57,7 +57,7 @@ stdenvNoCC.mkDerivation {
     rev = locked.state.checkoutState.revision;
     hash = hashes.${package};
   };
-  nativeBuildInputs = [ swift-env ];
+  nativeBuildInputs = [ compiler-env ];
   passthru = {
     inherit package bundle;
     moduleNames = names;
@@ -73,7 +73,7 @@ stdenvNoCC.mkDerivation {
       cd "$TMPDIR/objects/${module.name}"
       # A path may hold a space.
       find "$source/${module.path}" -name '*.swift' | sort | sed 's/.*/"&"/' >sources
-      swift-env ${swift}/usr/bin/swiftc -c -emit-module \
+      compiler-env ${swift-compiler}/usr/bin/swiftc -c -emit-module \
         -emit-module-path "$TMPDIR/modules/${module.name}.swiftmodule" -I "$TMPDIR/modules" \
         -module-name ${module.name} -package-name ${lib.toLower package} \
         -parse-as-library -swift-version 6 -Onone -g -suppress-warnings \
@@ -86,7 +86,7 @@ stdenvNoCC.mkDerivation {
         -sdk ${sdk} -target arm64-apple-ios15.0-simulator \
         -Xfrontend -no-serialize-debugging-options -Xfrontend -enable-cross-import-overlays \
         -enable-batch-mode -j "$NIX_BUILD_CORES" @sources
-      swift-env ${swift}/usr/bin/llvm-ar --format=darwin rcsD lib${module.name}.a *.o
+      compiler-env ${swift-compiler}/usr/bin/llvm-ar --format=darwin rcsD lib${module.name}.a *.o
     '') modules}
     cd "$source"
     runHook postBuild

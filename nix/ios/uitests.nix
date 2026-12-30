@@ -5,9 +5,9 @@
   lib,
   stdenvNoCC,
   libplist,
-  swift,
-  swift-env,
-  toolchain,
+  swift-compiler,
+  compiler-env,
+  simulator-sdk,
 }:
 let
   app = "AllAboutAnything";
@@ -16,9 +16,9 @@ let
   identifier = "hawkrives.All-About-Olaf-UI-Tests";
   ios = "16.4";
 
-  bundle = "${toolchain}/.swiftpm/swift-sdks/darwin.artifactbundle";
+  bundle = "${simulator-sdk}/.swiftpm/swift-sdks/darwin.artifactbundle";
   platform = "${bundle}/Developer/Platforms/iPhoneSimulator.platform/Developer";
-  sdk = "${platform}/SDKs/iPhoneSimulator27.0.sdk";
+  sdk = "${platform}/SDKs/iPhoneSimulator.sdk";
   swiftResources = "${bundle}/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift";
 
   products = "__TESTROOT__/Debug-iphonesimulator";
@@ -76,13 +76,16 @@ let
 in
 stdenvNoCC.mkDerivation {
   name = "all-about-olaf-uitests";
+  # As app.nix has it: only a debugger reads the paths these hold.
+  __structuredAttrs = true;
+  unsafeDiscardReferences.out = true;
   src = lib.fileset.toSource {
     root = ../..;
     fileset = lib.fileset.fileFilter (file: !(file.hasExt "md" || file.hasExt "h")) ../../uitests;
   };
   nativeBuildInputs = [
     libplist
-    swift-env
+    compiler-env
   ];
 
   buildPhase = ''
@@ -92,14 +95,14 @@ stdenvNoCC.mkDerivation {
     mkdir "$TMPDIR/objects"
     cd "$TMPDIR/objects"
     find "$source/uitests" -name '*.swift' | sort | sed 's/.*/"&"/' >sources
-    swift-env ${swift}/usr/bin/swiftc -c -emit-module -emit-module-path ${name}.swiftmodule \
+    compiler-env ${swift-compiler}/usr/bin/swiftc -c -emit-module -emit-module-path ${name}.swiftmodule \
       -module-name ${name} -parse-as-library -swift-version 5 -enable-bare-slash-regex -Onone -g -DDEBUG \
       -resource-dir ${swiftResources} -Xcc -resource-dir -Xcc ${swiftResources}/clang \
       -sdk ${sdk} -target arm64-apple-ios${ios}-simulator \
       -F ${platform}/Library/Frameworks -I ${platform}/usr/lib \
       -Xfrontend -enable-cross-import-overlays \
       -enable-batch-mode -j "$NIX_BUILD_CORES" @sources
-    swift-env ${swift}/usr/bin/clang -target arm64-apple-ios${ios}-simulator -bundle -isysroot ${sdk} \
+    compiler-env ${swift-compiler}/usr/bin/clang -target arm64-apple-ios${ios}-simulator -bundle -isysroot ${sdk} \
       -resource-dir ${swiftResources}/clang -fuse-ld=lld --ld-path=${bundle}/toolset/bin/ld64.lld \
       -L${swiftResources}/iphonesimulator -L${sdk}/usr/lib/swift -L${platform}/usr/lib \
       -iframework ${platform}/Library/Frameworks -framework XCTest -lXCTestSwiftSupport \
@@ -115,10 +118,10 @@ stdenvNoCC.mkDerivation {
     runner=$out/Debug-iphonesimulator/${name}-Runner.app
     tests=$runner/PlugIns/${name}.xctest
     mkdir -p "$tests"
-    cp ${testRun} $out/${app}_${app}_iphonesimulator27.0-arm64.xctestrun
+    cp ${testRun} $out/${app}_${app}_iphonesimulator-arm64.xctestrun
 
     cp "$TMPDIR/objects/${name}" "$tests/"
-    swift-env ${bundle}/toolset/bin/dsymutil "$tests/${name}" -o "$tests.dSYM"
+    compiler-env ${bundle}/toolset/bin/dsymutil "$tests/${name}" -o "$tests.dSYM"
     # What the tests play or read, flat, as Xcode copies it
     find uitests -type f ! -name "*.swift" ! -name Info.plist -exec cp -t "$tests" {} +
     substitute uitests/Info.plist "$tests/Info.plist" \
@@ -132,7 +135,7 @@ stdenvNoCC.mkDerivation {
         <key>CFBundleDevelopmentRegion</key>'
 
     cp "$template/PkgInfo" "$runner/"
-    swift-env ${bundle}/toolset/bin/lipo "$template/XCTRunner" -extract arm64 -output "$runner/${name}-Runner"
+    compiler-env ${bundle}/toolset/bin/lipo "$template/XCTRunner" -extract arm64 -output "$runner/${name}-Runner"
     plistutil -i "$template/Info.plist" -f xml -o "$TMPDIR/runner.plist"
     substitute "$TMPDIR/runner.plist" "$runner/Info.plist" \
       --replace-fail '$(WRAPPEDPRODUCTNAME)' ${name}-Runner \

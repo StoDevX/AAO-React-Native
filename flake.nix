@@ -23,6 +23,15 @@
         }).callPackage
           ./nix/xcode.nix
           { };
+      xcodes = nixpkgs.lib.importJSON ./nix/xcode.json;
+
+      iosFor =
+        pkgs: xcode-version:
+        import ./nix/ios {
+          inherit pkgs xcode-version;
+          xcode-xip = xcodeFor pkgs.stdenv.hostPlatform.system xcode-version;
+          inherit (nix2container.packages.${pkgs.stdenv.hostPlatform.system}) nix2container;
+        };
     in
     {
       devShells = forEachSystem (pkgs: {
@@ -30,7 +39,7 @@
       });
 
       packages = nixpkgs.lib.genAttrs systems (system: {
-        xcode-xip = xcodeFor system;
+        xcode-xip = xcodeFor system xcodes.default;
       });
 
       legacyPackages = forEachSystem (
@@ -40,11 +49,10 @@
         }
         # Intel only: x86sim's release is.
         // nixpkgs.lib.optionalAttrs (pkgs.stdenv.hostPlatform.system == "x86_64-linux") {
-          ios = import ./nix/ios {
-            inherit pkgs;
-            xcode-xip = xcodeFor pkgs.stdenv.hostPlatform.system;
-            inherit (nix2container.packages.${pkgs.stdenv.hostPlatform.system}) nix2container;
-          };
+          ios = iosFor pkgs xcodes.default;
+          # The same with each Xcode in nix/xcode.json, to try one before it is
+          # the default: .#ios-with-xcode."27.2".simulator-app
+          ios-with-xcode = nixpkgs.lib.mapAttrs (version: _: iosFor pkgs version) xcodes.versions;
         }
       );
     };

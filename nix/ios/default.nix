@@ -4,9 +4,10 @@
   pkgs,
   nix2container,
   xcode-xip,
+  xcode-version,
 }:
 pkgs.lib.makeScope pkgs.newScope (self: {
-  inherit nix2container xcode-xip;
+  inherit nix2container xcode-xip xcode-version;
 
   # The app to build, as APP_VARIANT names it
   variant = "aao";
@@ -52,6 +53,22 @@ pkgs.lib.makeScope pkgs.newScope (self: {
   actool = self.callPackage ./actool.nix { };
   expo-macros = self.callPackage ./expo-macros.nix { };
   toolchain = self.callPackage ./toolchain.nix { };
+  simulator-sdk = self.callPackage ./simulator-sdk.nix { };
+  # What compiles and links the app itself. The full Swift, above, makes tools.
+  swift-compiler = self.callPackage ./swift-compiler.nix { };
+  compiler-env = self.callPackage ./swift-env.nix {
+    name = "compiler-env";
+    swift = self.swift-compiler;
+    # What the compiler and CocoaPods' Ruby link to
+    onlyLibraries = pkgs: [
+      pkgs.curl
+      pkgs.libuuid
+      pkgs.libxml2
+      pkgs.sqlite
+      pkgs.zlib
+      pkgs.zstd
+    ];
+  };
   ios-env = self.callPackage ./ios-env.nix { };
   image = self.callPackage ./image.nix { };
   app-packages = self.callPackage ./app-packages.nix { };
@@ -235,6 +252,7 @@ pkgs.lib.makeScope pkgs.newScope (self: {
     includes = [ "${self.expo-modules-jsi}/include/Headers" ];
   };
   prebuilt-package = self.callPackage ./packages/prebuilt.nix { };
+  package-resources = self.callPackage ./packages/resources.nix { };
   # Likewise for Swift packages.
   native-packages = [
     self.package-debug-swift
@@ -275,6 +293,8 @@ pkgs.lib.makeScope pkgs.newScope (self: {
   app = self.callPackage ./app.nix { };
   app-code = self.callPackage ./app-code.nix { };
   app-frameworks = self.callPackage ./app-frameworks.nix { };
+  app-resources = self.callPackage ./app-resources.nix { };
+  app-sources = self.callPackage ./app-sources.nix { };
   launch-screen = self.callPackage ./launch-screen.nix { };
   icons = self.callPackage ./icons.nix { };
   uitests = self.callPackage ./uitests.nix { };

@@ -7,10 +7,17 @@
   npm-package,
   pod-downloads,
   podspec,
+  runCommand,
   swift-module,
 }:
 let
   simulator = "ios-arm64_x86_64-simulator";
+  sentry = pod-downloads.SENTRY_XCFRAMEWORK_CACHE_DIR;
+  # The rest of it, for Apple's other systems, is nine tenths of the size.
+  sentry-framework = runCommand "sentry-framework" { } ''
+    mkdir -p $out/Sentry.xcframework
+    cp -r ${sentry}/${sentry.version}/Sentry.xcframework/${simulator} $out/Sentry.xcframework/
+  '';
 in
 lib.mapAttrs
   (
@@ -56,8 +63,6 @@ lib.mapAttrs
       environment = {
         inherit (pod-downloads) SENTRY_XCFRAMEWORK_CACHE_DIR;
       };
-      frameworks = _: [
-        "${pod-downloads.SENTRY_XCFRAMEWORK_CACHE_DIR}/${pod-downloads.SENTRY_XCFRAMEWORK_CACHE_DIR.version}/Sentry.xcframework"
-      ];
+      frameworks = _: [ "${sentry-framework}/Sentry.xcframework" ];
     };
   }
