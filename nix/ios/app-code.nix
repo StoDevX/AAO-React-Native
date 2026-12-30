@@ -10,15 +10,15 @@
   other-modules,
   project,
   react-native-prebuilt,
-  swift,
-  swift-env,
+  swift-compiler,
+  compiler-env,
   swift-module,
   swift-modules,
-  toolchain,
+  simulator-sdk,
 }:
 let
   generated = "${project}/ios/build/generated/ios";
-  sdk = "${toolchain}/.swiftpm/swift-sdks/darwin.artifactbundle/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk";
+  sdk = "${simulator-sdk}/.swiftpm/swift-sdks/darwin.artifactbundle/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk";
 
   modules = lib.filter lib.isDerivation (
     lib.concatMap lib.attrValues [
@@ -40,12 +40,12 @@ let
     '';
   };
   providerObjects =
-    runCommand "react-app-dependency-provider" { nativeBuildInputs = [ swift-env ]; }
+    runCommand "react-app-dependency-provider" { nativeBuildInputs = [ compiler-env ]; }
       ''
         export HOME="$TMPDIR"
         mkdir $out
         for file in ${generated}/ReactAppDependencyProvider/*.mm ${generated}/ReactCodegen/*.mm; do
-          swift-env ${swift}/usr/bin/clang -target arm64-apple-ios15.1-simulator -isysroot ${sdk} \
+          compiler-env ${swift-compiler}/usr/bin/clang -target arm64-apple-ios15.1-simulator -isysroot ${sdk} \
             -std=c++20 -stdlib=libc++ -O0 -g -w -DDEBUG=1 -DCOCOAPODS=1 -DRCT_REMOVE_LEGACY_ARCH=1 \
             -fobjc-arc -fobjc-abi-version=2 -fobjc-legacy-dispatch -DOBJC_OLD_DISPATCH_PROTOTYPES=0 \
             -include ${sdk}/System/Library/Frameworks/UIKit.framework/Headers/UIKit.h \

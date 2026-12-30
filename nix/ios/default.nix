@@ -53,6 +53,13 @@ pkgs.lib.makeScope pkgs.newScope (self: {
   actool = self.callPackage ./actool.nix { };
   expo-macros = self.callPackage ./expo-macros.nix { };
   toolchain = self.callPackage ./toolchain.nix { };
+  simulator-sdk = self.callPackage ./simulator-sdk.nix { };
+  # What compiles and links the app itself. The full Swift, above, makes tools.
+  swift-compiler = self.callPackage ./swift-compiler.nix { };
+  compiler-env = self.callPackage ./swift-env.nix {
+    name = "compiler-env";
+    swift = self.swift-compiler;
+  };
   ios-env = self.callPackage ./ios-env.nix { };
   image = self.callPackage ./image.nix { };
   app-packages = self.callPackage ./app-packages.nix { };
@@ -236,6 +243,7 @@ pkgs.lib.makeScope pkgs.newScope (self: {
     includes = [ "${self.expo-modules-jsi}/include/Headers" ];
   };
   prebuilt-package = self.callPackage ./packages/prebuilt.nix { };
+  package-resources = self.callPackage ./packages/resources.nix { };
   # Likewise for Swift packages.
   native-packages = [
     self.package-debug-swift

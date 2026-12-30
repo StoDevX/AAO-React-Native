@@ -10,26 +10,21 @@
   cocoapods,
   expo-modules,
   icons,
-  ios-env,
   launch-screen,
   maplibre-framework,
   native-packages,
   native-pods,
   other-modules,
+  package-resources,
   project,
-  swift,
-  swift-env,
+  swift-compiler,
+  compiler-env,
   swift-modules,
-  toolchain,
-  x86sim-env,
+  simulator-sdk,
 }:
 let
-  # As project.nix has it: Nix's sandbox has no lookup service for ios-env to hide.
-  sandboxed-ios-env = ios-env.override { environment = x86sim-env; };
-
-  bundle = "${toolchain}/.swiftpm/swift-sdks/darwin.artifactbundle";
-  platform = "${bundle}/Developer/Platforms/iPhoneSimulator.platform/Developer";
-  sdk = "${platform}/SDKs/iPhoneSimulator.sdk";
+  bundle = "${simulator-sdk}/.swiftpm/swift-sdks/darwin.artifactbundle";
+  sdk = "${bundle}/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk";
   swiftResources = "${bundle}/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift";
 
   modules = lib.filter lib.isDerivation (
@@ -77,8 +72,7 @@ stdenvNoCC.mkDerivation {
   dontUnpack = true;
   nativeBuildInputs = [
     nodejs_24
-    sandboxed-ios-env
-    swift-env
+    compiler-env
   ];
   env = {
     inherit (project) APP_VARIANT;
@@ -89,7 +83,7 @@ stdenvNoCC.mkDerivation {
 
   buildPhase = ''
     runHook preBuild
-    export HOME="$TMPDIR" IOS_HOME="$TMPDIR/ios-home"
+    export HOME="$TMPDIR"
     app="$PWD/AllAboutAnything.app"
     mkdir -p "$app/Frameworks"
 
@@ -107,7 +101,7 @@ stdenvNoCC.mkDerivation {
     done
     flags+=($(grep -oE -- '-(weak_)?framework [^ ]+' <<<"$settings"))
 
-    swift-env ${swift}/usr/bin/clang -target arm64-apple-ios27.0-simulator -isysroot ${sdk} \
+    compiler-env ${swift-compiler}/usr/bin/clang -target arm64-apple-ios27.0-simulator -isysroot ${sdk} \
       -resource-dir ${swiftResources}/clang -fuse-ld=lld --ld-path=${bundle}/toolset/bin/ld64.lld \
       -L${swiftResources}/iphonesimulator -L${sdk}/usr/lib/swift ${searches} \
       -Xlinker -rpath -Xlinker /usr/lib/swift -Xlinker -rpath -Xlinker @executable_path/Frameworks \
@@ -124,8 +118,8 @@ stdenvNoCC.mkDerivation {
       chmod -R u+w "$app/Frameworks/$name.framework"
       rm -rf "$app/Frameworks/$name.framework"/{Headers,PrivateHeaders,Modules}
       binary="$app/Frameworks/$name.framework/$name"
-      if [ "$(swift-env ${bundle}/toolset/bin/lipo -archs "$binary" | wc -w)" -gt 1 ]; then
-        swift-env ${bundle}/toolset/bin/lipo "$binary" -extract arm64 -output "$binary.arm64"
+      if [ "$(compiler-env ${bundle}/toolset/bin/lipo -archs "$binary" | wc -w)" -gt 1 ]; then
+        compiler-env ${bundle}/toolset/bin/lipo "$binary" -extract arm64 -output "$binary.arm64"
         mv "$binary.arm64" "$binary"
       fi
     done
@@ -134,30 +128,11 @@ stdenvNoCC.mkDerivation {
     cp ${project}/ios/AllAboutAnything/PrivacyInfo.xcprivacy ${project}/ios/AllAboutAnything/Supporting/Expo.plist "$app/"
     printf 'APPL????' >"$app/PkgInfo"
     chmod -R u+w "$app"
-    GEM_HOME=${cocoapods}/gems GEM_PATH=${cocoapods}/gems swift-env ${cocoapods}/ruby/bin/ruby \
+    GEM_HOME=${cocoapods}/gems GEM_PATH=${cocoapods}/gems compiler-env ${cocoapods}/ruby/bin/ruby \
       ${./app-resources.rb} ${project}/ios ${icons}/Info.plist "$(cat ${project}/made-in)" "$app"
 
-    # The packages' own resources, which SwiftPM would name for them
-    ${lib.concatMapStrings (package: ''
-      resources="$app/${package.bundle}.bundle"
-      cp -r ${package}/Resources "$resources"
-      chmod -R u+w "$resources"
-      find "$resources" -name '*.xcstrings' | while read -r strings; do
-        ios-env ${platform}/usr/bin/xcstringstool compile --output-directory "$resources" "$strings" </dev/null
-        rm "$strings"
-      done
-      cat >"$resources/Info.plist" <<'PLIST'
-      ${lib.generators.toPlist { escape = true; } {
-        CFBundleDevelopmentRegion = "en";
-        CFBundleIdentifier = "${lib.toLower package.package}.resources";
-        CFBundleInfoDictionaryVersion = "6.0";
-        CFBundleName = package.bundle;
-        CFBundlePackageType = "BNDL";
-        CFBundleSupportedPlatforms = [ "iPhoneSimulator" ];
-        MinimumOSVersion = "15.0";
-      }}
-      PLIST
-    '') native-packages}
+    cp -r ${package-resources}/. "$app/"
+    chmod -R u+w "$app"
 
     # The app's config, which expo-constants reads
     constants="$(realpath -e ${project}/node_modules/expo-constants || realpath -e ${project}/node_modules/.pnpm/node_modules/expo-constants)"

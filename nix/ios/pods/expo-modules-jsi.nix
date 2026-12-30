@@ -6,9 +6,9 @@
   npm-package,
   react-native-prebuilt,
   runCommand,
-  swift,
-  swift-env,
-  toolchain,
+  swift-compiler,
+  compiler-env,
+  simulator-sdk,
 }:
 let
   name = "ExpoModulesJSI";
@@ -16,15 +16,15 @@ let
   ios = "16.4";
   package = "${npm-package "expo-modules-jsi"}/apple";
 
-  bundle = "${toolchain}/.swiftpm/swift-sdks/darwin.artifactbundle";
+  bundle = "${simulator-sdk}/.swiftpm/swift-sdks/darwin.artifactbundle";
   sdk = "${bundle}/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk";
   swiftResources = "${bundle}/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift";
   target = "-target arm64-apple-ios${ios}-simulator";
 
-  headers = "-I${swift}/usr/include -I${react-native-prebuilt}/headers -I${react-native-prebuilt}/dependency-headers";
+  headers = "-I${swift-compiler}/usr/include -I${react-native-prebuilt}/headers -I${react-native-prebuilt}/dependency-headers";
   forClang = flags: lib.concatMapStringsSep " " (flag: "-Xcc ${flag}") (lib.splitString " " flags);
 in
-runCommand "expo-modules-jsi" { nativeBuildInputs = [ swift-env ]; } ''
+runCommand "expo-modules-jsi" { nativeBuildInputs = [ compiler-env ]; } ''
   export HOME="$TMPDIR"
   cxx=${package}/Sources/${name}-Cxx
   # The modules its Swift imports: React Native's, as its generate-modulemap.sh
@@ -40,14 +40,14 @@ runCommand "expo-modules-jsi" { nativeBuildInputs = [ swift-env ]; } ''
   echo "module ExpoModulesJSI_Cxx { umbrella \"$cxx/include\" export * }" >cxx/module.modulemap
 
   for file in $cxx/*.cpp; do
-    swift-env ${swift}/usr/bin/clang ${target} -isysroot ${sdk} -std=c++20 -stdlib=libc++ -O2 -g -w \
+    compiler-env ${swift-compiler}/usr/bin/clang ${target} -isysroot ${sdk} -std=c++20 -stdlib=libc++ -O2 -g -w \
       -I$cxx/include -I$cxx/include/Public ${headers} -c "$file" -o "$(basename "$file").o"
   done
 
   # Its Swift extends C++ types, which the compiler refuses in a framework whose
   # binary may change under its users unless told that the types will not.
   find ${package}/Sources/${name} -name '*.swift' | sort >sources
-  swift-env ${swift}/usr/bin/swiftc -c -wmo -O -g -suppress-warnings -parse-as-library \
+  compiler-env ${swift-compiler}/usr/bin/swiftc -c -wmo -O -g -suppress-warnings -parse-as-library \
     -module-name ${name} -swift-version 6 -enable-library-evolution -cxx-interoperability-mode=default \
     -enable-experimental-feature AssumeResilientCxxTypes \
     -enable-upcoming-feature NonisolatedNonsendingByDefault -enable-upcoming-feature InferIsolatedConformances \
@@ -79,7 +79,7 @@ runCommand "expo-modules-jsi" { nativeBuildInputs = [ swift-env ]; } ''
   # React Native's symbols come from the app.
   framework=$out/${name}.framework
   mkdir -p $framework
-  swift-env ${swift}/usr/bin/clang ${target} -dynamiclib -isysroot ${sdk} -resource-dir ${swiftResources}/clang \
+  compiler-env ${swift-compiler}/usr/bin/clang ${target} -dynamiclib -isysroot ${sdk} -resource-dir ${swiftResources}/clang \
     -fuse-ld=lld --ld-path=${bundle}/toolset/bin/ld64.lld \
     -install_name @rpath/${name}.framework/${name} -Xlinker -rpath -Xlinker /usr/lib/swift \
     -L${swiftResources}/iphonesimulator -L${sdk}/usr/lib/swift -fobjc-link-runtime -lc++ \

@@ -12,9 +12,9 @@
   pod-headers,
   podspec,
   react-native-prebuilt,
-  swift,
-  swift-env,
-  toolchain,
+  swift-compiler,
+  compiler-env,
+  simulator-sdk,
 }:
 {
   # The pod's name, which is its podspec's too
@@ -54,7 +54,7 @@ let
 
   headers = pod-headers { inherit name package spec; };
 
-  sdk = "${toolchain}/.swiftpm/swift-sdks/darwin.artifactbundle/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk";
+  sdk = "${simulator-sdk}/.swiftpm/swift-sdks/darwin.artifactbundle/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk";
 
   # What Xcode passes for a Debug build of any pod, less warnings and caches
   flags = [
@@ -83,7 +83,7 @@ stdenvNoCC.mkDerivation {
   dontUnpack = true;
   nativeBuildInputs = [
     jq
-    swift-env
+    compiler-env
   ];
   passthru = {
     inherit spec headers npm;
@@ -127,7 +127,7 @@ stdenvNoCC.mkDerivation {
     podFlags="$(words '[.parts[] | (.settings.OTHER_CFLAGS // ""), .compiler_flags[]]')"
     cxxSettings="$podFlags $(words '[.parts[] | .settings.OTHER_CPLUSPLUSFLAGS // ""]')"
 
-    clang="${swift}/usr/bin/clang ${lib.concatStringsSep " " (lib.flatten flags)} $settings"
+    clang="${swift-compiler}/usr/bin/clang ${lib.concatStringsSep " " (lib.flatten flags)} $settings"
     c="$clang $podFlags -std=gnu11"
     objc="$c ${objc}${lib.optionalString modules " -fmodules -fmodules-cache-path=$build/modules"}"
     cxx="$clang $cxxSettings ${cxx}"
@@ -136,11 +136,11 @@ stdenvNoCC.mkDerivation {
     cp $prefixHeaderPath prefix.pch
     cat prefix.pch $objcxxPath >shared-objcxx.h
     cat prefix.pch $cxxPath >shared-cxx.h
-    swift-env $objcxx -x objective-c++-header shared-objcxx.h -o shared-objcxx.pch &
+    compiler-env $objcxx -x objective-c++-header shared-objcxx.h -o shared-objcxx.pch &
     headers=($!)
-    swift-env $cxx -x c++-header shared-cxx.h -o shared-cxx.pch &
+    compiler-env $cxx -x c++-header shared-cxx.h -o shared-cxx.pch &
     headers+=($!)
-    swift-env $objc -x objective-c-header prefix.pch -o shared-objc.pch &
+    compiler-env $objc -x objective-c-header prefix.pch -o shared-objc.pch &
     headers+=($!)
     # One at a time, since a bare wait hides a failure and `wait -n` fails if
     # they have all finished.
@@ -158,8 +158,8 @@ stdenvNoCC.mkDerivation {
     \$compiler -c "\$1" -o "$build/objects/\$(echo "\$1" | tr / _).o"
     COMPILE
     jq -r '[.parts[].sources[]] | unique[]' ${spec} >sources
-    swift-env bash -c 'cd "$1" && xargs -P "$NIX_BUILD_CORES" -n 1 bash -e "$2/compile" <"$2/sources"' -- ${package} "$build"
-    swift-env ${swift}/usr/bin/llvm-ar --format=darwin rcsD lib${name}.a objects/*.o ${
+    compiler-env bash -c 'cd "$1" && xargs -P "$NIX_BUILD_CORES" -n 1 bash -e "$2/compile" <"$2/sources"' -- ${package} "$build"
+    compiler-env ${swift-compiler}/usr/bin/llvm-ar --format=darwin rcsD lib${name}.a objects/*.o ${
       lib.optionalString (generate != null) "${generated-objects (generate // { inherit package; })}/*.o"
     }
   '';
