@@ -3,7 +3,7 @@
 # asks for the version, to refuse an Xcode too old for it. Anything else fails:
 # this installs pods and cannot build them.
 if [ "$*" = "-version" ]; then
-	echo "Xcode 27.0"
+	echo "Xcode 27.3"
 	exit
 fi
 echo "xcodebuild stub: no answer for '$*'" >&2

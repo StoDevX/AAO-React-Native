@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 
 env:
-  xcode_version: 'Xcode_27.0'
+  xcode_version: 'Xcode_27.3'
   MISE_RUBY_COMPILE: 'false'
 
 jobs:
