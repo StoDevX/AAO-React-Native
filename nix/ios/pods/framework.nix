@@ -7,9 +7,9 @@
   expo-modules-jsi,
   framework-info,
   runCommand,
-  swift,
-  swift-env,
-  toolchain,
+  swift-compiler,
+  compiler-env,
+  simulator-sdk,
 }:
 {
   module,
@@ -22,7 +22,7 @@
 let
   name = module.podName;
   inherit (module) ios;
-  bundle = "${toolchain}/.swiftpm/swift-sdks/darwin.artifactbundle";
+  bundle = "${simulator-sdk}/.swiftpm/swift-sdks/darwin.artifactbundle";
   sdk = "${bundle}/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk";
   swiftResources = "${bundle}/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift";
 
@@ -32,7 +32,7 @@ let
   ]
   ++ links;
 in
-runCommand "framework-${name}" { nativeBuildInputs = [ swift-env ]; } ''
+runCommand "framework-${name}" { nativeBuildInputs = [ compiler-env ]; } ''
   export HOME="$TMPDIR"
   framework=$out/${name}.framework
   mkdir -p $framework/Headers $framework/Modules
@@ -40,7 +40,7 @@ runCommand "framework-${name}" { nativeBuildInputs = [ swift-env ]; } ''
   for found in ${toString (map (folder: "${folder}/*.framework") folders)}; do
     frameworks+=(-framework "$(basename "$found" .framework)")
   done
-  swift-env ${swift}/usr/bin/clang -target arm64-apple-ios${ios}-simulator -dynamiclib -isysroot ${sdk} \
+  compiler-env ${swift-compiler}/usr/bin/clang -target arm64-apple-ios${ios}-simulator -dynamiclib -isysroot ${sdk} \
     -resource-dir ${swiftResources}/clang -fuse-ld=lld --ld-path=${bundle}/toolset/bin/ld64.lld \
     -install_name @rpath/${name}.framework/${name} -Xlinker -rpath -Xlinker /usr/lib/swift \
     -L${swiftResources}/iphonesimulator -L${sdk}/usr/lib/swift -fobjc-link-runtime -lc++ \

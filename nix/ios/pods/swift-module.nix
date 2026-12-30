@@ -16,12 +16,12 @@
   pod-headers,
   react-native-prebuilt,
   runCommand,
-  swift,
-  swift-env,
-  toolchain,
+  swift-compiler,
+  compiler-env,
+  simulator-sdk,
 }:
 let
-  developer = "${toolchain}/.swiftpm/swift-sdks/darwin.artifactbundle/Developer";
+  developer = "${simulator-sdk}/.swiftpm/swift-sdks/darwin.artifactbundle/Developer";
   sdk = "${developer}/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk";
   swiftResources = "${developer}/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift";
 
@@ -30,7 +30,7 @@ let
     ios: withExpo: core:
     lib.concatStringsSep " " (
       [
-        "swift-env ${swift}/usr/bin/swiftc -c -module-cache-path /build/interfaces"
+        "compiler-env ${swift-compiler}/usr/bin/swiftc -c -module-cache-path /build/interfaces"
         "-parse-as-library -Onone -g -suppress-warnings -DDEBUG"
         "-resource-dir ${swiftResources} -Xcc -resource-dir -Xcc ${swiftResources}/clang"
         "-sdk ${sdk} -target arm64-apple-ios${ios}-simulator"
@@ -50,7 +50,7 @@ let
   clang =
     ios: core:
     lib.concatStringsSep " " [
-      "${swift}/usr/bin/clang -target arm64-apple-ios${ios}-simulator -isysroot ${sdk}"
+      "${swift-compiler}/usr/bin/clang -target arm64-apple-ios${ios}-simulator -isysroot ${sdk}"
       "-O0 -g -w -DDEBUG=1 -DCOCOAPODS=1 -DRCT_REMOVE_LEGACY_ARCH=1"
       "${
         lib.optionalString (core != null) "-F${core} "
@@ -69,7 +69,7 @@ let
       "swift-interfaces-ios${ios}${
         lib.optionalString withExpo (if core == null then "-expo-javascript" else "-${core.name}")
       }"
-      { nativeBuildInputs = [ swift-env ]; }
+      { nativeBuildInputs = [ compiler-env ]; }
       ''
         export HOME="$TMPDIR"
         printf 'import %s\n' SwiftUI UIKit ${
@@ -145,7 +145,7 @@ stdenvNoCC.mkDerivation {
   dontUnpack = true;
   nativeBuildInputs = [
     jq
-    swift-env
+    compiler-env
   ];
   passthru = {
     inherit installed ios;
@@ -198,9 +198,9 @@ stdenvNoCC.mkDerivation {
       } ${toString searches} -c "$src/\$1" -o "\$(echo "\$1" | tr / _).o"
       COMPILE
       jq -r '[.parts[].sources[] | select(test("\\.(c|cpp|mm?)$"))] | unique[]' ${spec} |
-        swift-env xargs -r -P "$NIX_BUILD_CORES" -n 1 bash -e ../compile
+        compiler-env xargs -r -P "$NIX_BUILD_CORES" -n 1 bash -e ../compile
     ''}
-    swift-env ${swift}/usr/bin/llvm-ar --format=darwin rcsD lib${name}.a *.o ${
+    compiler-env ${swift-compiler}/usr/bin/llvm-ar --format=darwin rcsD lib${name}.a *.o ${
       lib.optionalString (generate != null) "${generated-objects generate}/*.o"
     }
   '';

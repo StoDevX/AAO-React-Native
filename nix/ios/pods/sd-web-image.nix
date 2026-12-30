@@ -7,9 +7,9 @@
   framework-info,
   libwebp,
   runCommand,
-  swift,
-  swift-env,
-  toolchain,
+  swift-compiler,
+  compiler-env,
+  simulator-sdk,
 }:
 let
   pins = (lib.importJSON ../../pins.json).downloads;
@@ -21,11 +21,11 @@ let
     }
   );
 
-  bundle = "${toolchain}/.swiftpm/swift-sdks/darwin.artifactbundle";
+  bundle = "${simulator-sdk}/.swiftpm/swift-sdks/darwin.artifactbundle";
   sdk = "${bundle}/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk";
   clangResources = "${bundle}/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/clang";
   ios = "16.4";
-  clang = "${swift}/usr/bin/clang -target arm64-apple-ios${ios}-simulator -isysroot ${sdk} -resource-dir ${clangResources}";
+  clang = "${swift-compiler}/usr/bin/clang -target arm64-apple-ios${ios}-simulator -isysroot ${sdk} -resource-dir ${clangResources}";
 
   build =
     {
@@ -41,7 +41,7 @@ let
     }:
     runCommand "framework-${name}"
       {
-        nativeBuildInputs = [ swift-env ];
+        nativeBuildInputs = [ compiler-env ];
         inherit passthru;
       }
       ''
@@ -60,8 +60,8 @@ let
         ${clang} -O2 -g -w $objc ${flags} ${lib.concatMapStringsSep " " (folder: "-F${folder}") links} \
           -c "$1" -o "objects/$(echo "$1" | tr / _).o"
         COMPILE
-        (${files}) | swift-env xargs -P "$NIX_BUILD_CORES" -n 1 bash -e compile
-        swift-env ${clang} -dynamiclib -fuse-ld=lld --ld-path=${bundle}/toolset/bin/ld64.lld \
+        (${files}) | compiler-env xargs -P "$NIX_BUILD_CORES" -n 1 bash -e compile
+        compiler-env ${clang} -dynamiclib -fuse-ld=lld --ld-path=${bundle}/toolset/bin/ld64.lld \
           -install_name @rpath/${name}.framework/${name} -fobjc-link-runtime \
           ${lib.concatMapStringsSep " " (folder: "-F${folder}") links} \
           objects/*.o -o $framework/${name}

@@ -6,7 +6,7 @@
   nodejs_24,
   npm-package,
   runCommand,
-  swift-env,
+  compiler-env,
 }:
 {
   name,
@@ -28,7 +28,7 @@ in
 runCommand "podspec-${name}.json"
   {
     nativeBuildInputs = [
-      swift-env
+      compiler-env
       nodejs_24
     ];
     env = {
@@ -56,7 +56,7 @@ runCommand "podspec-${name}.json"
     # ExpoSQLite's copies files into its package as it loads.
     chmod -R u+w app
     cd app/ios
-    swift-env ${cocoapods}/ruby/bin/ruby ${./podspec.rb} ../node_modules/react-native ../node_modules/${npm}/${podspec} >output
+    compiler-env ${cocoapods}/ruby/bin/ruby ${./podspec.rb} ../node_modules/react-native ../node_modules/${npm}/${podspec} >output
     # Podspecs may print as they load.
     sed -n '/^{$/,$p' output >$out
   ''
