@@ -9,6 +9,7 @@
   sqlite,
   writableTmpDirAsHomeHook,
   zstd,
+  app-packages,
   expo-macros,
   expo-modules,
   ios-env,
@@ -58,15 +59,16 @@ stdenvNoCC.mkDerivation {
           "package.json"
         ]
       ) ../../modules)
-      ../../package.json
-      ../../patches
       (lib.fileset.fileFilter (file: !lib.hasInfix ".test." file.name) ../../plugins)
-      ../../pnpm-lock.yaml
-      ../../pnpm-workspace.yaml
       ../../react-native.config.js
       ../../tsconfig.json
     ];
   };
+
+  # The npm packages' own files, less what only developers use
+  postPatch = ''
+    cp -r --no-preserve=mode ${app-packages}/. .
+  '';
 
   nativeBuildInputs = [
     sandboxed-ios-env

@@ -10,6 +10,7 @@
   sqlite,
   writableTmpDirAsHomeHook,
   zstd,
+  app-packages,
   npm-packages,
   variant,
 }:
@@ -62,10 +63,6 @@ stdenvNoCC.mkDerivation {
       ../../images/streaming
       ../../index.js
       ../../metro.config.js
-      ../../package.json
-      ../../patches
-      ../../pnpm-lock.yaml
-      ../../pnpm-workspace.yaml
       ../../tsconfig.json
       # The one part of the data that is in the app, and what copies it there
       ../../data/sources.yaml
@@ -77,6 +74,11 @@ stdenvNoCC.mkDerivation {
       ../../scripts/yaml-module.mjs
     ];
   };
+
+  # The npm packages' own files, less what only developers use
+  postPatch = ''
+    cp -r --no-preserve=mode ${app-packages}/. .
+  '';
 
   nativeBuildInputs = [
     nodejs_24
