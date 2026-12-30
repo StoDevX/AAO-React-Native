@@ -3,6 +3,7 @@
 {
   lib,
   coreutils,
+  gnused,
   procps,
   runCommand,
   simulator-app,
@@ -86,6 +87,7 @@ writeShellApplication {
   name = "run-uitests";
   runtimeInputs = [
     coreutils
+    gnused
     x86sim-cli
   ];
   text = ''
@@ -107,9 +109,25 @@ writeShellApplication {
     trap 'rm -rf "$WORK"' EXIT
     mkdir -p "$OUT"
     export PHONE OUT WORK SUITES="$*"
+
+    # How many of this user's processes Linux has killed to free memory
+    memory_kills() {
+      sed -n "s/^oom_kill //p" "/sys/fs/cgroup/user.slice/user-$(id -u).slice/memory.events" 2>/dev/null || true
+    }
+    kills_before="$(memory_kills)"
     code=0
     X86SIM_EXEC=${lib.getExe inside} x86sim || code=$?
     echo "Logs and results: $OUT"
+
+    # Killing the app looks like a broken test: its screen just never appears.
+    kills=$(($(memory_kills) - kills_before))
+    if [ "$kills" -gt 0 ]; then
+      cat >&2 <<END
+    Linux ran out of memory during this run and killed $kills of your processes. If the
+    app was one, a test failed for that alone: run it again with more memory free.
+    To see what was killed: journalctl -k --grep "Killed process"
+    END
+    fi
     exit "$code"
   '';
 }
