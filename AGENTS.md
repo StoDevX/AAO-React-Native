@@ -629,7 +629,7 @@ The Release workflow turns those into a "Version Packages" pull request, and a
 
 **Before committing:** Always run `mise run agent:pre-commit` before committing any changes. This formats code with oxfmt, runs oxlint, shellcheck and zizmor, checks TypeScript types, runs every test (the Claude Code mod's too, where hooks are allowed), and checks that every module's `@frogpond` dependencies and the lockfile match its package.json. Do not commit if any step fails.
 
-**Dependency upgrades:** Whenever you upgrade a dependency whose version is mentioned in this file (e.g., React Native, Expo Router, Zustand, React Query), update the version reference here as part of the same change. Stale version references in this file mislead future sessions about the project's current state.
+**Dependency upgrades:** Whenever you upgrade a dependency whose version is mentioned in this file (e.g., React Native, Expo Router, Zustand, React Query), update the version reference here as part of the same change. Stale version references in this file mislead future sessions about the project's current state. After any change to `pnpm-lock.yaml`, `mise.lock` or `ios_scripts/Package.resolved`, also run `mise run update-nix` and commit what it changes. It needs Nix; without it, say in the pull request that it still has to be run, as CI does not check.
 
 ## Superpowers Skills Framework
 

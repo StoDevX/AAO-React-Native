@@ -1,19 +1,18 @@
-# Expo's Swift macros, which its npm package ships built for a Mac only. The
-# version has to be the one in pnpm-lock.yaml.
+# Expo's Swift macros, which its npm package ships built for a Mac only
 {
-  fetchurl,
+  npm-package,
   patchelf,
   swift,
   swiftPackage,
 }:
-swiftPackage rec {
+let
+  package = npm-package "expo-modules-macros";
+in
+swiftPackage {
   pname = "ExpoModulesMacros";
-  version = "0.33.0";
-  src = fetchurl {
-    url = "https://registry.npmjs.org/expo-modules-macros/-/expo-modules-macros-${version}.tgz";
-    hash = "sha512-ddrT2jbYPYmiHmzcYOixRemFUUK9qQEb5pOBWgoFoW0gj3sGld1CZX0GwblUXeZMyEX65S9vc1bEhIAGVDRA9w==";
-  };
-  sourceRoot = "package";
+  inherit (package) version;
+  src = package;
+  sourceRoot = package.name;
   lock = ./locks/expo-macros.json;
   product = "ExpoModulesMacrosTool";
   installPhase = ''

@@ -1,0 +1,86 @@
+{
+  "hashes": {
+    "DebugSwift": "sha256-pSMhhXRKzn7imh0Ttm0XKlw4YtmhvwsgUbwC5nFYnao=",
+    "KickstartSDK": "sha256-KSXcTj2rTXmH/zilaSTSiG4qYYWMzfd6aBg1cPQTGUI=",
+    "maplibre-gl-native-distribution": "sha256-am/k6lzOHVx3q97xiATPrKbZTzvQIZd+zTmXPITQPLU="
+  },
+  "state": {
+    "object": {
+      "artifacts": [
+        {
+          "kind": {
+            "xcframework": {}
+          },
+          "packageRef": {
+            "identity": "maplibre-gl-native-distribution",
+            "kind": "remoteSourceControl",
+            "location": "https://github.com/maplibre/maplibre-gl-native-distribution",
+            "name": "MapLibre Native"
+          },
+          "path": "artifacts/maplibre-gl-native-distribution/MapLibre/MapLibre.xcframework",
+          "source": {
+            "checksum": "de3aaa435dd86768b06d90245e630d068dd7eef1491afae7217d1654c52c462a",
+            "type": "remote",
+            "url": "https://github.com/maplibre/maplibre-native/releases/download/ios-v6.31.0/MapLibre.dynamic.xcframework.zip"
+          },
+          "targetName": "MapLibre"
+        }
+      ],
+      "dependencies": [
+        {
+          "basedOn": null,
+          "packageRef": {
+            "identity": "debugswift",
+            "kind": "remoteSourceControl",
+            "location": "https://github.com/DebugSwift/DebugSwift.git",
+            "name": "DebugSwift"
+          },
+          "state": {
+            "checkoutState": {
+              "revision": "316cd78b8efe7a898f82694bfaad30bbb20c1969",
+              "version": "1.21.0"
+            },
+            "name": "sourceControlCheckout"
+          },
+          "subpath": "DebugSwift"
+        },
+        {
+          "basedOn": null,
+          "packageRef": {
+            "identity": "kickstartsdk",
+            "kind": "remoteSourceControl",
+            "location": "https://github.com/twostraws/KickstartSDK.git",
+            "name": "KickstartSDK"
+          },
+          "state": {
+            "checkoutState": {
+              "revision": "f368c7e79695ec6370c96e5656896d972d581621",
+              "version": "0.6.0"
+            },
+            "name": "sourceControlCheckout"
+          },
+          "subpath": "KickstartSDK"
+        },
+        {
+          "basedOn": null,
+          "packageRef": {
+            "identity": "maplibre-gl-native-distribution",
+            "kind": "remoteSourceControl",
+            "location": "https://github.com/maplibre/maplibre-gl-native-distribution",
+            "name": "MapLibre Native"
+          },
+          "state": {
+            "checkoutState": {
+              "revision": "13e41ab3d77ff5113e7e5d4ee87803b1f81f5683",
+              "version": "6.31.0"
+            },
+            "name": "sourceControlCheckout"
+          },
+          "subpath": "maplibre-gl-native-distribution"
+        }
+      ],
+      "prebuilts": []
+    },
+    "version": 7
+  }
+}

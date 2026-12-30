@@ -1,0 +1,75 @@
+# The app's own Swift, with the list of modules Expo generates for it, and the
+# lists of modules and views that React Native does.
+{
+  lib,
+  runCommand,
+  app-frameworks,
+  expo-modules,
+  native-packages,
+  pod-screens,
+  other-modules,
+  project,
+  react-native-prebuilt,
+  swift,
+  swift-env,
+  swift-module,
+  swift-modules,
+  toolchain,
+}:
+let
+  generated = "${project}/ios/build/generated/ios";
+  sdk = "${toolchain}/.swiftpm/swift-sdks/darwin.artifactbundle/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk";
+
+  modules = lib.filter lib.isDerivation (
+    lib.concatMap lib.attrValues [
+      swift-modules
+      expo-modules
+      other-modules
+    ]
+  );
+
+  # React Native's lists, as a pod: ReactAppDependencyProvider hands over what
+  # is in ReactCodegen.
+  provider = {
+    podName = "ReactAppDependencyProvider";
+    headers = runCommand "headers-react-app-dependency-provider" { } ''
+      mkdir -p $out/pods/ReactAppDependencyProvider $out/pods/ReactCodegen
+      ln -s ${generated}/ReactAppDependencyProvider/*.h $out/pods/ReactAppDependencyProvider/
+      ln -s ${generated}/ReactCodegen/*.h $out/pods/ReactCodegen/
+      echo '#import <ReactAppDependencyProvider/RCTAppDependencyProvider.h>' >$out/public.h
+    '';
+  };
+  providerObjects =
+    runCommand "react-app-dependency-provider" { nativeBuildInputs = [ swift-env ]; }
+      ''
+        export HOME="$TMPDIR"
+        mkdir $out
+        for file in ${generated}/ReactAppDependencyProvider/*.mm ${generated}/ReactCodegen/*.mm; do
+          swift-env ${swift}/usr/bin/clang -target arm64-apple-ios15.1-simulator -isysroot ${sdk} \
+            -std=c++20 -stdlib=libc++ -O0 -g -w -DDEBUG=1 -DCOCOAPODS=1 -DRCT_REMOVE_LEGACY_ARCH=1 \
+            -fobjc-arc -fobjc-abi-version=2 -fobjc-legacy-dispatch -DOBJC_OLD_DISPATCH_PROTOTYPES=0 \
+            -include ${sdk}/System/Library/Frameworks/UIKit.framework/Headers/UIKit.h \
+            -I${provider.headers}/pods -I${react-native-prebuilt}/headers -I${react-native-prebuilt}/dependency-headers \
+            -F${react-native-prebuilt} -c "$file" -o "$out/$(basename "$file").o"
+        done
+      '';
+in
+swift-module {
+  name = "AllAboutAnything";
+  src = "${project}/ios";
+  sources = "find AllAboutAnything 'Pods/Target Support Files/Pods-AllAboutAnything' -name '*.swift' | sort";
+  installed = null;
+  # As app.config.ts has it
+  ios = "27.0";
+  frameworks = [ app-frameworks ];
+  # Those that the modules import, and with them the app
+  pods = [
+    pod-screens
+    provider
+  ]
+  ++ lib.concatMap (module: module.pod) modules;
+  uses = modules ++ native-packages;
+}
+// {
+  inherit providerObjects;
+}
