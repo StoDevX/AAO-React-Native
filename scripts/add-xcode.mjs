@@ -16,7 +16,7 @@
 // from it, to a public binary cache.
 
 import {spawnSync} from 'node:child_process'
-import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs'
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
 import {homedir} from 'node:os'
 import path from 'node:path'
 import {parseArgs} from 'node:util'
@@ -30,9 +30,10 @@ const ROOTS = path.join(
 )
 
 /** Runs a command, returning what it prints unless that goes to the terminal. */
-function run(command, args, {stdout = 'pipe'} = {}) {
+function run(command, args, {stdout = 'pipe', env = {}} = {}) {
 	let result = spawnSync(command, args, {
 		cwd: REPO_ROOT,
+		env: {...process.env, ...env},
 		encoding: 'utf8',
 		stdio: ['inherit', stdout, 'inherit'],
 	})
@@ -49,10 +50,13 @@ let build = (attribute) =>
 	run('nix', ['build', '--no-link', '--print-out-paths', `.#ios.${attribute}`])
 
 /** Runs x86sim's Apple Account commands, which may ask for a sign-in. */
-function account(...args) {
+function account(args, env = {}) {
 	// Not its AppRun, which copies x86sim into the home folder first
 	let x86sim = `${build('x86sim')}/usr/share/x86sim/payload/cli/x86sim`
-	run(`${build('x86sim-env')}/bin/x86sim-env`, [x86sim, 'account', ...args], {stdout: 'inherit'})
+	run(`${build('x86sim-env')}/bin/x86sim-env`, [x86sim, 'account', ...args], {
+		stdout: 'inherit',
+		env,
+	})
 }
 
 function download({version, file}, directory) {
@@ -60,8 +64,23 @@ function download({version, file}, directory) {
 	// x86sim gives a download its name only once it has all of it.
 	if (!existsSync(archive)) {
 		mkdirSync(directory, {recursive: true})
-		// Nix makes the SDK, and nothing here needs the device types.
-		account('download-xcode', version, '--dir', directory, '--no-setup', '--no-devicetypes')
+		// x86sim goes on to unpack Apple's simulator parts, which nothing here needs,
+		// over those of whoever uses x86sim themselves. It has no option not to.
+		let unneeded = mkdtempSync(path.join(directory, '.add-xcode-'))
+		try {
+			// Nix makes the SDK, and nothing here needs the device types.
+			account(['download-xcode', version, '--dir', directory, '--no-setup', '--no-devicetypes'], {
+				X86SIM_APPLESIM: path.join(unneeded, 'applesim'),
+				X86SIM_DEVICEMODELS: path.join(unneeded, 'devicemodels'),
+			})
+		} catch (error) {
+			// The archive is whole if it is there, whatever failed after it.
+			if (!existsSync(archive)) {
+				throw error
+			}
+		} finally {
+			rmSync(unneeded, {recursive: true, force: true})
+		}
 	}
 	return archive
 }
@@ -85,7 +104,7 @@ let archive = wanted.path
 if (!existsSync(archive)) {
 	throw new Error(`There is no ${archive}`)
 }
-account('verify-xip', archive)
+account(['verify-xip', archive])
 
 console.log(`Adding ${archive} to the Nix store…`)
 let hash = run('nix', ['hash', 'file', '--type', 'sha256', archive])

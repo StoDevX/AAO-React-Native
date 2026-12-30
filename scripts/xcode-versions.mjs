@@ -3,6 +3,8 @@
  * Xcode was asked for, and what nix/xcode.json should then say.
  */
 
+import path from 'node:path'
+
 /** A version to download, or an archive already here, from the command line. */
 export function requestedXcode(argument) {
 	if (!argument) {
@@ -16,7 +18,7 @@ export function requestedXcode(argument) {
 			`${argument}: x86sim cannot unpack an .aea. Xcode 27.3 is the last that Apple offers as a .xip`,
 		)
 	}
-	let [file, version] = argument.match(/Xcode_(\d+(?:\.\d+)*)\.xip$/u) ?? []
+	let [file, version] = path.basename(argument).match(/^Xcode_(\d+(?:\.\d+)*)\.xip$/u) ?? []
 	if (!file) {
 		throw new Error(`${argument} is neither a version nor an archive named as Apple names them`)
 	}

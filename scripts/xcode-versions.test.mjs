@@ -24,6 +24,7 @@ describe('requestedXcode', () => {
 		assert.throws(() => requestedXcode(undefined), /27\.3/u)
 		assert.throws(() => requestedXcode('latest'), /latest/u)
 		assert.throws(() => requestedXcode('/downloads/renamed.xip'), /renamed\.xip/u)
+		assert.throws(() => requestedXcode('/downloads/Backup_Xcode_27.3.xip'), /Backup_Xcode/u)
 	})
 })
 
