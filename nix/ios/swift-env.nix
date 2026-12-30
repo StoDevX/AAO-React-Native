@@ -3,13 +3,19 @@
 {
   lib,
   buildFHSEnv,
+  callPackage,
+  emptyDirectory,
   ncurses,
   patchelf,
+  pkgs,
   runCommand,
   swift,
   name ? "swift-env",
   extraPackages ? (_: [ ]),
   extraBwrapArgs ? [ ],
+  # The only libraries to have, to run a compiler that builds nothing for Linux:
+  # no headers, no tools, and no locale besides the C.UTF-8 in glibc.
+  onlyLibraries ? null,
 }:
 let
   # nixpkgs builds one wide-character ncurses and links Ubuntu's names to it.
@@ -22,11 +28,19 @@ let
       patchelf --set-soname $name $out/lib/$name
     done
   '';
+  slim = onlyLibraries != null;
+  # nixpkgs puts every locale in, 233 MB of them.
+  withoutLocales = buildFHSEnv.override {
+    callPackage =
+      file: args:
+      callPackage file (args // { pkgs = pkgs // { glibcLocales = emptyDirectory; }; });
+  };
 in
-buildFHSEnv ({
+(if slim then withoutLocales else buildFHSEnv) ({
   inherit name;
   targetPkgs = pkgs: [
     (lib.hiPrio ubuntuNcurses)
+  ] ++ (if slim then onlyLibraries pkgs else [
     pkgs.gcc-unwrapped
     pkgs.binutils
     pkgs.glibc
@@ -45,8 +59,8 @@ buildFHSEnv ({
     pkgs.libusbmuxd
     pkgs.libimobiledevice
     pkgs.libimobiledevice-glue
-  ] ++ extraPackages pkgs;
-  extraOutputsToInstall = [ "dev" ];
+  ]) ++ extraPackages pkgs;
+  extraOutputsToInstall = lib.optional (!slim) "dev";
   profile = ''
     export PATH="${swift}/usr/bin:$PATH"
     export PKG_CONFIG_PATH=/usr/lib/pkgconfig:/usr/share/pkgconfig

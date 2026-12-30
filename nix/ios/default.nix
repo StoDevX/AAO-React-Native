@@ -59,6 +59,15 @@ pkgs.lib.makeScope pkgs.newScope (self: {
   compiler-env = self.callPackage ./swift-env.nix {
     name = "compiler-env";
     swift = self.swift-compiler;
+    # What the compiler and CocoaPods' Ruby link to
+    onlyLibraries = pkgs: [
+      pkgs.curl
+      pkgs.libuuid
+      pkgs.libxml2
+      pkgs.sqlite
+      pkgs.zlib
+      pkgs.zstd
+    ];
   };
   ios-env = self.callPackage ./ios-env.nix { };
   image = self.callPackage ./image.nix { };
