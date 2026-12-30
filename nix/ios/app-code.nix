@@ -8,7 +8,7 @@
   native-packages,
   pod-screens,
   other-modules,
-  project,
+  app-sources,
   react-native-prebuilt,
   swift-compiler,
   compiler-env,
@@ -17,7 +17,7 @@
   simulator-sdk,
 }:
 let
-  generated = "${project}/ios/build/generated/ios";
+  generated = "${app-sources}/build/generated/ios";
   sdk = "${simulator-sdk}/.swiftpm/swift-sdks/darwin.artifactbundle/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk";
 
   modules = lib.filter lib.isDerivation (
@@ -56,7 +56,7 @@ let
 in
 swift-module {
   name = "AllAboutAnything";
-  src = "${project}/ios";
+  src = app-sources;
   sources = "find AllAboutAnything 'Pods/Target Support Files/Pods-AllAboutAnything' -name '*.swift' | sort";
   installed = null;
   # As app.config.ts has it

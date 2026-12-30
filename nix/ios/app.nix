@@ -4,10 +4,9 @@
 {
   lib,
   stdenvNoCC,
-  nodejs_24,
   app-code,
   app-frameworks,
-  cocoapods,
+  app-resources,
   expo-modules,
   icons,
   launch-screen,
@@ -16,7 +15,6 @@
   native-pods,
   other-modules,
   package-resources,
-  project,
   swift-compiler,
   compiler-env,
   swift-modules,
@@ -71,15 +69,8 @@ stdenvNoCC.mkDerivation {
   unsafeDiscardReferences.out = true;
   dontUnpack = true;
   nativeBuildInputs = [
-    nodejs_24
     compiler-env
   ];
-  env = {
-    inherit (project) APP_VARIANT;
-    CI = "1";
-    EXPO_NO_TELEMETRY = "1";
-    LANG = "C.UTF-8";
-  };
 
   buildPhase = ''
     runHook preBuild
@@ -87,12 +78,12 @@ stdenvNoCC.mkDerivation {
     app="$PWD/AllAboutAnything.app"
     mkdir -p "$app/Frameworks"
 
-    # CocoaPods lists all that the app links. Its pods are in the libraries
-    # here; what is left is Apple's.
-    settings="$(sed -n 's/^OTHER_LDFLAGS = //p' '${project}/ios/Pods/Target Support Files/Pods-AllAboutAnything/Pods-AllAboutAnything.debug.xcconfig' | tr -d '"')"
+    # Of what CocoaPods lists, its own pods are in the libraries here; what is
+    # left is Apple's.
+    settings="$(<${app-resources}/link-settings)"
     flags=()
     for name in $(grep -oE -- ' -l[^ ]+' <<<"$settings" | sed 's/ -l//'); do
-      if [ ! -d "${project}/ios/Pods/Target Support Files/''${name%Nix}" ]; then
+      if ! grep -qxF "''${name%Nix}" ${app-resources}/pods; then
         flags+=("-l$name")
       elif [[ " ${toString compiled} " != *" ''${name%Nix} "* ]]; then
         echo "error: nothing here compiles the pod $name; add it to nix/ios/default.nix" >&2
@@ -124,20 +115,12 @@ stdenvNoCC.mkDerivation {
       fi
     done
 
-    cp -r ${icons}/app/. ${launch-screen}/. "$app/"
-    cp ${project}/ios/AllAboutAnything/PrivacyInfo.xcprivacy ${project}/ios/AllAboutAnything/Supporting/Expo.plist "$app/"
+    cp -r ${icons}/app/. ${launch-screen}/. ${app-resources}/app/. "$app/"
     printf 'APPL????' >"$app/PkgInfo"
     chmod -R u+w "$app"
-    GEM_HOME=${cocoapods}/gems GEM_PATH=${cocoapods}/gems compiler-env ${cocoapods}/ruby/bin/ruby \
-      ${./app-resources.rb} ${project}/ios ${icons}/Info.plist "$(cat ${project}/made-in)" "$app"
-
     cp -r ${package-resources}/. "$app/"
     chmod -R u+w "$app"
 
-    # The app's config, which expo-constants reads
-    constants="$(realpath -e ${project}/node_modules/expo-constants || realpath -e ${project}/node_modules/.pnpm/node_modules/expo-constants)"
-    (cd ${project} && node "$constants/scripts/getAppConfig.js" ${project} "$app/EXConstants.bundle" ios true development)
-    [ -s "$app/EXConstants.bundle/app.config" ]
     runHook postBuild
   '';
 

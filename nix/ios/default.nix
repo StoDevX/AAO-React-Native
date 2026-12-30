@@ -284,6 +284,8 @@ pkgs.lib.makeScope pkgs.newScope (self: {
   app = self.callPackage ./app.nix { };
   app-code = self.callPackage ./app-code.nix { };
   app-frameworks = self.callPackage ./app-frameworks.nix { };
+  app-resources = self.callPackage ./app-resources.nix { };
+  app-sources = self.callPackage ./app-sources.nix { };
   launch-screen = self.callPackage ./launch-screen.nix { };
   icons = self.callPackage ./icons.nix { };
   uitests = self.callPackage ./uitests.nix { };
