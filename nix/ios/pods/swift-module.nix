@@ -1,5 +1,9 @@
 # Compiles one Swift module for the simulator, as a static library beside its
 # Swift interface.
+#
+# It needs Nix's sandbox, with the default `sandbox-build-dir` of /build: Clang
+# refuses a module cache at any path but the one it was made at, and the cache
+# here is made in one derivation and read in others.
 {
   lib,
   stdenvNoCC,

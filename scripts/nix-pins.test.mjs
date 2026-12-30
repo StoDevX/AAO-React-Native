@@ -5,6 +5,7 @@ import {
 	binaryTarget,
 	hermesVersion,
 	installedVersion,
+	isPinned,
 	reportedHash,
 	sentryCocoaVersion,
 	staleSwiftPackages,
@@ -142,5 +143,21 @@ describe('reportedHash', () => {
 	it('takes nothing from a build that failed for another reason, or reported two', () => {
 		assert.throws(() => reportedHash('error: unable to download: HTTP error 404\n'), /404/u)
 		assert.throws(() => reportedHash('got: sha256-a=\ngot: sha256-b=\n'), /two/u)
+	})
+})
+
+describe('isPinned', () => {
+	let pin = {version: '0.88.2', hash: 'sha256-LWXt'}
+
+	it('accepts the version asked for', () => {
+		assert.equal(isPinned(pin, {version: '0.88.2'}), true)
+	})
+
+	it('refuses another version', () => {
+		assert.equal(isPinned(pin, {version: '0.89.0'}), false)
+	})
+
+	it('refuses the blank hash an interrupted run leaves behind', () => {
+		assert.equal(isPinned({...pin, hash: ''}, {version: '0.88.2'}), false)
 	})
 })

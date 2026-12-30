@@ -4,6 +4,14 @@
  * a hash.
  */
 
+/**
+ * Whether an entry of nix/pins.json is for what is `wanted`, with its hash.
+ * The hash is blank while Nix works it out, and stays so if that is cut short.
+ */
+export function isPinned({hash, ...pin}, wanted) {
+	return hash !== '' && Object.entries(wanted).every(([key, value]) => pin[key] === value)
+}
+
 /** The version of a package that the app itself asks for in pnpm-lock.yaml. */
 export function installedVersion(lockfile, name) {
 	let {dependencies = {}, devDependencies = {}} = lockfile.importers['.']

@@ -23,6 +23,7 @@ import {
 	binaryTarget,
 	hermesVersion,
 	installedVersion,
+	isPinned,
 	reportedHash,
 	sentryCocoaVersion,
 	staleSwiftPackages,
@@ -121,7 +122,7 @@ function updatePnpmPackages() {
 		let source = path.basename(
 			output('nix', ['eval', '--raw', ...expression(`"\${${PACKAGES}.${attribute}.src}"`)]),
 		)
-		if (readJson(PINS).pnpm[name].source === source) {
+		if (isPinned(readJson(PINS).pnpm[name], {source})) {
 			continue
 		}
 		changes.push(`${name}: its npm packages`)
@@ -157,11 +158,11 @@ function updateDownloads(reactNative) {
 	}
 
 	for (let [name, version] of Object.entries(wanted)) {
-		let {version: from} = readJson(PINS).downloads[name]
-		if (from === version) {
+		let pin = readJson(PINS).downloads[name]
+		if (isPinned(pin, {version})) {
 			continue
 		}
-		changes.push(`${name}: ${from} → ${version}`)
+		changes.push(`${name}: ${pin.version === version ? 'its hash' : `${pin.version} → ${version}`}`)
 		if (check) {
 			continue
 		}
@@ -175,8 +176,11 @@ function updateDownloads(reactNative) {
 
 function updateCodegen(reactNative) {
 	let manifest = readJson(`${CODEGEN}/package.json`)
-	let from = manifest.dependencies['@react-native/codegen']
-	if (from === reactNative) {
+	// npm writes the lockfile after package.json has changed, so a run that was
+	// cut short leaves the two apart.
+	let locked = readJson(`${CODEGEN}/package-lock.json`).packages
+	let {version: from} = locked['node_modules/@react-native/codegen']
+	if (manifest.dependencies['@react-native/codegen'] === reactNative && from === reactNative) {
 		return
 	}
 	changes.push(`@react-native/codegen: ${from} → ${reactNative}`)

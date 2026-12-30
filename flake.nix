@@ -39,11 +39,11 @@
           npm-tools = pkgs.callPackage ./nix/npm-tools.nix { };
         }
         # Intel only: x86sim's release is.
-        // nixpkgs.lib.optionalAttrs (pkgs.system == "x86_64-linux") {
+        // nixpkgs.lib.optionalAttrs (pkgs.stdenv.hostPlatform.system == "x86_64-linux") {
           ios = import ./nix/ios {
             inherit pkgs;
-            xcode-xip = xcodeFor pkgs.system;
-            inherit (nix2container.packages.${pkgs.system}) nix2container;
+            xcode-xip = xcodeFor pkgs.stdenv.hostPlatform.system;
+            inherit (nix2container.packages.${pkgs.stdenv.hostPlatform.system}) nix2container;
           };
         }
       );
