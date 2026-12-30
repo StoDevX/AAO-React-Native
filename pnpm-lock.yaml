@@ -243,14 +243,14 @@ importers:
         specifier: 8.30.0
         version: 8.30.0(@babel/core@7.29.21)(@expo/config-types@58.0.3)(@expo/config@58.0.14)(@expo/env@2.6.0)(dotenv@17.4.2)(expo-router@58.1.2)(expo@58.1.5)(metro-config@0.88.2)(metro-resolver@0.88.2)(metro@0.88.2)(open@10.2.0)(promise@8.3.0)(react-native@0.88.2)(react@19.3.0)(supports-color@8.1.1)
       '@tanstack/query-async-storage-persister':
-        specifier: 5.108.9
-        version: 5.108.9
+        specifier: 5.109.0
+        version: 5.109.0
       '@tanstack/react-query':
-        specifier: 5.108.9
-        version: 5.108.9(@types/react@19.2.18)(react@19.3.0)
+        specifier: 5.109.0
+        version: 5.109.0(@types/react@19.2.18)(react@19.3.0)
       '@tanstack/react-query-persist-client':
-        specifier: 5.108.9
-        version: 5.108.9(@tanstack/react-query@5.108.9)(@types/react@19.2.18)(react@19.3.0)
+        specifier: 5.109.0
+        version: 5.109.0(@tanstack/react-query@5.109.0)(@types/react@19.2.18)(react@19.3.0)
       base-64:
         specifier: 1.0.0
         version: 1.0.0
@@ -454,8 +454,8 @@ importers:
         specifier: 0.88.2
         version: 0.88.2(@babel/core@7.29.21)(react@19.3.0)(supports-color@8.1.1)
       '@tanstack/eslint-plugin-query':
-        specifier: 5.108.9
-        version: 5.108.9(eslint@10.17.0)(supports-color@8.1.1)(typescript@7.1.2)
+        specifier: 5.109.0
+        version: 5.109.0(eslint@10.17.0)(supports-color@8.1.1)(typescript@7.1.2)
       '@testing-library/react-native':
         specifier: 14.1.1
         version: 14.1.1(jest@30.5.2)(react-native@0.88.2)(react@19.3.0)(test-renderer@1.3.4)
@@ -663,8 +663,8 @@ importers:
         specifier: ^8.30.0
         version: 8.30.0(@babel/core@7.29.21)(@expo/config-types@58.0.3)(@expo/config@58.0.14)(@expo/env@2.6.0)(dotenv@17.4.2)(expo-router@58.1.2)(expo@58.1.5)(metro-config@0.88.2)(metro-resolver@0.88.2)(metro@0.88.2)(open@10.2.0)(promise@8.3.0)(react-native@0.88.2)(react@19.3.0)(supports-color@8.1.1)
       '@tanstack/react-query':
-        specifier: ^5.108.9
-        version: 5.108.9(@types/react@19.2.18)(react@19.3.0)
+        specifier: ^5.109.0
+        version: 5.109.0(@types/react@19.2.18)(react@19.3.0)
       date-fns:
         specifier: 4.4.0
         version: 4.4.0
@@ -721,8 +721,8 @@ importers:
         specifier: workspace:*
         version: link:../html-lib
       '@tanstack/react-query':
-        specifier: ^5.108.9
-        version: 5.108.9(@types/react@19.2.18)(react@19.3.0)
+        specifier: ^5.109.0
+        version: 5.109.0(@types/react@19.2.18)(react@19.3.0)
       react:
         specifier: 'catalog:'
         version: 19.3.0
@@ -774,8 +774,8 @@ importers:
         specifier: workspace:*
         version: link:../api
       '@tanstack/react-query':
-        specifier: ^5.108.9
-        version: 5.108.9(@types/react@19.2.18)(react@19.3.0)
+        specifier: ^5.109.0
+        version: 5.109.0(@types/react@19.2.18)(react@19.3.0)
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -3071,8 +3071,8 @@ packages:
   '@standard-schema/utils@0.3.0':
     resolution: {integrity: sha512-e7Mew686owMaPJVNNLs55PUvgz371nKgwsc4vxE49zsODpJEnxgxRo2y/OKrqueavXgZNMDVj3DdHFlaSAeU8g==}
 
-  '@tanstack/eslint-plugin-query@5.108.9':
-    resolution: {integrity: sha512-rrujhkb+jY5GO1ugGNXBvLokbSQLu9nswvz9bJFmNsseu2ii7fTSDL/tHwPuHZKP4B3567vqomLRo1WjVSYb+Q==}
+  '@tanstack/eslint-plugin-query@5.109.0':
+    resolution: {integrity: sha512-c5xwqw030DnzPriqRq2vhmbPvYpKhXJTqhwaxKIRAT2IfxGQnec2QtOUbXLVu/7Iat76nBrLPgCHfATuw943aA==}
     peerDependencies:
       eslint: ^8.57.0 || ^9.0.0 || ^10.0.0
       typescript: ^5.6.0 || ^6.0.0 || ^7.0.0
@@ -3080,27 +3080,27 @@ packages:
       typescript:
         optional: true
 
-  '@tanstack/query-async-storage-persister@5.108.9':
-    resolution: {integrity: sha512-inZ8QURl+Q1FzHegJt5yZioaRD+sycEcswEutyPkGZRsHzUnunHFhJPdh7qBwZc23J6S/kdkMSlu7ZdhY1jO4g==}
+  '@tanstack/query-async-storage-persister@5.109.0':
+    resolution: {integrity: sha512-G6gyN0aETExuyb33s2YzTBLM+Upga+It2+yDyuLcE3rT0PeRpCLsm3buQc4PhNfidKZuVN8lBKpmRPfCr25GAA==}
 
-  '@tanstack/query-core@5.108.9':
-    resolution: {integrity: sha512-ymbA7PTXmWQPAxCnw6FyOzsQuUQih6RbA0SE3hUIVitjIbgR0uni2RBg/hmCs5TiPJlQTidtDfwK6DRUrb7zRw==}
+  '@tanstack/query-core@5.109.0':
+    resolution: {integrity: sha512-D4HU6uqb2+PQfew0sr2nPJNrN3r10DNohrrlRoqaPXu8UznIt0VlIpfVRAlihfnmt3J0clIc/inD5qja5c2Weg==}
 
-  '@tanstack/query-persist-client-core@5.108.9':
-    resolution: {integrity: sha512-Jisf2JSieMTdghHZzDa1oopvp64GQxbEQWZG3t0x3yQsl0SjcdtwaUVl/LL0Dqqf7styLDrHjur4g6++F3Ma4g==}
+  '@tanstack/query-persist-client-core@5.109.0':
+    resolution: {integrity: sha512-cZppOZ2tHLUyCcHFX0jlPI+brMmmFF5fx3+R0hJn3UEmyg9jUvpef/qIhjBv2obtbh+UdU7iMepAmQimd/fkBw==}
 
-  '@tanstack/react-query-persist-client@5.108.9':
-    resolution: {integrity: sha512-rwemiMTfwpojkgYEzWct8ApzdR6asla+L+t8Ui/ZBARWPk5Yf5Mvkfqsp7FBC2lqGsBUrmRufAMTSe2YyoATbg==}
+  '@tanstack/react-query-persist-client@5.109.0':
+    resolution: {integrity: sha512-32lZAwJPVxD6SJT3sXWhKRVCd4a424ncLIEvwwYIjJd2omGx/yFoCTe5AX/ZQyWtefLCr8IAhdtNiTkCvBqytw==}
     peerDependencies:
-      '@tanstack/react-query': ^5.108.9
+      '@tanstack/react-query': ^5.109.0
       '@types/react': ^18 || ^19
       react: ^18 || ^19
     peerDependenciesMeta:
       '@types/react':
         optional: true
 
-  '@tanstack/react-query@5.108.9':
-    resolution: {integrity: sha512-YXyY8FDAJhBCoHvvHjbNCHsjIOgUMNMMmzrV+SMGzkMrLtxFOgPP7C0bvtEOQhYFmNqWVQa07xf93IbaX8aiww==}
+  '@tanstack/react-query@5.109.0':
+    resolution: {integrity: sha512-qjyRLMe2kAm2yfoKdj+epKcQ/OcFggVDvDAr1MHxrOnoRKTx9oHqdynnVXjuIG8NsP861td1QvwD4OTesUSdwg==}
     peerDependencies:
       '@types/react': ^18 || ^19
       react: ^18 || ^19
@@ -7820,7 +7820,7 @@ snapshots:
 
   '@standard-schema/utils@0.3.0': {}
 
-  '@tanstack/eslint-plugin-query@5.108.9(eslint@10.17.0)(supports-color@8.1.1)(typescript@7.1.2)':
+  '@tanstack/eslint-plugin-query@5.109.0(eslint@10.17.0)(supports-color@8.1.1)(typescript@7.1.2)':
     dependencies:
       '@typescript-eslint/utils': 8.77.0(eslint@10.17.0)(supports-color@8.1.1)(typescript@7.1.2)
       eslint: 10.17.0(supports-color@8.1.1)
@@ -7831,28 +7831,28 @@ snapshots:
       - supports-color
       - tsrs
 
-  '@tanstack/query-async-storage-persister@5.108.9':
+  '@tanstack/query-async-storage-persister@5.109.0':
     dependencies:
-      '@tanstack/query-core': 5.108.9
-      '@tanstack/query-persist-client-core': 5.108.9
+      '@tanstack/query-core': 5.109.0
+      '@tanstack/query-persist-client-core': 5.109.0
 
-  '@tanstack/query-core@5.108.9': {}
+  '@tanstack/query-core@5.109.0': {}
 
-  '@tanstack/query-persist-client-core@5.108.9':
+  '@tanstack/query-persist-client-core@5.109.0':
     dependencies:
-      '@tanstack/query-core': 5.108.9
+      '@tanstack/query-core': 5.109.0
 
-  '@tanstack/react-query-persist-client@5.108.9(@tanstack/react-query@5.108.9)(@types/react@19.2.18)(react@19.3.0)':
+  '@tanstack/react-query-persist-client@5.109.0(@tanstack/react-query@5.109.0)(@types/react@19.2.18)(react@19.3.0)':
     dependencies:
-      '@tanstack/query-persist-client-core': 5.108.9
-      '@tanstack/react-query': 5.108.9(@types/react@19.2.18)(react@19.3.0)
+      '@tanstack/query-persist-client-core': 5.109.0
+      '@tanstack/react-query': 5.109.0(@types/react@19.2.18)(react@19.3.0)
       react: 19.3.0
     optionalDependencies:
       '@types/react': 19.2.18
 
-  '@tanstack/react-query@5.108.9(@types/react@19.2.18)(react@19.3.0)':
+  '@tanstack/react-query@5.109.0(@types/react@19.2.18)(react@19.3.0)':
     dependencies:
-      '@tanstack/query-core': 5.108.9
+      '@tanstack/query-core': 5.109.0
       react: 19.3.0
     optionalDependencies:
       '@types/react': 19.2.18
