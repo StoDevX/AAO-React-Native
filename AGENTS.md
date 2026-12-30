@@ -85,6 +85,14 @@ These patterns are especially important in this codebase:
 - Descriptive test names; group with `describe` blocks
 - `beforeEach`/`afterEach` for setup/cleanup
 - **XCUITest debugging:** iOS UI tests live in `uitests/` and run as sharded CI jobs. When a test fails, two artifacts are uploaded per shard: `uitest-attachments-{shard}` (screenshots extracted via `xcrun xcresulttool export attachments`) and `uitest-results-{shard}.xcresult` (the full XCResult bundle). Start with the attachments for a quick look; open the `.xcresult` bundle in Xcode (or query via `xcrun xcresulttool get --format json --path uitest-results.xcresult`) for full logs, traces, and per-test activity. Every shard, passing or not, also uploads `uitest-evidence-{shard}`: the runner's busiest processes every five seconds (`runner-cpu.log`) and the simulator's log for the run (`simulator.log.gz`), for a test that ran far slower than usual without failing.
+- **UI tests on Linux:** `mise run uitests:x86sim` builds the app with Nix and
+  runs the UI tests on one of [x86sim](https://github.com/x86sim/x86sim)'s
+  phones, which it starts and stops. Name suites or tests to run only those:
+  `mise run uitests:x86sim ModuleMapTests CarletonSmokeTests/testMapOpensASearchedBuilding`.
+  Results go to `logs/x86sim/`. It says how to make a phone if there is none,
+  and `mise run x86sim <command>` runs any other x86sim command. It needs an
+  Intel machine, a Mac by the terms of Apple's license, and several GB of
+  free memory.
 - **Test history:** CI uploads every Jest, node:test and UI-test run to
   [flakiness.io](https://flakiness.io/frogpond/all-about-olaf) through GitHub
   OIDC. Jest uses `@flakiness/jest`; node:test and the UI tests write their

@@ -563,6 +563,16 @@ run = "node scripts/update-nix-pins.mjs"
 description = "Add an Xcode for the Nix build: a version to download from Apple, or a .xip (needs Nix)"
 run = "node scripts/add-xcode.mjs"
 
+# The phone's name comes from X86SIM_PHONE, `aao` unless set.
+[tasks."uitests:x86sim"]
+description = "Build the app with Nix and run its UI tests on Linux: all, or the suites named (needs Nix)"
+run = "nix run .#ios.run-uitests --"
+
+[tasks.x86sim]
+description = "Run an x86sim command, such as `device list` (needs Nix)"
+run = "nix run .#ios.x86sim-cli --"
+raw_args = true
+
 [tasks."scrape-student-wages"]
 description = "Update data/student-wages.yaml from St. Olaf's compensation page"
 run = "node scripts/scrape-student-wages.mjs"
