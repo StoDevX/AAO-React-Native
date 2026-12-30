@@ -631,6 +631,8 @@ The Release workflow turns those into a "Version Packages" pull request, and a
 
 **Dependency upgrades:** Whenever you upgrade a dependency whose version is mentioned in this file (e.g., React Native, Expo Router, Zustand, React Query), update the version reference here as part of the same change. Stale version references in this file mislead future sessions about the project's current state. After any change to `pnpm-lock.yaml`, `mise.lock` or `ios_scripts/Package.resolved`, also run `mise run update-nix` and commit what it changes. It needs Nix; without it, say in the pull request that it still has to be run, as CI does not check.
 
+**Xcode upgrades:** `mise run add-xcode <version>` adds an Xcode for the Nix build to `nix/xcode.json`. Try it with `nix build '.#ios-with-xcode."<version>".simulator-app'`, then make it the `default` there. CI names its own Xcode, as `xcode_version` in `.github/workflows/`, so move the two together.
+
 ## Superpowers Skills Framework
 
 This project relies on the [Superpowers](https://github.com/obra/superpowers)

@@ -1,5 +1,5 @@
 {
-  "default": "27",
+  "default": "27.3",
   "versions": {
     "27": {
       "file": "Xcode_27.xip",

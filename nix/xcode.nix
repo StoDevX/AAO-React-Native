@@ -11,7 +11,8 @@ requireFile {
   name = file;
   inherit hash;
   message = ''
-    Download ${file} from https://developer.apple.com/download/all, then run:
+    Run `mise run add-xcode ${version}`, or download ${file} from
+    https://developer.apple.com/download/all and run:
 
       nix-store --add-fixed sha256 ${file}
   '';
