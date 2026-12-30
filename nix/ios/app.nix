@@ -69,6 +69,11 @@ assert lib.assertMsg (
 ) "nix/ios/locks/app.json does not match ios_scripts/Package.resolved";
 stdenvNoCC.mkDerivation {
   name = "all-about-olaf-simulator";
+  # Its debug information names the folder of all that it was built from. A
+  # debugger can use them where they exist, but whoever fetches the app does not
+  # need them, and Nix would fetch gigabytes along with it.
+  __structuredAttrs = true;
+  unsafeDiscardReferences.out = true;
   dontUnpack = true;
   nativeBuildInputs = [
     nodejs_24

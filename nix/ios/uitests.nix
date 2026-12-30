@@ -76,6 +76,9 @@ let
 in
 stdenvNoCC.mkDerivation {
   name = "all-about-olaf-uitests";
+  # As app.nix has it: only a debugger reads the paths these hold.
+  __structuredAttrs = true;
+  unsafeDiscardReferences.out = true;
   src = lib.fileset.toSource {
     root = ../..;
     fileset = lib.fileset.fileFilter (file: !(file.hasExt "md" || file.hasExt "h")) ../../uitests;
