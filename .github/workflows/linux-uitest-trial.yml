@@ -144,7 +144,13 @@ jobs:
       matrix:
         include:
           - shard: 1
-            suites: StOlafSmokeTests ModuleCalendarDayModeTests ModuleMapTests
+            suites: ModuleNewsTests ModuleDirectoryTests ModuleStudentWorkTests ExampleCollegeTests ModuleCourseCatalogTests ModuleStoPrintTests ModuleMenusTests MissingFixtureReportTests
+          - shard: 2
+            suites: ModuleMapTests StOlafSmokeTests ModuleAboutTests
+          - shard: 3
+            suites: ModuleHoursTests ModuleStreamingMediaTests ModuleQuickActionsTests
+          - shard: 4
+            suites: CarletonSmokeTests ModuleCampusDictionaryTests ModuleCalendarDayModeTests ModuleStudentOrgsTests ModuleCustomizeTests ModuleTransitTests ModuleFilterTests
     # Starts with the build, not after it: getting iOS ready takes as long.
     runs-on: ubuntu-26.04
     timeout-minutes: 180
@@ -155,7 +161,7 @@ jobs:
       id-token: write # Proves this run's identity to Tailscale
     env:
       SUITES: ${{ matrix.suites }}
-      IOS_BUILD: 24B8117 # iOS 27.2
+      IOS: ios-27.2-24B8117-arm64
       X86SIM_NO_AUTO_AOT: '1'
       X86SIM_MAX_LOAD: '0' # It refuses to start a phone on a busy machine.
     steps:
@@ -243,7 +249,6 @@ jobs:
         run: |
           nix build .#ios.run-uitests-on --out-link "$RUNNER_TEMP/uitests" --print-build-logs
           nix build .#ios.x86sim-cli --out-link "$RUNNER_TEMP/x86sim" --print-build-logs
-          nix build --inputs-from . nixpkgs#squashfsTools --out-link "$RUNNER_TEMP/squashfs"
 
       # The tests need neither, and x86sim's logs are public here.
       - name: Leave the tailnet and drop its keys
@@ -257,28 +262,27 @@ jobs:
           "$RUNNER_TEMP/x86sim/bin/x86sim" aot setup check </dev/null || true
           "$RUNNER_TEMP/x86sim/bin/x86sim" gpu list </dev/null | grep llvmpipe
 
-      - name: Get iOS from Apple
-        timeout-minutes: 90
+      - uses: oras-project/setup-oras@7aaaa39a92a58d993bf61fb110ec1fe52ce4b965 # v2.0.5
+
+      # A private package: it is Apple's software.
+      - name: Get iOS
+        timeout-minutes: 30
+        env:
+          IMAGE_TOKEN: ${{ secrets.IOS_IMAGE_TOKEN }}
         run: |
-          "$RUNNER_TEMP/x86sim/bin/x86sim" runtime fetch "$IOS_BUILD" </dev/null 2>&1 |
-            tr '\r' '\n' | sed '/%/d'
+          oras login ghcr.io -u hawkrives --password-stdin <<<"$IMAGE_TOKEN"
+          time oras pull --no-tty -o "$RUNNER_TEMP" "ghcr.io/hawkrives/ios-simulator:$IOS"
+          oras logout ghcr.io
           df -h /
 
-      # As a later run would find it, had it downloaded the pack instead.
-      - name: Pack iOS and run from the pack
-        timeout-minutes: 60
+      # x86sim writes beside iOS's own files, so a writable layer goes on top.
+      - name: Mount iOS
         run: |
-          cd ~/.local/share/x86sim/runtimes
-          ios=$(basename "$(ls -d ios-*"$IOS_BUILD"*)")
-          # `bundle` is Apple's download, which the unpacked copy came from.
-          time "$RUNNER_TEMP/squashfs/bin/mksquashfs" "$ios" "$RUNNER_TEMP/ios.sqfs" \
-            -comp zstd -Xcompression-level 3 -b 256K -no-progress -quiet -e bundle
-          ls -l "$RUNNER_TEMP/ios.sqfs"
-          rm -rf "$ios"
-          mkdir -p "$ios" "$RUNNER_TEMP"/overlay/{lower,upper,work}
-          time sudo mount -t squashfs -o loop,ro "$RUNNER_TEMP/ios.sqfs" "$RUNNER_TEMP/overlay/lower"
-          sudo mount -t overlay ios -o "lowerdir=$RUNNER_TEMP/overlay/lower,upperdir=$RUNNER_TEMP/overlay/upper,workdir=$RUNNER_TEMP/overlay/work" "$ios"
-          ls -la "$ios"; touch "$ios/writable" && rm "$ios/writable"; df -h /
+          runtime=~/.local/share/x86sim/runtimes/$IOS
+          mkdir -p "$runtime" "$RUNNER_TEMP"/overlay/{lower,upper,work}
+          sudo mount -t squashfs -o loop,ro "$RUNNER_TEMP/$IOS.sqfs" "$RUNNER_TEMP/overlay/lower"
+          sudo mount -t overlay ios -o "lowerdir=$RUNNER_TEMP/overlay/lower,upperdir=$RUNNER_TEMP/overlay/upper,workdir=$RUNNER_TEMP/overlay/work" "$runtime"
+          touch "$runtime/writable" && rm "$runtime/writable"
 
       - name: Translate iOS for this CPU
         timeout-minutes: 60
