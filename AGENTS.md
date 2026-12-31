@@ -542,6 +542,10 @@ needs is Swift:
 - `source/features/campus-answers/sync.ts` tells Swift which campus the app is
   for and where its feeds are.
 
+`uitests/CampusAnswersIntentTests.swift` asks through iOS, of a closed app:
+it defines a word, opens a place, and finds a place in Spotlight.
+`uitests/AGENTS.md` says what that needs.
+
 The rules for whether a place is open are therefore written twice.
 `__fixtures__/hours-parity.json` holds answers both must give, and Jest and the
 Swift tests each check it. When you change

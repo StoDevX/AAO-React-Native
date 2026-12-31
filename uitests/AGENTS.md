@@ -199,6 +199,30 @@ missing value fails. While recording it skips instead, naming the value: live
 data moves, and the calendar's dates move onto the frozen day only after the
 run. The recorder writes nothing if a test fails, but a skip does not stop it.
 
+## Siri's questions
+
+`CampusAnswersIntentTests.swift` runs the App Intents through Apple's
+`AppIntentsTesting`, which has iOS itself resolve an entity, run an intent or
+search Spotlight. Three things it needs, each of which failed a run before it
+was there:
+
+- **A signed test runner.** The build is signed ad hoc (`CODE_SIGN_IDENTITY=-`).
+  From an unsigned runner every call fails with "Unable to run internal tests
+  on a Customer build".
+- **linkd, and Spotlight's services, running.** `ios_scripts/simslim.json`
+  keeps them. Without linkd the app's intents are never registered: "<bundle
+  id> is not present".
+- **Data on disk before iOS starts the app.** iOS launches the app for an
+  intent with no launch arguments, so `--uitesting` and `--campus` are gone. A
+  test first launches the app with `--sync-campus-answers`, which has
+  `source/features/campus-answers/sync.ts` write Wiki Monkeys' feeds to files,
+  point Siri's Swift at them and save the campus, then closes it. The launch
+  iOS makes finds Wiki Monkeys saved, so it too reads only fixtures.
+
+Its calls are `async`, and a test method here cannot be, so the class's
+`finish` waits on an expectation. Use the framework's parts that work on iOS
+27.0; its `expect` API needs 27.3, which CI's simulators do not have.
+
 ## Two things that will catch you out
 
 **A new `.swift` file needs `mise run prebuild`.**
