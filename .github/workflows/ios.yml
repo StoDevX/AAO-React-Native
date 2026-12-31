@@ -303,6 +303,33 @@ jobs:
           done < "$RUNNER_TEMP/probe/paths.txt"
           xcrun simctl list runtimes > "$RUNNER_TEMP/probe/runtimes.txt" || true
           xcodebuild -version > "$RUNNER_TEMP/probe/xcode.txt"
+          # Whether an app entity's Spotlight item expires by default.
+          cat > "$RUNNER_TEMP/probe/expiry.swift" <<'SWIFT'
+          import AppIntents
+          import CoreSpotlight
+          import Foundation
+
+          struct ProbeQuery: EntityQuery {
+          	func entities(for identifiers: [String]) async throws -> [ProbeEntity] { [] }
+          	func suggestedEntities() async throws -> [ProbeEntity] { [] }
+          }
+
+          struct ProbeEntity: IndexedEntity {
+          	static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Probe")
+          	static let defaultQuery = ProbeQuery()
+          	let id: String
+          	var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(id)") }
+          }
+
+          let now = Date()
+          let plain = CSSearchableItem(uniqueIdentifier: "a", domainIdentifier: nil, attributeSet: CSSearchableItemAttributeSet(contentType: .text))
+          print("now", now)
+          print("plain item expires", plain.expirationDate as Any)
+          let entity = CSSearchableItem(appEntity: ProbeEntity(id: "b"))
+          print("app entity item expires", entity.expirationDate as Any)
+          print("days", entity.expirationDate.map { $0.timeIntervalSince(now) / 86400 } as Any)
+          SWIFT
+          (cd "$RUNNER_TEMP/probe" && xcrun swift expiry.swift > expiry.txt 2>&1; cat expiry.txt) || true
 
       - name: Upload the probe
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
