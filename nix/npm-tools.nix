@@ -1,8 +1,8 @@
 # The npm programs mise.toml asks for that nixpkgs lacks, each installed from
 # the lockfile mise keeps for it, so its dependencies are pinned too.
 #
-# After changing one's version in mise.toml and running `mise lock`, set its
-# hash to lib.fakeHash and build it: Nix prints the new one.
+# After changing one's version in mise.toml and running `mise lock`, run
+# `mise run update-nix`.
 {
   lib,
   stdenvNoCC,
@@ -14,10 +14,10 @@
 }:
 let
   lock = lib.importTOML ../mise.lock;
+  pins = (lib.importJSON ./pins.json).pnpm;
 
   npmTool =
-    package:
-    { command, hash }:
+    package: command:
     let
       locked = lib.head lock.tools."npm:${package}";
     in
@@ -36,8 +36,13 @@ let
       '';
 
       pnpmDeps = fetchPnpmDeps {
-        inherit (final) pname version src postPatch;
-        inherit hash;
+        inherit (final)
+          pname
+          version
+          src
+          postPatch
+          ;
+        inherit (pins.${command}) hash;
         pnpm = pnpm_12;
         fetcherVersion = 5;
       };
@@ -63,16 +68,7 @@ let
     });
 in
 {
-  changeset = npmTool "@changesets/cli" {
-    command = "changeset";
-    hash = "sha256-1rbV7OGzkZs1flyZOPJyU1qlhw/qZmNS5vf+i0ugvyQ=";
-  };
-  source-map-explorer = npmTool "source-map-explorer" {
-    command = "source-map-explorer";
-    hash = "sha256-kc173LizfuH00ruRN79Ywm7cTNHzpAsWqyxtuGC45gc=";
-  };
-  flakiness = npmTool "flakiness" {
-    command = "flakiness";
-    hash = "sha256-XiZZX423An86csPpWGx+bXr66n1aNeqNibsp93wq2eE=";
-  };
+  changeset = npmTool "@changesets/cli" "changeset";
+  source-map-explorer = npmTool "source-map-explorer" "source-map-explorer";
+  flakiness = npmTool "flakiness" "flakiness";
 }

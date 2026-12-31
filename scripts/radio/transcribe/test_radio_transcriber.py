@@ -210,8 +210,9 @@ def start_transcriber_on_long_stream(directory, stdin=None):
         stdin=stdin, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
         start_new_session=True,
     )
-    while "Connected to stream" not in transcriber.stdout.readline():
-        pass
+    while "Connected to stream" not in (line := transcriber.stdout.readline()):
+        # An empty line means the transcriber exited, and no more output is coming.
+        assert line, transcriber.stderr.read()
     time.sleep(2)
     return transcriber
 

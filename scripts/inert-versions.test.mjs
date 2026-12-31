@@ -80,6 +80,27 @@ describe('mise files', () => {
 	})
 })
 
+describe('Gemfile.lock', () => {
+	let gems = read('Gemfile.lock').replace(/\nBUNDLED WITH\n.*\n/u, '')
+	let bundledWith = (version) => `${gems}\nBUNDLED WITH\n  ${version}\n`
+	let mask = (text, inert) => maskInertVersions('Gemfile.lock', text, inert)
+
+	it('hides the Bundler version, and whether there is one', () => {
+		assert.equal(mask(bundledWith('99.0.0')), mask(bundledWith('4.1.4')))
+		assert.equal(mask(bundledWith('4.1.4')), mask(gems))
+	})
+
+	it('shows the Bundler version once Bundler is not listed', () => {
+		let inert = {tools: INERT_TOOLS.filter((tool) => tool !== 'gem:bundler')}
+		assert.notEqual(mask(bundledWith('99.0.0'), inert), mask(bundledWith('4.1.4'), inert))
+	})
+
+	it('shows a new version of a gem', () => {
+		let cocoapods = (text) => text.replace(/(?<=^ {4}cocoapods \()[^)]+/mu, '99.0.0')
+		assert.equal(shows('Gemfile.lock', cocoapods), true)
+	})
+})
+
 describe('npm files', () => {
 	it('hide a new version of each listed package', () => {
 		for (let name of INERT_PACKAGES) {

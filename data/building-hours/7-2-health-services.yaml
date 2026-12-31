@@ -16,3 +16,15 @@ schedule:
 breakSchedule:
   winter:
     - {title: Hours, isPhysicallyOpen: false, hours: [], notes: Closed for Winter Break}
+  # https://wp.stolaf.edu/current-students/breaks/ (2026–27, checked 2026-12-27)
+  mlkDay:
+    - {
+        title: Hours,
+        isPhysicallyOpen: false,
+        hours: [],
+        notes: Closed for Martin Luther King Jr. Day,
+      }
+  interimHealthClosure:
+    - {title: Hours, isPhysicallyOpen: false, hours: [], notes: Closed for January Term Break}
+  spring:
+    - {title: Hours, isPhysicallyOpen: false, hours: [], notes: Closed for Spring Break}

@@ -87,6 +87,16 @@ func waitUntil(_ activity: String, timeout: TimeInterval, _ condition: () -> Boo
 }
 
 extension XCUIElement {
+	/// Flip a switch in a Form, by pressing the switch itself: its element spans
+	/// the whole row, and a tap at the centre lands on the label, which flips
+	/// nothing, as for a person.
+	///
+	/// Held for longer than `tap()`, whose press lasts 50 ms: on a simulator
+	/// slow to draw, as without a GPU, a switch ignores most presses that short.
+	func pressSwitch() {
+		coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).press(forDuration: 0.25)
+	}
+
 	/// `waitForExistence(timeout:)`, checking as `waitUntil` does.
 	func waitUntilExists(timeout: TimeInterval) -> Bool {
 		waitUntil("Waiting \(timeout)s for \(self) to exist", timeout: timeout) { exists }

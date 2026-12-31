@@ -20,6 +20,15 @@ Use the imperative mood, capitalised, with no trailing full stop. Most commits
 here are subject-only; when a body is warranted, use it to explain why the
 change was needed rather than restating the diff.
 
+## Pull Requests
+
+Follow `.github/pull_request_template.md`. `gh pr create --body` skips it, so
+write its sections yourself: why, what changes, how you checked, what you did
+not check, and before and after screenshots of anything a user can see.
+
+Never imply that something was checked when it was not. "Not checked: Android"
+is useful to a reviewer. [`REVIEW.md`](REVIEW.md) says what reviewers look for.
+
 ## Code Conventions
 
 - TypeScript for all new code — no `any`
@@ -68,6 +77,9 @@ These patterns are especially important in this codebase:
   `./with-alternate-icons.ts` — because Node strips the types and loads the
   result as ESM. For the same reason a plugin importing a type as a value
   breaks at runtime, so type imports there are `import type`.
+- The radio transcriber's pytest tests (`scripts/radio/transcribe/`) need a Mac,
+  for its `say` voices. Neither `mise run test` nor `agent:pre-commit` runs
+  them; the Radio Transcriber workflow does, when that folder changes.
 - Tests live adjacent to source files or in `__tests__/` directories
 - Mock native modules and external APIs
 - Descriptive test names; group with `describe` blocks
@@ -652,7 +664,9 @@ The Release workflow turns those into a "Version Packages" pull request, and a
 
 **Before committing:** Always run `mise run agent:pre-commit` before committing any changes. This formats code with oxfmt, runs oxlint, shellcheck and zizmor, checks TypeScript types, runs every test (the Claude Code mod's too, where hooks are allowed), and checks that every module's `@frogpond` dependencies and the lockfile match its package.json. Do not commit if any step fails.
 
-**Dependency upgrades:** Whenever you upgrade a dependency whose version is mentioned in this file (e.g., React Native, Expo Router, Zustand, React Query), update the version reference here as part of the same change. Stale version references in this file mislead future sessions about the project's current state.
+**Dependency upgrades:** Whenever you upgrade a dependency whose version is mentioned in this file (e.g., React Native, Expo Router, Zustand, React Query), update the version reference here as part of the same change. Stale version references in this file mislead future sessions about the project's current state. After any change to `pnpm-lock.yaml`, `mise.lock` or `ios_scripts/Package.resolved`, also run `mise run update-nix` and commit what it changes. It needs Nix; without it, say in the pull request that it still has to be run, as CI does not check.
+
+**Xcode upgrades:** `mise run add-xcode <version>` adds an Xcode for the Nix build to `nix/xcode.json`. Try it with `nix build '.#ios-with-xcode."<version>".simulator-app'`, then make it the `default` there. CI names its own Xcode, as `xcode_version` in `.github/workflows/`, so move the two together.
 
 ## Superpowers Skills Framework
 

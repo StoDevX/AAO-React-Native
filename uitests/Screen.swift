@@ -113,13 +113,12 @@ extension Screen {
 	/// while `element` can still be hit, since a tap that did land on a slow
 	/// screen leaves it covered, and tapping it again would open it twice.
 	/// `wait` is how long each attempt gives `marker`, for a screen that is
-	/// slow to mount rather than a tap that was dropped. `point`, as a
-	/// fraction of `element`'s frame, is where to tap when its centre is the
-	/// wrong place.
+	/// slow to mount rather than a tap that was dropped. `gesture` is what to do
+	/// to `element` when a tap at its centre is not it, as for a switch.
 	@discardableResult
 	func tap(
 		_ element: XCUIElement, until marker: XCUIElement, named name: String, wait: TimeInterval = 10,
-		at point: CGVector? = nil
+		by gesture: (XCUIElement) -> Void = { $0.tap() }
 	) -> Self {
 		XCTAssertTrue(element.waitUntilExists(timeout: 30), "\(name) should exist before it is tapped")
 		for attempt in 1...3 {
@@ -129,11 +128,7 @@ extension Screen {
 				return self
 			}
 			if attempt == 1 || element.isHittable {
-				if let point {
-					element.coordinate(withNormalizedOffset: point).tap()
-				} else {
-					element.tap()
-				}
+				gesture(element)
 			}
 			if marker.waitUntilExists(timeout: wait) {
 				return self

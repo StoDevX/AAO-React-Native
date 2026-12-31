@@ -17,7 +17,7 @@ jobs:
           persist-credentials: false
 
       - name: 'Dependency Review'
-        uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           allow-ghsas: >-
             GHSA-3xgq-45jj-v275,
@@ -35,4 +35,5 @@ jobs:
             GHSA-j759-j44w-7fr8,
             GHSA-x6wf-f3px-wcqx,
             GHSA-f6ww-3ggp-fr8h,
-            GHSA-2v35-w6hq-6mfw
+            GHSA-2v35-w6hq-6mfw,
+            GHSA-qxr8-q827-836c

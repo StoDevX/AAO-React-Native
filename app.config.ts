@@ -277,7 +277,9 @@ const config: ExpoConfig = {
 	ios: {
 		bundleIdentifier: variant.bundleIdentifier,
 		// Written into every target as DEVELOPMENT_TEAM. Without it, `expo run:ios
-		// --device` reads the Mac's signing certificates to pick a team itself.
+		// --device` reads the Mac's signing certificates to pick a team itself,
+		// and fails, as pnpm-workspace.yaml removes the node-forge it reads them
+		// with.
 		appleTeamId: 'TMK6S7TPX2',
 		// plugins/with-alternate-icons adds the others.
 		icon: variant.icon,
