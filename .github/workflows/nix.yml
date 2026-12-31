@@ -190,7 +190,7 @@ jobs:
         if: steps.flakiness.outcome == 'success'
         continue-on-error: true
         timeout-minutes: 3
-        run: node scripts/fetch-uitest-durations.mjs --test-dir uitests --durations uitest-durations.json --flakiness "$(mise where npm:flakiness)"
+        run: node scripts/fetch-uitest-durations.mjs --test-dir uitests --durations uitest-durations.json --flakiness "$(mise where npm:flakiness)" --x86sim
 
       # The Macs run what is left out: the chaos canaries, which test the chaos
       # tool, and Siri's questions, as Nix builds the app without the
@@ -216,7 +216,7 @@ jobs:
     permissions:
       actions: read # Watches for the build's artifact
       contents: read
-      id-token: write # Proves this run's identity to Tailscale
+      id-token: write # Proves this run's identity to Tailscale and flakiness.io
     env:
       # The tag of the image, and x86sim's name for the runtime
       IOS: ios-27.2-24B8117-arm64
@@ -250,12 +250,27 @@ jobs:
         run: |
           nix build .#ios.run-uitests-on --out-link "$RUNNER_TEMP/uitests" --print-build-logs
           nix build .#ios.x86sim-cli --out-link "$RUNNER_TEMP/x86sim" --print-build-logs
+          appimage=$(nix eval --raw .#ios.x86sim-appimage.name)
+          version=${appimage#x86sim-}
+          echo "UITEST_RUNNER_VERSION=${version%-x86_64.AppImage}" >>"$GITHUB_ENV"
 
       # The tests need neither, and x86sim's logs are public here.
       - name: Leave the tailnet and drop its keys
         run: |
           sudo tailscale logout
           sudo rm -f /etc/nix/nas-ssh-key /etc/nix/cache.env
+
+      # For the report to flakiness.io, whose failure must not stop the tests
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        continue-on-error: true
+        with:
+          cache_key: mise-v2-${{ runner.os }}-${{ runner.arch }}-node-${{ hashFiles('mise.lock') }}
+          install_args: node
+
+      - name: Install the flakiness CLI
+        continue-on-error: true
+        timeout-minutes: 2
+        run: mise install npm:flakiness
 
       - uses: oras-project/setup-oras@7aaaa39a92a58d993bf61fb110ec1fe52ce4b965 # v2.0.5
 
@@ -336,6 +351,20 @@ jobs:
           for f in logs/x86sim/*/junit.xml; do
             grep -oE '<(testsuite|testcase|failure) [^>]*>' "$f" || true
           done
+
+      # A failed shard is the history most worth keeping. flakiness.io gates
+      # nothing, so an upload that fails leaves the shard as it was.
+      - name: Write the flakiness.io report
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: node scripts/write-x86sim-flakiness-report.mjs logs/x86sim/* flakiness-report
+
+      - name: Upload to flakiness.io
+        if: ${{ !cancelled() && hashFiles('flakiness-report/report.json') != '' }}
+        continue-on-error: true
+        run: '"$(mise which flakiness)" upload flakiness-report'
 
       # Screenshots and logs of the app, x86sim and the tests
       - name: Upload the results of a failure

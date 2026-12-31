@@ -20,6 +20,7 @@ import {
 	FLAKINESS_PROJECT,
 	UITEST_CATEGORY,
 	UITEST_ENVIRONMENT_NAME,
+	X86SIM_ENVIRONMENT_NAME,
 } from './write-uitest-flakiness-report.mjs'
 
 /**
@@ -28,15 +29,20 @@ import {
  *
  * Tests are named as `write-uitest-flakiness-report.mjs` uploads them, since
  * flakiness.io matches a test by its suite and title.
+ * `environments` names where the tests will run, then any other to go by for a
+ * test with no history there.
  * @param {Array<{className: string, methods: string[]}>} classes
- * @param {{commitId: string, now?: number}} options
+ * @param {{commitId: string, environments?: string[], now?: number}} options
  */
-export function buildDurationsRequest(classes, {commitId, now = Date.now()}) {
+export function buildDurationsRequest(
+	classes,
+	{commitId, environments = [UITEST_ENVIRONMENT_NAME], now = Date.now()},
+) {
 	return {
 		flakinessProject: FLAKINESS_PROJECT,
 		category: UITEST_CATEGORY,
 		commitId,
-		environments: [{name: UITEST_ENVIRONMENT_NAME}],
+		environments: environments.map((name) => ({name})),
 		suites: classes.map((testClass) => ({
 			type: 'suite',
 			title: testClass.className,
@@ -51,15 +57,18 @@ export function buildDurationsRequest(classes, {commitId, now = Date.now()}) {
  * Turn flakiness.io's answer into the table `split-uitests.mjs` reads: seconds,
  * keyed `Class/testMethod()`.
  *
- * A test with no history comes back with no attempts and is left out.
+ * A test comes back with an attempt for each environment it has a history in,
+ * and the first environment named wins. One with no history is left out.
  */
 export function readPredictedDurations(report) {
 	const durations = {}
 	for (const suite of report.suites ?? []) {
 		for (const test of suite.tests ?? []) {
-			const milliseconds = test.attempts?.[0]?.duration
-			if (Number.isFinite(milliseconds)) {
-				durations[`${suite.title}/${test.title}`] = milliseconds / 1000
+			const [predicted] = (test.attempts ?? [])
+				.filter((attempt) => Number.isFinite(attempt.duration))
+				.toSorted((a, b) => (a.environmentIdx ?? 0) - (b.environmentIdx ?? 0))
+			if (predicted) {
+				durations[`${suite.title}/${test.title}`] = predicted.duration / 1000
 			}
 		}
 	}
@@ -80,9 +89,13 @@ async function main() {
 	const testDir = flagValue(args, '--test-dir')
 	const durationsPath = flagValue(args, '--durations')
 	const flakinessDir = flagValue(args, '--flakiness')
+	// Linux's own times first, then the Macs' for a test not yet run there.
+	const environments = args.includes('--x86sim')
+		? [X86SIM_ENVIRONMENT_NAME, UITEST_ENVIRONMENT_NAME]
+		: [UITEST_ENVIRONMENT_NAME]
 	if (!testDir || !durationsPath || !flakinessDir) {
 		console.error(
-			'usage: fetch-uitest-durations.mjs --test-dir <dir> --durations <table> --flakiness <mise install dir>',
+			'usage: fetch-uitest-durations.mjs --test-dir <dir> --durations <table> --flakiness <mise install dir> [--x86sim]',
 		)
 		// A workflow that calls this wrongly is a bug in the workflow.
 		process.exit(2)
@@ -99,7 +112,7 @@ async function main() {
 	try {
 		const {fetchTestDurations} = await importSdk(flakinessDir)
 		const classes = discoverTests(readTestDir(testDir))
-		const request = buildDurationsRequest(classes, {commitId})
+		const request = buildDurationsRequest(classes, {commitId, environments})
 		const predicted = readPredictedDurations(await fetchTestDurations(request))
 
 		fs.writeFileSync(durationsPath, JSON.stringify(predicted))
