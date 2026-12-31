@@ -220,8 +220,10 @@ was there:
   iOS makes finds Wiki Monkeys saved, so it too reads only fixtures.
 
 Its calls are `async`, and a test method here cannot be, so the class's
-`finish` waits on an expectation. Use the framework's parts that work on iOS
-27.0; its `expect` API needs 27.3, which CI's simulators do not have.
+`finish` spins the run loop until a call returns, and `eventually` asks again
+when one does not: a Spotlight query has been seen to hang. Use the
+framework's parts that work on iOS 27.0; its `expect` API needs 27.3, which
+CI's simulators do not have.
 
 ## Two things that will catch you out
 

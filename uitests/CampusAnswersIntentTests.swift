@@ -94,37 +94,45 @@ final class CampusAnswersIntentTests: UITestCaseUnbooted {
 		let name: String
 	}
 
+	private struct NeverFinished: Error, CustomStringConvertible {
+		let description: String
+	}
+
 	private final class Outcome<Value> {
 		var result: Result<Value, Error>?
 	}
 
-	/// Runs `body` to its end. A test method here has to be synchronous (see
-	/// `UITestCaseUnbooted.setUpWithError`), so this waits on an expectation.
+	/// Runs `body` to its end, or throws when it has not ended in `timeout`. A
+	/// test method here has to be synchronous (see
+	/// `UITestCaseUnbooted.setUpWithError`), so this spins the run loop.
 	@discardableResult
 	private func finish<Value>(
 		_ what: String, timeout: TimeInterval = 45, _ body: @escaping () async throws -> Value
 	) throws -> Value {
-		let done = expectation(description: what)
 		let outcome = Outcome<Value>()
-		Task {
+		Task { @MainActor in
 			do {
 				outcome.result = .success(try await body())
 			} catch {
 				outcome.result = .failure(error)
 			}
-			done.fulfill()
 		}
-		wait(for: [done], timeout: timeout)
-		return try XCTUnwrap(outcome.result, "\(what) should have finished").get()
+		_ = waitUntil("Waiting \(timeout)s: \(what)", timeout: timeout) { outcome.result != nil }
+		guard let result = outcome.result else {
+			throw NeverFinished(description: "\(what) did not finish in \(timeout)s")
+		}
+		return try result.get()
 	}
 
 	/// Asks `condition` until it holds, and fails with its last answer when it
-	/// never does. What the app hands iOS arrives a moment after launch.
-	private func eventually(_ what: String, timeout: TimeInterval = 45, _ condition: @escaping () async throws -> Bool) {
+	/// never does. What the app hands iOS arrives a moment after launch. Each
+	/// ask gets its own, shorter wait: a Spotlight query made while the index
+	/// was being written has been seen never to return.
+	private func eventually(_ what: String, timeout: TimeInterval = 60, _ condition: @escaping () async throws -> Bool) {
 		var last = "the answer was no"
 		let held = waitUntil("Waiting \(timeout)s: \(what)", timeout: timeout) {
 			do {
-				return try self.finish(what, condition)
+				return try self.finish(what, timeout: 10, condition)
 			} catch {
 				last = "\(error.localizedDescription) (\(error))"
 				return false
