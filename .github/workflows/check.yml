@@ -109,6 +109,20 @@ jobs:
       - name: Upload coverage
         uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
 
+  # Siri's answers are written in Swift (modules/campus-answers/ios/Engine),
+  # apart from the app's own rules for hours, and nothing else compiles them
+  # without a Mac. The engine is plain Foundation, so Linux can run its tests;
+  # __fixtures__/hours-parity.json is what holds the two sets of rules together.
+  swift:
+    name: Swift
+    runs-on: ubuntu-26.04
+    container: swift:6.4.4-noble@sha256:bebbd782deedca01bba833c13bc9c59fdedfe021d6ef297d257e2ea316998a64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: swift test --package-path modules/campus-answers
+
   tsc:
     name: TypeScript
     runs-on: ubuntu-26.04

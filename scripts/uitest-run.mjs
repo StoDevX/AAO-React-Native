@@ -79,9 +79,11 @@ export function buildArgs(udid) {
 		'-destination',
 		`platform=iOS Simulator,id=${udid}`,
 		'-only-testing:AllAboutAnythingUITests',
-		'CODE_SIGN_IDENTITY=',
+		// Signed ad hoc, which needs no certificate: AppIntentsTesting will not
+		// run from a test runner with no signature.
+		'CODE_SIGN_IDENTITY=-',
 		'CODE_SIGNING_REQUIRED=NO',
-		'CODE_SIGNING_ALLOWED=NO',
+		'CODE_SIGNING_ALLOWED=YES',
 	]
 }
 

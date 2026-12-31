@@ -44,9 +44,10 @@ actor CampusIndex {
 		try await index.indexAppEntities(entities)
 	}
 
-	/// Replaces every entity of one kind, unless this build has already indexed
-	/// the same `facts` of them. An update may describe an entity differently, so
-	/// each build indexes afresh.
+	/// Replaces every entity of one kind, unless this build has indexed the same
+	/// `facts` of them in the last two weeks. An update may describe an entity
+	/// differently, so each build indexes afresh, and Spotlight forgets an item
+	/// after a month, so the same facts are indexed again before then.
 	private func replace<Entity: IndexedEntity>(
 		_ type: Entity.Type, facts: (Entity) -> [String], with load: () async throws -> [Entity]
 	) async {
@@ -62,13 +63,16 @@ actor CampusIndex {
 			let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
 			let digest = try SHA256.hash(data: JSONEncoder().encode([[build]] + entities.map(facts)))
 				.map { String(format: "%02x", $0) }.joined()
-			guard UserDefaults.standard.string(forKey: key) != digest else { return }
+			let last = UserDefaults.standard.data(forKey: key)
+				.flatMap { try? JSONDecoder().decode(IndexStamp.self, from: $0) }
+			let now = Date()
+			guard last?.covers(digest, at: now) != true else { return }
 
 			// Forgotten first, so a replacement cut short is done again next launch.
 			UserDefaults.standard.removeObject(forKey: key)
 			try await index.deleteAppEntities(ofType: type)
 			if !entities.isEmpty { try await index.indexAppEntities(entities) }
-			UserDefaults.standard.set(digest, forKey: key)
+			UserDefaults.standard.set(try JSONEncoder().encode(IndexStamp(digest: digest, indexedAt: now)), forKey: key)
 		} catch {
 			// The last index still stands; the next launch tries again.
 			Self.logger.error("Could not index \(String(describing: type)): \(String(describing: error))")

@@ -71,9 +71,12 @@ public struct BusBook: Sendable {
 					return calls.indices.compactMap { index in
 						guard
 							calls[index].stop == origin,
-							let arrival = calls[(index + 1)...].first(where: { $0.stop == destination })
+							let arrival = calls[(index + 1)...].firstIndex(where: { $0.stop == destination }),
+							// A loop calls at a stop twice. The rider boards at its last
+							// call before the destination, not the one that goes the long way round.
+							!calls[(index + 1)..<arrival].contains(where: { $0.stop == origin })
 						else { return nil }
-						return BusTrip(line: line.line, departs: calls[index].at, arrives: arrival.at)
+						return BusTrip(line: line.line, departs: calls[index].at, arrives: calls[arrival].at)
 					}
 				}
 			}

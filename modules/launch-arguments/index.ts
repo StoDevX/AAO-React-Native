@@ -22,6 +22,8 @@ type LaunchArgumentsEvents = {
 declare class LaunchArgumentsModule extends NativeModule<LaunchArgumentsEvents> {
 	isUITesting: boolean
 	fixtureMode: FixtureMode
+	/** Absent on Android, which has no Siri. */
+	syncsCampusAnswers?: boolean
 	isChaos: boolean
 	chaosSeed: number
 	chaosLaunch: number
@@ -40,6 +42,11 @@ const LaunchArguments = requireNativeModule<LaunchArgumentsModule>('LaunchArgume
 
 export const isUITesting: boolean = LaunchArguments.isUITesting
 export const fixtureMode: FixtureMode = LaunchArguments.fixtureMode
+/**
+ * A UI test of Siri's answers launched the app with `--sync-campus-answers`,
+ * to have it hand its campus's data to Siri. Always false on Android.
+ */
+export const syncsCampusAnswers: boolean = LaunchArguments.syncsCampusAnswers ?? false
 export const isChaos: boolean = LaunchArguments.isChaos
 export const chaosSeed: number = LaunchArguments.chaosSeed
 export const chaosLaunch: number = LaunchArguments.chaosLaunch
