@@ -117,7 +117,8 @@ jobs:
           git diff --stat
 
       - name: Build
-        run: nix build .#ios.simulator-app --print-build-logs
+        # The option lets npm-packages.nix skip the cache, which the Nix action forbids.
+        run: nix build .#ios.simulator-app --print-build-logs --option always-allow-substitutes false
 
       # A tar keeps the permissions and links that an artifact loses. The tests'
       # debug symbols hold a file of Apple's SDK, and running them needs none.

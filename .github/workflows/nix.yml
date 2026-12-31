@@ -99,7 +99,8 @@ jobs:
         run: |
           # Installing Nix built a few paths of its own.
           nix path-info --all >"$RUNNER_TEMP/before"
-          nix build .#ios.simulator-app --print-build-logs --keep-going
+          # The option lets npm-packages.nix skip the cache, which the Nix action forbids.
+          nix build .#ios.simulator-app --print-build-logs --keep-going --option always-allow-substitutes false
           du -shL result
 
       # Also after a failed build, so the next run starts from what finished.
