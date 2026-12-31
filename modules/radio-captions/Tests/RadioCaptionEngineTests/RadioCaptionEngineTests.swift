@@ -6,7 +6,7 @@ import CaptionLogic
 
 /// These run the whole engine: the real decoder, classifier, gate and speech model, on real
 /// `say` speech served from a file or a local socket. A machine without the en-US speech model
-/// skips them, naming the model.
+/// skips those that need it, naming the model, as does one without speech recognition.
 final class RadioCaptionEngineTests: XCTestCase {
 	private let sentence = "Good evening, and welcome back to the show. Tonight we will talk about the weather, the campus news, and the game on Saturday. "
 	private let shortRetry = Backoff(first: .milliseconds(200), longest: .milliseconds(400))
@@ -60,6 +60,7 @@ final class RadioCaptionEngineTests: XCTestCase {
 	}
 
 	func testAnUnreachableStreamReconnectsInsteadOfFailing() async throws {
+		try await skipWithoutSpeechRecognition()
 		let engine = makeEngine(url: URL(string: "http://127.0.0.1:1/stream")!)
 		let events = try await collect(engine, timeout: 30) { self.states($0).contains(.reconnecting) }
 		XCTAssertEqual(states(events), [.downloading, .reconnecting])
@@ -102,6 +103,7 @@ final class RadioCaptionEngineTests: XCTestCase {
 	}
 
 	func testATranscriberFailureEndsReadingAndStaysTheLastState() async throws {
+		try await skipWithoutSpeechRecognition()
 		let speech = try SpeechFixture.aacFile(saying: String(repeating: sentence, count: 4))
 		defer { speech.remove() }
 		// The real analyzer runs; its result stream is made to fail after its first update, the way
@@ -154,6 +156,7 @@ final class RadioCaptionEngineTests: XCTestCase {
 	}
 
 	func testARecognizerThatStopsQuietlyIsStartedAgain() async throws {
+		try await skipWithoutSpeechRecognition()
 		let speech = try SpeechFixture.aacFile(saying: String(repeating: sentence, count: 4))
 		defer { speech.remove() }
 		// Once the recognizer has heard speech, the first results stream ends without an error and
@@ -184,6 +187,7 @@ final class RadioCaptionEngineTests: XCTestCase {
 	}
 
 	func testARecognizerThatKeepsStoppingQuietlyEndsCaptions() async throws {
+		try await skipWithoutSpeechRecognition()
 		let speech = try SpeechFixture.aacFile(saying: String(repeating: sentence, count: 4))
 		defer { speech.remove() }
 		let streams = HookCalls()
@@ -227,6 +231,7 @@ final class RadioCaptionEngineTests: XCTestCase {
 	}
 
 	func testCaptionsSpeechFromAStreamAndKeepsCaptioningAcrossAReconnect() async throws {
+		try await skipWithoutSpeechRecognition()
 		let speech = try SpeechFixture.aacFile(saying: String(repeating: sentence, count: 4))
 		defer { speech.remove() }
 		let engine = makeEngine(url: speech.url)
@@ -247,6 +252,7 @@ final class RadioCaptionEngineTests: XCTestCase {
 	}
 
 	func testAStreamThatGoesSilentIsReadAgain() async throws {
+		try await skipWithoutSpeechRecognition()
 		let speech = try SpeechFixture.aacFile(saying: sentence)
 		defer { speech.remove() }
 		let data = try Data(contentsOf: speech.url)

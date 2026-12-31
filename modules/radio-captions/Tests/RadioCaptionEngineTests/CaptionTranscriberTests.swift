@@ -3,13 +3,14 @@ import XCTest
 import CaptionLogic
 @testable import RadioCaptionEngine
 
-/// These run the real on-device speech model against real `say` audio. A machine without the
-/// en-US model skips them, naming the model, rather than failing.
+/// These run the real on-device speech model against real `say` audio. A machine without
+/// speech recognition, or without its en-US model, skips them, saying which, rather than failing.
 final class CaptionTranscriberTests: XCTestCase {
 	private let phrase = "Good evening, you are listening to K R L X"
 	private let secondPhrase = "The weather tomorrow will be sunny and warm"
 
 	private func preparedTranscriber() async throws -> CaptionTranscriber {
+		try await skipWithoutSpeechRecognition()
 		let transcriber = CaptionTranscriber(locale: Locale(identifier: "en-US"))
 		do { try await transcriber.prepare() } catch CaptionError.assetsUnavailable {
 			throw XCTSkip("the en-US speech model is not installed on this machine")

@@ -28,7 +28,7 @@ jobs:
     name: Test the radio captions
     # The engine needs Apple's audio and speech frameworks, and its tests speak
     # their sample audio with macOS's `say`. Those that transcribe it skip
-    # themselves on a Mac without the speech model.
+    # themselves here, as GitHub's virtual Macs have no speech recognition.
     runs-on: xcode-27
     timeout-minutes: 30
     steps:
