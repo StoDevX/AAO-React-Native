@@ -4,10 +4,12 @@
   lib,
   coreutils,
   gnused,
+  jq,
   procps,
   runCommand,
   simulator-app,
   simulator-sdk,
+  util-linux,
   writeShellApplication,
   x86sim-cli,
 }:
@@ -88,6 +90,8 @@ writeShellApplication {
   runtimeInputs = [
     coreutils
     gnused
+    jq
+    util-linux
     x86sim-cli
   ];
   text = ''
@@ -104,6 +108,18 @@ writeShellApplication {
       exit 1
     fi
 
+    # A run starts and stops the phone, which would end any other use of it. The
+    # lock is for a run whose phone has yet to start.
+    in_use() {
+      echo "The phone $PHONE is in use. Wait for that to end, or name another in X86SIM_PHONE." >&2
+      exit 1
+    }
+    exec {lock}>"$phones/uitests-$PHONE.lock"
+    flock --nonblock "$lock" || in_use
+    processes="$(x86sim device list --json | sed -n "/^{/,\$p" |
+      jq --arg phone "$PHONE" ".phones[] | select(.name == \$phone) | .processes // 0")"
+    [ "''${processes:-0}" -eq 0 ] || in_use
+
     OUT="$PWD/logs/x86sim/$(date +%Y-%m-%dT%H-%M-%S)"
     WORK="$(mktemp -d)"
     trap 'rm -rf "$WORK"' EXIT
@@ -116,7 +132,7 @@ writeShellApplication {
     }
     kills_before="$(memory_kills)"
     code=0
-    X86SIM_EXEC=${lib.getExe inside} x86sim || code=$?
+    X86SIM_EXEC=${lib.getExe inside} x86sim {lock}>&- || code=$?
     echo "Logs and results: $OUT"
 
     # Killing the app looks like a broken test: its screen just never appears.
