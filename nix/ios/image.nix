@@ -4,8 +4,7 @@
 # SENTRY_XCFRAMEWORK_CACHE_DIR to folders on it: anything in the home folder
 # goes with the container, and Sentry's pod links to its download there.
 #
-# It holds Apple's SDK: keep it on the machine that built it, and never push it
-# to a registry.
+# It holds Apple's SDK, so a registry it goes to must keep it private.
 {
   lib,
   cacert,
