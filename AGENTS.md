@@ -337,9 +337,10 @@ finished parts from a private cache:
 When a change can reach the UI tests, the workflow also runs them on that app
 with x86sim, on four of GitHub's Linux runners. The Macs' run decides whether a
 pull request may merge; this one is on trial beside it, and does not retry a
-failed test. Each runner mounts iOS from a private package that
-`IOS` in the workflow names. To move to another iOS, publish its package first,
-from `hawkrives/nix-config`.
+failed test. A shard that fails uploads its logs and screenshots as
+`linux-uitest-results-{shard}`. Each runner mounts iOS from a private package
+that `IOS` in the workflow names. To move to another iOS, publish its package
+first, from `hawkrives/nix-config`.
 
 Its push step says how much the run built; `Built 0 paths` means everything
 came from the cache. It also copies into the bucket whatever the run fetched

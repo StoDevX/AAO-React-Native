@@ -331,7 +331,17 @@ jobs:
         run: |
           df -h /
           sudo dmesg | grep -i 'killed process' || echo 'Nothing was killed for lack of memory'
-          find logs/x86sim -printf '%s %P\n' | sort -k2 | head -100
           for f in logs/x86sim/*/junit.xml; do
             grep -oE '<(testsuite|testcase|failure) [^>]*>' "$f" || true
           done
+
+      # Screenshots and logs of the app, x86sim and the tests
+      - name: Upload the results of a failure
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-uitest-results-${{ matrix.shard }}
+          path: logs/x86sim/
+          if-no-files-found: ignore
+          retention-days: 7
+          overwrite: true
