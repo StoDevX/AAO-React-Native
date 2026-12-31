@@ -87,8 +87,26 @@ export function serializeCache(client: PersistedClient): string {
 	return JSON.stringify({...client, clientState: {...client.clientState, queries}})
 }
 
+let saving = true
+
+/**
+ * Stops the query cache being saved, until the JavaScript next loads. Saves are
+ * throttled, and one waiting its turn writes the cache it was given, whatever
+ * has been cleared since: `clearStoredData` would wipe the storage only for
+ * that save to put the old cache back.
+ */
+export function stopSavingCache(): void {
+	saving = false
+}
+
 export const persister = createAsyncStoragePersister({
-	storage: AsyncStorage,
+	storage: {
+		getItem: (key) => AsyncStorage.getItem(key),
+		setItem: async (key, value) => {
+			if (saving) await AsyncStorage.setItem(key, value)
+		},
+		removeItem: (key) => AsyncStorage.removeItem(key),
+	},
 	serialize: serializeCache,
 })
 
