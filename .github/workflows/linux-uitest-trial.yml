@@ -104,16 +104,18 @@ jobs:
       - name: Build
         run: nix build .#ios.simulator-app --print-build-logs
 
-      - name: Check that nothing of Apple's SDK is inside
-        run: |
-          find -L result \( -name 'XCT*' -o -name 'XCUI*' -o -name 'Testing.framework' -o -name '*.sdk' -o -name '*.tbd' -o -name '*.swiftinterface' \) | tee "$RUNNER_TEMP/found"
-          [ ! -s "$RUNNER_TEMP/found" ]
-
-      # A tar keeps the permissions and links that an artifact loses.
+      # A tar keeps the permissions and links that an artifact loses. The tests'
+      # debug symbols hold a file of Apple's SDK, and running them needs none.
       - name: Pack the app
         run: |
-          tar --create --dereference --zstd --file ios-app-linux.tar.zst --directory result .
+          tar --create --dereference --zstd --exclude='*.dSYM' --file ios-app-linux.tar.zst --directory result .
           ls -l ios-app-linux.tar.zst
+
+      - name: Check that it holds nothing of Apple's SDK
+        run: |
+          tar --list --zstd --file ios-app-linux.tar.zst >"$RUNNER_TEMP/packed"
+          grep -c . "$RUNNER_TEMP/packed"
+          ! grep -E '/(XCT|XCUI)[^/]*|/Testing\.framework|\.(sdk|tbd|swiftinterface|swiftmodule)(/|$)' "$RUNNER_TEMP/packed"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
