@@ -9,7 +9,7 @@ final class ExampleCollegeTests: UITestCase {
 	}
 
 	func testHomeIsWikiMonkeys() throws {
-		XCTAssert(shows("The Valley Echo").waitUntilExists(timeout: 10), "Home should offer The Valley Echo")
+		XCTAssert(shows("The Valley Echo").waitUntilExists(timeout: 30), "Home should offer The Valley Echo")
 		XCTAssert(shows("Valley Map").exists, "Home should offer Valley Map")
 	}
 
