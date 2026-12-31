@@ -1,5 +1,5 @@
 import XCTest
-@testable import RadioCaptionEngine
+import CaptionLogic
 
 final class EngineTimingTests: XCTestCase {
 	func testTimelineStartsAtTheRunsOwnTime() {

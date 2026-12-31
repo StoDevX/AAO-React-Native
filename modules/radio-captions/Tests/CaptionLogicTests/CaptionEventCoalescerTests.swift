@@ -1,5 +1,5 @@
 import Testing
-@testable import RadioCaptionEngine
+import CaptionLogic
 
 /// The clock and interval are binary fractions, so the sums below are exact and a boundary
 /// test lands on the boundary.
