@@ -24,6 +24,10 @@ let
       name = lib.head (quoted "s\\.name " podspec);
       asked = lib.head (quoted ":ios =>" podspec);
       dependencies = quoted "s\\.dependency" podspec;
+      # Folders the podspec leaves out, each written as '<folder>/**/*'
+      excluded = map (glob: source + "/${lib.removeSuffix "/**/*" glob}") (
+        quoted "s\\.exclude_files" podspec
+      );
     in
     lib.optional (podspecs != [ ]) (
       lib.nameValuePair name (swift-module {
@@ -31,7 +35,9 @@ let
         installed = "modules/${folder}";
         src = lib.fileset.toSource {
           root = source;
-          fileset = lib.fileset.fileFilter (file: file.hasExt "swift") source;
+          fileset = lib.fileset.difference (lib.fileset.fileFilter (file: file.hasExt "swift") source) (
+            lib.fileset.unions excluded
+          );
         };
         ios = if lib.versionOlder asked oldest then oldest else asked;
         # A module that leaves this out is compiled without Expo or React

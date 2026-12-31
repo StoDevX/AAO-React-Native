@@ -57,7 +57,7 @@ in
 swift-module {
   name = "AllAboutAnything";
   src = app-sources;
-  sources = "find AllAboutAnything 'Pods/Target Support Files/Pods-AllAboutAnything' -name '*.swift' | sort";
+  sources = "find AllAboutAnything AppIntents 'Pods/Target Support Files/Pods-AllAboutAnything' -name '*.swift' | sort";
   installed = null;
   # As app.config.ts has it
   ios = "27.0";

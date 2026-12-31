@@ -68,6 +68,14 @@ stdenvNoCC.mkDerivation {
   # The npm packages' own files, less what only developers use
   postPatch = ''
     cp -r --no-preserve=mode ${app-packages}/. .
+    # plugins/with-app-intents.ts lists these by name, so their contents, which
+    # app-sources.nix takes, are left out.
+    mkdir -p modules/campus-answers/ios/AppTarget
+    touch ${
+      lib.concatMapStringsSep " " (file: "modules/campus-answers/ios/AppTarget/${file}") (
+        lib.attrNames (builtins.readDir ../../modules/campus-answers/ios/AppTarget)
+      )
+    }
   '';
 
   nativeBuildInputs = [
