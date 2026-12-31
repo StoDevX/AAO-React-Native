@@ -21,6 +21,9 @@ let
       pkgs.openssl
       pkgs.iproute2
       pkgs.ffmpeg
+      # The software graphics driver that x86sim comes with links to it. NixOS
+      # hides its absence by having such a driver itself.
+      pkgs.zstd
       # It comes with every language, 1 GB of them, unless told which.
       (pkgs.tesseract.override { enableLanguages = [ "eng" ]; })
     ];
