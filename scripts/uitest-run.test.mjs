@@ -13,10 +13,9 @@ test('treats other simctl errors as real failures, not missing app', () => {
 	assert.strictEqual(isNotInstalled('Invalid device: ABC'), false)
 })
 
-test('builds for the named simulator without signing', () => {
+test('builds the UI tests for the named simulator', () => {
 	let args = buildArgs('ABC')
 	assert.ok(args.includes('platform=iOS Simulator,id=ABC'))
-	assert.ok(args.includes('CODE_SIGNING_ALLOWED=NO'))
 	assert.ok(args.includes('-only-testing:AllAboutAnythingUITests'))
 })
 

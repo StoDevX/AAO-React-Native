@@ -63,7 +63,7 @@ export const carleton = {
 	},
 	menus,
 	// CARLS named the tile Transportation.
-	transit: {title: 'Transportation'},
+	transit: {title: 'Transportation', homeStop: 'Carleton College'},
 	// A suggestion is mailed to CARLS's support address.
 	dictionary: {acceptsSuggestions: true},
 	calendar: {sources: ['carleton']},

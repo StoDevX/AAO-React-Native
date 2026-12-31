@@ -54,6 +54,10 @@ public class LaunchArgumentsModule: Module {
 			// and the network otherwise.
 			"fixtureMode": arguments.contains("--record-fixtures")
 				? "record" : arguments.contains("--uitesting") ? "serve" : "live",
+			// A UI test of Siri's answers, which has this launch hand its campus's
+			// data to modules/campus-answers. iOS then starts the app itself,
+			// with no arguments. See source/features/campus-answers/sync.ts.
+			"syncsCampusAnswers": arguments.contains("--sync-campus-answers"),
 			// A chaos run: uitests/Chaos drives the app while source/chaos
 			// injects faults. See source/chaos/install.ts.
 			"isChaos": arguments.contains("--chaos"),

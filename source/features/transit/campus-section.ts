@@ -5,4 +5,6 @@ export type TransitSection = {
 	title?: string
 	/** The campus whose server has the bus lines and other modes; the campus's own when absent. */
 	server?: CampusId
+	/** The bus stop on campus, by its name in the timetables. Siri starts a trip there unless told otherwise. */
+	homeStop?: string
 }

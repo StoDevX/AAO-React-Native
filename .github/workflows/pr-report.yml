@@ -30,6 +30,7 @@ env:
   APP_VARIANT: 'aao'
   MISE_RUBY_COMPILE: 'false'
   # The same Xcode as ios.yml's builds; keep the two in step.
+  # The Siri AI intents need the 27.3 SDK (modules/campus-answers).
   xcode_version: 'Xcode_27.3'
 
 jobs:

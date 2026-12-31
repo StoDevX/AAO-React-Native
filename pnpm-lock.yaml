@@ -101,6 +101,9 @@ importers:
       '@frogpond/badge':
         specifier: workspace:*
         version: link:modules/badge
+      '@frogpond/campus-answers':
+        specifier: workspace:*
+        version: link:modules/campus-answers
       '@frogpond/campus-search-bar':
         specifier: workspace:*
         version: link:modules/campus-search-bar
@@ -614,6 +617,12 @@ importers:
       react-native:
         specifier: 'catalog:'
         version: 0.88.2(patch_hash=5ca8a32fae9fb5da7a2d2649204442989acb85dfac0ecad130ed5687d19c4077)(@babel/core@7.29.21)(@types/react@19.2.18)(react@19.3.0)(supports-color@8.1.1)
+
+  modules/campus-answers:
+    dependencies:
+      expo-modules-core:
+        specifier: ~58.2.4
+        version: 58.2.4(react-native-worklets@0.13.3)(react-native@0.88.2)(react@19.3.0)
 
   modules/campus-search-bar:
     dependencies:

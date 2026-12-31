@@ -15,6 +15,7 @@
     "@frogpond/app-theme": "workspace:*",
     "@frogpond/audio-route": "workspace:*",
     "@frogpond/badge": "workspace:*",
+    "@frogpond/campus-answers": "workspace:*",
     "@frogpond/campus-search-bar": "workspace:*",
     "@frogpond/ccc-calendar": "workspace:*",
     "@frogpond/ccc-jobs": "workspace:*",

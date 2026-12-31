@@ -1,0 +1,87 @@
+{
+  "timezone": "America/Chicago",
+  "breaks": {
+    "spring": {"name": "Spring Break", "start": "2027-03-27", "end": "2027-04-04"},
+    "easter": {"name": "Easter", "date": "2027-03-28"}
+  },
+  "places": [
+    {
+      "name": "Dining Hall",
+      "category": "Food",
+      "schedule": [
+        {
+          "title": "Dinner",
+          "hours": [{"days": ["Mo", "Tu", "We", "Th", "Fr"], "from": "4:30pm", "to": "8:00pm"}]
+        },
+        {
+          "title": "Lunch",
+          "hours": [{"days": ["Mo", "Tu", "We", "Th", "Fr"], "from": "10:30am", "to": "2:00pm"}]
+        }
+      ],
+      "breakSchedule": {
+        "spring": {
+          "schedule": [
+            {"title": "Lunch", "hours": [{"days": ["Mo", "Su"], "from": "11:30am", "to": "1:00pm"}]}
+          ],
+          "exceptions": []
+        },
+        "easter": {
+          "schedule": [
+            {"title": "Brunch", "hours": [{"days": ["Su"], "from": "10:00am", "to": "1:00pm"}]}
+          ],
+          "exceptions": []
+        }
+      }
+    },
+    {
+      "name": "Late Kitchen",
+      "category": "Food",
+      "schedule": [
+        {"title": "Kitchen", "hours": [{"days": ["Fr", "Sa"], "from": "9:00pm", "to": "2:00am"}]}
+      ]
+    },
+    {
+      "name": "Office",
+      "category": "Offices",
+      "schedule": [
+        {
+          "title": "Hours",
+          "closedForChapelTime": true,
+          "hours": [{"days": ["Mo", "Tu", "We", "Th", "Fr"], "from": "8:00am", "to": "5:00pm"}]
+        }
+      ]
+    },
+    {
+      "name": "Phone Line",
+      "category": "Support",
+      "schedule": [
+        {
+          "title": "Hours",
+          "isPhysicallyOpen": false,
+          "hours": [{"days": ["Mo"], "from": "8:00am", "to": "5:00pm"}]
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {"place": "Dining Hall", "at": "2027-03-01 09:59", "status": "Opens at 10:30 AM"},
+    {"place": "Dining Hall", "at": "2027-03-01 10:00", "status": "Opens in 30 min"},
+    {"place": "Dining Hall", "at": "2027-03-01 13:29", "status": "Open until 2 PM"},
+    {"place": "Dining Hall", "at": "2027-03-01 13:30", "status": "Closes in 30 min"},
+    {"place": "Dining Hall", "at": "2027-03-01 14:00", "status": "Opens at 4:30 PM"},
+    {"place": "Dining Hall", "at": "2027-03-01 20:00", "status": "Closed"},
+    {"place": "Dining Hall", "at": "2027-03-29 10:45", "status": "Opens at 11:30 AM"},
+    {"place": "Dining Hall", "at": "2027-03-30 12:00", "status": "Closed"},
+    {"place": "Dining Hall", "at": "2027-03-28 10:15", "status": "Open until 1 PM"},
+    {"place": "Late Kitchen", "at": "2027-03-06 01:00", "status": "Open until 2 AM"},
+    {"place": "Late Kitchen", "at": "2027-03-07 23:00", "status": "Closed"},
+    {"place": "Late Kitchen", "at": "2027-03-13 23:30", "status": "Open until 3 AM"},
+    {"place": "Office", "at": "2027-03-01 09:59", "status": "Open until 5 PM"},
+    {"place": "Office", "at": "2027-03-01 10:00", "status": "Closes for chapel in 10 minutes"},
+    {"place": "Office", "at": "2027-03-01 10:09", "status": "Closes for chapel in 1 minute"},
+    {"place": "Office", "at": "2027-03-01 10:15", "status": "Reopens at 10:30 AM"},
+    {"place": "Office", "at": "2027-03-04 11:30", "status": "Reopens at 12:35 PM"},
+    {"place": "Office", "at": "2027-03-04 12:30", "status": "Reopens in 5 min"},
+    {"place": "Phone Line", "at": "2027-03-01 09:00", "status": "Closed"}
+  ]
+}

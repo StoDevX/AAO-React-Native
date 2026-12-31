@@ -59,7 +59,7 @@ export const stolaf = {
 		photos: true,
 	},
 	menus,
-	transit: {},
+	transit: {homeStop: 'St. Olaf College'},
 	dictionary: {acceptsSuggestions: true},
 	directory: {searchUrl: 'https://www.stolaf.edu/directory/'},
 	calendar: {sources: ['stolaf', 'presence']},

@@ -93,6 +93,11 @@ const AAA_SENTRY = {
  * `defaultCampus` is the campus a fresh install opens on; any build can switch
  * in dev mode.
  *
+ * `spokenNames` are what else Siri takes for the app's name: the campus, so a
+ * question can be "Is Stav open at St. Olaf?". Apple allows three, each drawn
+ * from the app's name or one its users already use. The `-dev` builds have
+ * none, or Siri could not tell them from the App Store's app.
+ *
  * `signalApiKey` is the app's Kickstart Signal key, or null for an app without
  * a feature request board. Signal verifies each key against the bundle
  * identifier it was registered for, so a variant takes its own: a `-dev` build
@@ -108,6 +113,7 @@ const VARIANTS = {
 		app: 'aao',
 		defaultCampus: 'edu.stolaf',
 		displayName: 'All About Olaf',
+		spokenNames: ['St. Olaf', 'Olaf'],
 		bundleIdentifier: BUNDLE_ID,
 		androidPackage: 'com.drewvolz.stolaf',
 		scheme: 'AllAboutOlaf',
@@ -121,6 +127,7 @@ const VARIANTS = {
 		app: 'aao',
 		defaultCampus: 'edu.stolaf',
 		displayName: 'AAO Dev',
+		spokenNames: [],
 		bundleIdentifier: `${BUNDLE_ID}.dev`,
 		androidPackage: 'com.drewvolz.stolaf.dev',
 		scheme: 'AllAboutOlafDev',
@@ -134,6 +141,7 @@ const VARIANTS = {
 		app: 'carls',
 		defaultCampus: 'edu.carleton',
 		displayName: 'CARLS',
+		spokenNames: ['Carleton'],
 		bundleIdentifier: CARLS_BUNDLE_ID,
 		androidPackage: 'com.rives.carls',
 		// The CARLS app's own scheme, so links made for it still open it.
@@ -148,6 +156,7 @@ const VARIANTS = {
 		app: 'carls',
 		defaultCampus: 'edu.carleton',
 		displayName: 'CARLS Dev',
+		spokenNames: [],
 		bundleIdentifier: `${CARLS_BUNDLE_ID}.dev`,
 		androidPackage: 'com.rives.carls.dev',
 		scheme: 'carlsDev',
@@ -161,6 +170,7 @@ const VARIANTS = {
 		app: 'aaa',
 		defaultCampus: null,
 		displayName: 'All About Anything',
+		spokenNames: [],
 		bundleIdentifier: AAA_BUNDLE_ID,
 		androidPackage: 'tech.frogpond.allaboutanything',
 		scheme: 'allaboutanything',
@@ -174,6 +184,7 @@ const VARIANTS = {
 		app: 'aaa',
 		defaultCampus: null,
 		displayName: 'AAA Dev',
+		spokenNames: [],
 		bundleIdentifier: `${AAA_BUNDLE_ID}.dev`,
 		androidPackage: 'tech.frogpond.allaboutanything.dev',
 		scheme: 'allaboutanythingDev',
@@ -342,6 +353,9 @@ const config: ExpoConfig = {
 
 		infoPlist: {
 			CFBundleDisplayName: variant.displayName,
+			...(variant.spokenNames.length > 0 && {
+				INAlternativeAppNames: variant.spokenNames.map((name) => ({INAlternativeAppName: name})),
+			}),
 
 			// iOS 27 traps at launch in
 			// `__UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption`
@@ -610,6 +624,8 @@ const config: ExpoConfig = {
 		'./plugins/with-app-delegate-customizations',
 		// DebugSwift, in Debug builds only; Release never links it.
 		'./plugins/with-debug-swift',
+		// The App Intents and Spotlight entities Siri answers from.
+		'./plugins/with-app-intents',
 		// Anonymous feature requests, through KickstartSignal's board, in the apps with a key.
 		['./plugins/with-kickstart-sdk', {apiKey: variant.signalApiKey}],
 		// Every variant bundles every icon but its primary; the campus decides which Customize offers.
