@@ -62,6 +62,15 @@ final class BusAnswerTests: XCTestCase {
 		XCTAssertTrue(try answer(to: "Carleton College", "2027-01-04 14:10").contains("arrives at 3:12 PM"))
 	}
 
+	/// A loop calls at Carleton on the way out and again on the way back. The
+	/// ride to St. Olaf boards on the way back, not 29 minutes earlier.
+	func testALoopBoardsAtTheLastCallBeforeTheDestination() throws {
+		XCTAssertEqual(
+			try answer(to: "St. Olaf College", from: "Carleton College", "2027-01-04 14:10"),
+			"The next bus to St. Olaf College is the Express Bus. It leaves Carleton College at 3:41 PM and arrives at 3:50 PM. "
+				+ "After that: 4:41 PM (Express Bus) and 5:41 PM (Express Bus).")
+	}
+
 	func testADayWithNoServiceLooksAhead() throws {
 		// New Year's Day is a closure, though a Friday; the Express runs that Saturday.
 		XCTAssertEqual(
