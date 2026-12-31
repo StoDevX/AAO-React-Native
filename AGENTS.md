@@ -653,6 +653,10 @@ it, Variety and its Comic, Horoscopes and Photo columns, and each Variety
 story on its own. `source/features/newspaper/__tests__/valley-echo-fixture.test.ts`
 says what has to stay true of it for those tests to mean anything.
 
+Wiki Monkeys' station, KMNK, plays a recording in the app
+(`source/campuses/example-college/kmnk.mp3`) over and over, so neither its UI
+test nor anyone trying it needs a real station to be on the air.
+
 ### Chaos Runs
 
 `mise run chaos` drives the app at random on a booted simulator while it breaks

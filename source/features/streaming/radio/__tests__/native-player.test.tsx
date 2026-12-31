@@ -66,6 +66,7 @@ function player(
 			playState={playState}
 			nowPlaying={nowPlaying}
 			streamSourceUrl="https://s3.voscast.com:10803/stream"
+			loop={false}
 			{...callbacks}
 		/>
 	)

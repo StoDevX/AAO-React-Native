@@ -31,12 +31,18 @@ function NativeStation({
 	...player
 }: {station: Station} & Omit<
 	React.ComponentProps<typeof NativeStreamPlayer>,
-	'nowPlaying'
+	'nowPlaying' | 'loop'
 >): React.ReactNode {
 	// With no song on air, Control Center names the show the schedule has on.
 	let {current} = useStationSchedule(station.schedule)
 	let nowPlaying = useNowPlaying(station, current)
-	return <NativeStreamPlayer {...player} nowPlaying={nowPlaying} />
+	return (
+		<NativeStreamPlayer
+			{...player}
+			loop={station.recording !== undefined}
+			nowPlaying={nowPlaying}
+		/>
+	)
 }
 
 type PlayersProps = Omit<React.ComponentProps<typeof NativeStation>, 'streamSourceUrl'> & {
