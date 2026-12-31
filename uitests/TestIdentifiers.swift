@@ -19,6 +19,10 @@ struct TestIdentifiers {
 		/// The campus a campus test names, by reverse-DNS id; the app then serves that
 		/// campus's recordings. See source/features/campus/fixtures.ts.
 		static let campus = "--campus"
+		/// Has a UI-test launch hand its campus's data to Siri's Swift, which
+		/// otherwise hears nothing in a UI test. See
+		/// source/features/campus-answers/sync.ts.
+		static let syncCampusAnswers = "--sync-campus-answers"
 		/// The value half of `-UIPreferredContentSizeCategoryName`, UIKit's
 		/// command-line override for the app's Dynamic Type size. This is AX5,
 		/// the largest accessibility size, so a test launching with it proves a
@@ -147,6 +151,25 @@ struct TestIdentifiers {
 		static let studentOrgs = "Student Orgs"
 		static let studentWork = "Student Work"
 		static let transit = "Transit"
+	}
+
+	// MARK: - Siri
+
+	/// What iOS knows the App Intents by, and what Wiki Monkeys' fixtures answer.
+	enum CampusAnswers {
+		/// The entities' type names in modules/campus-answers/ios/AppTarget/CampusEntities.swift.
+		static let wordEntity = "DictionaryWordEntity"
+		static let placeEntity = "PlaceEntity"
+		/// The intents' type names in CampusIntents.swift.
+		static let defineWord = "DefineCampusWordIntent"
+		static let openPlace = "OpenPlaceIntent"
+		/// A word in Wiki Monkeys' `GET-dictionary.yaml`, and Siri's answer for it.
+		static let aWord = "Alpine Club"
+		static let aWordsAnswer =
+			"Alpine Club: The student club that runs Saturday trips to the high bowls and lends out avalanche beacons for free."
+		/// A place in Wiki Monkeys' `GET-spaces-hours.yaml`, and part of its name to search Spotlight by.
+		static let aPlace = Hours.anExcludedBuilding
+		static let aPlaceQuery = "Basecamp"
 	}
 
 	// MARK: - Dictionary
