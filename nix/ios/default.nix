@@ -12,14 +12,16 @@ pkgs.lib.makeScope pkgs.newScope (self: {
   # The app to build, as APP_VARIANT names it
   variant = "aao";
 
+  x86sim-appimage = pkgs.fetchurl {
+    url = "https://github.com/x86sim/x86sim/releases/download/v0.21.0/x86sim-0.21.0-x86_64.AppImage";
+    hash = "sha256-dXuU2r43XhiuhJBKatV9gjswH6bvRotYiehy5BDTqL4=";
+  };
   x86sim = pkgs.appimageTools.extract {
     pname = "x86sim";
     version = "0.21.0";
-    src = pkgs.fetchurl {
-      url = "https://github.com/x86sim/x86sim/releases/download/v0.21.0/x86sim-0.21.0-x86_64.AppImage";
-      hash = "sha256-dXuU2r43XhiuhJBKatV9gjswH6bvRotYiehy5BDTqL4=";
-    };
+    src = self.x86sim-appimage;
   };
+  x86sim-cli = self.callPackage ./x86sim-cli.nix { };
 
   swift = self.callPackage ./swift.nix { };
   swift-env = self.callPackage ./swift-env.nix { };
@@ -300,6 +302,7 @@ pkgs.lib.makeScope pkgs.newScope (self: {
   uitests = self.callPackage ./uitests.nix { };
   javascript = self.callPackage ./javascript.nix { };
   simulator-app = self.callPackage ./simulator-app.nix { };
+  run-uitests = self.callPackage ./run-uitests.nix { };
   pod-downloads = import ./pod-downloads.nix {
     inherit (pkgs)
       lib
