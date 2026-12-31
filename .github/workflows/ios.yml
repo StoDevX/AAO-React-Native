@@ -396,6 +396,11 @@ jobs:
           #
           # ARCHS, because with no destination named xcodebuild compiles every
           # file for Intel as well, and the shards' runners are arm64.
+          #
+          # Signed ad hoc, which needs no certificate. AppIntentsTesting refuses
+          # a test runner with no signature: its service finds no XCTest
+          # entitlement, takes the runner for a platform binary, and answers
+          # "Unable to run internal tests on a Customer build".
           NSUnbufferedIO=YES xcodebuild build-for-testing \
             -workspace ios/AllAboutAnything.xcworkspace \
             -scheme AllAboutAnything \
@@ -404,9 +409,9 @@ jobs:
             -derivedDataPath ios/build \
             -only-testing:AllAboutAnythingUITests \
             ARCHS=arm64 \
-            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_IDENTITY=- \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_ALLOWED=YES \
             2>&1 | xcbeautify --renderer github-actions
 
       # Read this to judge whether Xcode's explicit modules are bypassing the
@@ -465,8 +470,7 @@ jobs:
       # Tarred, not uploaded as a tree. An artifact is a zip, and a zip does
       # not carry the executable bit or symlinks -- both of which a .app needs
       # to launch, and the frameworks inside it are symlinks. The build is
-      # unsigned (CODE_SIGNING_DISABLED above), so modes and links are the
-      # whole of what has to survive, and tar carries them.
+      # signed ad hoc, and tar carries the signatures as it does modes and links.
       - name: Pack the app and UITest bundle
         if: ${{ !contains(github.event.pull_request.labels.*.name, 'ci/skip-e2e') }}
         run: tar -C ios/build/Build/Products -cf ios-app.tar .
