@@ -522,7 +522,8 @@ needs is Swift:
 
 - `ios/Engine` fetches the hours, dictionary and bus feeds, keeps the last copy
   of each, and writes the answers. It builds without React Native; test it with
-  `mise run test:swift`.
+  `mise run test:swift`. It is plain Foundation, so the Check workflow's Swift
+  job runs the same tests on Linux.
 - `ios/AppTarget` holds the App Intents, their entities and the Spotlight
   index. `plugins/with-app-intents.ts` compiles it into the app target, since
   the app's intent metadata leaves out a CocoaPods static library's.
