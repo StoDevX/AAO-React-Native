@@ -1,0 +1,31 @@
+{
+  "hashes": {
+    "swift-syntax": "sha256-qRs7x0c8RSIC7yXjUDnF6HaEhkWsXPeAoLa9Tc538cI="
+  },
+  "state": {
+    "object": {
+      "artifacts": [],
+      "dependencies": [
+        {
+          "basedOn": null,
+          "packageRef": {
+            "identity": "swift-syntax",
+            "kind": "remoteSourceControl",
+            "location": "https://github.com/swiftlang/swift-syntax.git",
+            "name": "swift-syntax"
+          },
+          "state": {
+            "checkoutState": {
+              "revision": "050f1a346fbbac0ca2cfb15a95274f7bd1cf0ccf",
+              "version": "604.0.0"
+            },
+            "name": "sourceControlCheckout"
+          },
+          "subpath": "swift-syntax"
+        }
+      ],
+      "prebuilts": []
+    },
+    "version": 7
+  }
+}

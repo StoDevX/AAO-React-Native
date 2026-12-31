@@ -325,7 +325,13 @@ export function DatePicker(props: DatePickerProps): React.ReactNode {
 		<DateTimePicker
 			displayedComponents={shown}
 			initialDate={value.toISOString()}
-			onDateSelected={(date) => onDateChange?.(date)}
+			onDateSelected={(date) => {
+				// Compose reports null for a picker with no date chosen, which
+				// SwiftUI's picker never has.
+				if (date) {
+					onDateChange?.(date)
+				}
+			}}
 			selectableDates={selectable}
 			showVariantToggle={false}
 		/>

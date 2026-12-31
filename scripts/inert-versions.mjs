@@ -3,9 +3,10 @@
  * Tell a version bump that cannot reach the iOS app from one that can.
  *
  * `mise.toml` and `pnpm-lock.yaml` pin the tools that build the app beside ones
- * that only lint or release it, so their names alone say nothing. This blanks
- * the versions listed below out of such a file: if what is left is the same
- * before and after a change, the change cannot reach the app.
+ * that only lint or release it, and `Gemfile.lock` names Bundler beside
+ * CocoaPods, so their names alone say nothing. This blanks the versions listed
+ * below out of such a file: if what is left is the same before and after a
+ * change, the change cannot reach the app.
  *
  * The rule is one-sided. A tool or package not listed counts, and so does
  * anything else in these files, down to a comment.
@@ -21,9 +22,9 @@ import {readFileSync} from 'node:fs'
  * Most never touch the app. Ruby and Bundler only run CocoaPods, and nothing of
  * theirs ends up in it, so what a new version can break is `pod install`, which
  * the CocoaPods job in check.yml runs on Linux. CocoaPods itself writes the
- * project Xcode builds, so Gemfile.lock counts in full. The flakiness CLI
- * uploads results on the Macs too, but gates nothing there, and check.yml's
- * uploads run it on Linux.
+ * project Xcode builds, so the gems in Gemfile.lock count, and only the Bundler
+ * version at its end does not. The flakiness CLI uploads results on the Macs
+ * too, but gates nothing there, and check.yml's uploads run it on Linux.
  */
 export const INERT_TOOLS = [
 	'aqua:mgdm/htmlq',
@@ -103,6 +104,11 @@ function maskMiseLock(text, {tools}) {
 			return !dropping
 		})
 		.join('\n')
+}
+
+/** Drops the `BUNDLED WITH` section, which names the Bundler that runs. */
+function maskGemfileLock(text, {tools}) {
+	return tools.includes('gem:bundler') ? text.replace(/\nBUNDLED WITH\n +\S+\n/u, '') : text
 }
 
 function maskPackageJson(text, {packages}) {
@@ -271,6 +277,7 @@ function maskPnpmLock(text, {packages}) {
 }
 
 const MASKS = {
+	'Gemfile.lock': maskGemfileLock,
 	'mise.lock': maskMiseLock,
 	'mise.toml': maskMiseToml,
 	'package.json': maskPackageJson,
@@ -334,7 +341,8 @@ export function dropInertBumps(files, range, inert) {
  */
 function buildFingerprint() {
 	let hash = createHash('sha256')
-	for (let file of ['mise.toml', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml']) {
+	let files = ['Gemfile.lock', 'mise.toml', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml']
+	for (let file of files) {
 		let text = readFileSync(file, 'utf8')
 		if (file === 'package.json') {
 			let {version: _, ...manifest} = JSON.parse(text)

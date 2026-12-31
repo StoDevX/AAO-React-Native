@@ -14,4 +14,12 @@ schedule:
       - {days: [Tu, We, Th], from: '1:00pm', to: '5:00pm'}
       - {days: [Su], from: '1:00pm', to: '6:00pm'}
 
-breakSchedule: {}
+# https://wp.stolaf.edu/wellness/ (checked 2026-12-27)
+# Closed December 17 through January 3, spanning finals and Winter Break.
+breakSchedule:
+  wellnessFinalsClosure:
+    - {title: Hours, isPhysicallyOpen: false, hours: [], notes: Closed for Winter Break}
+  finalsLastDays:
+    - {title: Hours, isPhysicallyOpen: false, hours: [], notes: Closed for Winter Break}
+  winter:
+    - {title: Hours, isPhysicallyOpen: false, hours: [], notes: Closed for Winter Break}

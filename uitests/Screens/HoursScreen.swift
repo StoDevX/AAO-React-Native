@@ -280,14 +280,14 @@ struct HoursScreen: Screen {
 		return self
 	}
 
-	/// Assert the report screen actually came up, by its own prompt
-	/// rather than `reportAction`'s label -- that label belongs to the
-	/// toolbar button that opens this screen, and would exist whether or not the
-	/// screen ever presented.
+	/// Assert the report screen is up, by its own navigation bar. The bar stays
+	/// however far the form is scrolled, where the prompt at the form's top leaves
+	/// the tree, and nothing but this screen has a bar of that title:
+	/// `reportAction`, which shares the label, is a button.
 	@discardableResult
 	func verifyReportScreenPresented() -> Self {
 		XCTAssertTrue(
-			app.staticTexts[TestIdentifiers.Hours.reportScreenPrompt]
+			app.navigationBars[TestIdentifiers.Hours.reportScreenTitle]
 				.waitUntilExists(timeout: 30),
 			"Report a Problem should present the report screen")
 		return self

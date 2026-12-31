@@ -1,0 +1,46 @@
+{
+  "pnpm": {
+    "all-about-olaf": {
+      "source": "p2lknjpaf2150afx6iv0mprwcl7byv3n-app-packages",
+      "hash": "sha256-YzsEO8HnYy0JSAPyJIe5TJqtYOjVHdt1bjt7bVI7y3U="
+    },
+    "changeset": {
+      "source": "jv5jc92lqbag58pbin7cgcl35c56i9h3-changeset-lock",
+      "hash": "sha256-NVZ03ovtHGqP9YB88tihF/uMNqrc59bhIZ2mAmuiOXw="
+    },
+    "flakiness": {
+      "source": "2y6rvgi3ld0jfkf0fl893ha16dl37vr7-flakiness-lock",
+      "hash": "sha256-eTZEz/J3hCLm7Zs2n7oApFIXtsbMvP+yzPbayTQQXZY="
+    },
+    "source-map-explorer": {
+      "source": "004b12549p54aqx525yvji78kkbjwdrq-source-map-explorer-lock",
+      "hash": "sha256-OnTy0oRjupixfLvu1zVOiGBeMkFHi8vmPDznFK64KvI="
+    }
+  },
+  "downloads": {
+    "react-native": {
+      "version": "0.88.2",
+      "hash": "sha256-LWXtvVKY362GufR+FJ3DdWDsZVWVJ4su/ujZ5kCxALc="
+    },
+    "react-native-dependencies": {
+      "version": "0.88.2",
+      "hash": "sha256-M33t3Rar8qlpjgyWFnELVdXAltpadN/BbvZcy6MKTVA="
+    },
+    "hermes": {
+      "version": "260318099.0.5",
+      "hash": "sha256-ySwUemaOM0mwQfJ+RXhZ6A1QUS3Aqk2SQZh7TGRnViU="
+    },
+    "sentry-cocoa": {
+      "version": "9.30.1",
+      "hash": "sha256-v2vCMIufHRHMDVrVoyTb4wCvo3yDkYCey23TdY+nKOI="
+    },
+    "SDWebImage": {
+      "version": "5.21.6",
+      "hash": "sha256-x9UolmK7gO3lIZmIW3Em2sfLbh3Xg//lQmcUDVkhEVo="
+    },
+    "SDWebImageWebPCoder": {
+      "version": "0.15.0",
+      "hash": "sha256-uGibOHS95pLsRdTcx6tVHbq7ZG3FByBvlmwWs9pHVN4="
+    }
+  }
+}

@@ -70,3 +70,28 @@ breakSchedule:
     - title: Dinner
       hours:
         - {days: [Su], from: '4:30pm', to: '7:30pm'}
+  # https://wp.stolaf.edu/current-students/breaks/ (2026–27, checked 2026-12-27)
+  interimEve:
+    - title: Breakfast
+      hours:
+        - {days: [Fr], from: '7:15am', to: '9:45am'}
+    - title: Lunch
+      hours:
+        - {days: [Fr], from: '10:30am', to: '2:00pm'}
+    - title: Dinner
+      hours:
+        - {days: [Fr], from: '4:30pm', to: '6:00pm'}
+  interim:
+    - title: Lunch
+      hours:
+        - {days: [Mo, Tu, We, Th, Fr, Sa, Su], from: '11:30am', to: '1:00pm'}
+    - title: Dinner
+      hours:
+        - {days: [Mo, Tu, We, Th, Fr, Sa, Su], from: '4:30pm', to: '5:30pm'}
+  interimLastDay:
+    - title: Lunch
+      hours:
+        - {days: [Tu], from: '11:30am', to: '1:30pm'}
+    - title: Dinner
+      hours:
+        - {days: [Tu], from: '4:30pm', to: '8:00pm'}

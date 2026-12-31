@@ -1,0 +1,46 @@
+name: Radio Transcriber
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - scripts/radio/transcribe/**
+      - .github/workflows/radio-transcriber.yml
+  pull_request:
+    paths:
+      - scripts/radio/transcribe/**
+      - .github/workflows/radio-transcriber.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Each run on master gets its own group, so none is cancelled there.
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/master' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
+jobs:
+  test:
+    name: Test the radio transcriber
+    # The tests speak their sample audio with macOS's `say`, so they need a Mac.
+    runs-on: xcode-27
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: scripts/radio/transcribe
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install FFmpeg and uv
+        run: brew install ffmpeg uv
+
+      # --locked fails on a uv.lock that no longer matches pyproject.toml.
+      - name: Install Python dependencies
+        run: uv sync --locked
+
+      # The first test to need the Whisper model downloads it.
+      - name: Run the tests
+        run: uv run --locked pytest -v

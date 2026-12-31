@@ -2,13 +2,18 @@
 # only to a signed-in Apple ID and its license forbids passing it on, so Nix
 # cannot fetch it: it is added to the store by hand, once, and must never be
 # pushed to a public binary cache.
-{ requireFile }:
-requireFile rec {
-  name = "Xcode_27.3.xip";
-  hash = "sha256-cwejq4lx8DSyQ7ZqzsSI36fXg8ZDOK7X+Fu9Qjbuk7A=";
+{ lib, requireFile }:
+version:
+let
+  inherit ((lib.importJSON ./xcode.json).versions.${version}) file hash;
+in
+requireFile {
+  name = file;
+  inherit hash;
   message = ''
-    Download ${name} from https://developer.apple.com/download/all, then run:
+    Run `mise run add-xcode ${version}`, or download ${file} from
+    https://developer.apple.com/download/all and run:
 
-      nix-store --add-fixed sha256 ${name}
+      nix-store --add-fixed sha256 ${file}
   '';
 }
