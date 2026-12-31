@@ -1,0 +1,292 @@
+# A trial, not to merge: builds the app with a small change on one of GitHub's
+# Linux runners and hands it to the UI tests on others, with each step timed.
+# The caches hold Apple's SDK, so only the app and its tests go to an artifact.
+name: Linux UI Test Trial
+
+on:
+  push: {branches: [claude/linux-uitest-trial]}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash # Fails when any part of a pipe does
+
+jobs:
+  build:
+    name: Build After a Change to ${{ matrix.change }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - change: JavaScript
+            file: source/features/home/button.tsx
+          - change: Swift
+            file: modules/audio-route/ios/AudioRouteModule.swift
+    runs-on: ubuntu-26.04
+    timeout-minutes: 120
+    environment: nix-cache-read
+    permissions:
+      contents: read
+      id-token: write # Proves this run's identity to Tailscale
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The toolchain runs bubblewrap inside Nix's sandbox.
+      - name: Allow unprivileged user namespaces
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+
+      - name: Join the tailnet
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          audience: ${{ secrets.TS_AUDIENCE }}
+          tags: tag:aao-ci
+          ping: ${{ secrets.CACHE_HOST }},${{ secrets.NAS_HOST }}
+          use-cache: 'false'
+          log-mode: quiet
+
+      # Nix's daemon does the downloading, so it needs the credentials.
+      - name: Add the caches
+        env:
+          CACHE_HOST: ${{ secrets.CACHE_HOST }}
+          CACHE_KEY_ID: ${{ secrets.CACHE_KEY_ID }}
+          CACHE_SECRET_KEY: ${{ secrets.CACHE_SECRET_KEY }}
+          CACHE_PUBLIC_KEYS: ${{ secrets.CACHE_PUBLIC_KEYS }}
+          NAS_HOST: ${{ secrets.NAS_HOST }}
+          NAS_HOST_KEY: ${{ secrets.NAS_HOST_KEY }}
+          NAS_SSH_KEY: ${{ secrets.NAS_SSH_KEY }}
+        run: |
+          umask 077
+          # Nix prints the key's "=" as "%3D", which GitHub's own masking misses.
+          echo "::add-mask::${NAS_HOST_KEY%%=*}"
+          printf '%s\n' "$NAS_SSH_KEY" | sudo tee /etc/nix/nas-ssh-key >/dev/null
+          printf 'AWS_ACCESS_KEY_ID=%s\nAWS_SECRET_ACCESS_KEY=%s\n' "$CACHE_KEY_ID" "$CACHE_SECRET_KEY" |
+            sudo tee /etc/nix/cache.env >/dev/null
+          sudo chmod 600 /etc/nix/nas-ssh-key /etc/nix/cache.env
+          sudo mkdir -p /etc/systemd/system/nix-daemon.service.d
+          printf '[Service]\nEnvironmentFile=/etc/nix/cache.env\n' |
+            sudo tee /etc/systemd/system/nix-daemon.service.d/cache.conf >/dev/null
+          sudo tee -a /etc/nix/nix.conf >/dev/null <<EOF
+          extra-substituters = s3://aao-nix?endpoint=https://$CACHE_HOST&region=garage&priority=30 ssh://svc-nixread@$NAS_HOST?ssh-key=/etc/nix/nas-ssh-key&base64-ssh-public-host-key=$NAS_HOST_KEY&priority=50
+          extra-trusted-public-keys = $CACHE_PUBLIC_KEYS
+          EOF
+          sudo chmod 644 /etc/nix/nix.conf
+          sudo systemctl daemon-reload
+          sudo systemctl restart nix-daemon
+
+      - name: Check that both caches answer
+        run: |
+          fail=0
+          sudo bash -c 'set -a; . /etc/nix/cache.env; exec "$0" store info --store "$1"' \
+            "$(command -v nix)" "$(sed -n 's/^extra-substituters = \([^ ]*\) .*/\1/p' /etc/nix/nix.conf)" ||
+            { echo '::error::The Garage cache did not answer'; fail=1; }
+          sudo "$(command -v nix)" store info --store "$(sed -n 's/^extra-substituters = [^ ]* //p' /etc/nix/nix.conf)" ||
+            { echo "::error::The NAS's Nix store did not answer"; fail=1; }
+          exit "$fail"
+
+      - name: Change one file
+        env:
+          FILE: ${{ matrix.file }}
+        run: |
+          echo "// Changed by run $GITHUB_RUN_ID" >>"$FILE"
+          git diff --stat
+
+      - name: Build
+        run: nix build .#ios.simulator-app --print-build-logs
+
+      - name: Check that nothing of Apple's SDK is inside
+        run: |
+          find -L result \( -name 'XCT*' -o -name 'XCUI*' -o -name 'Testing.framework' -o -name '*.sdk' -o -name '*.tbd' -o -name '*.swiftinterface' \) | tee "$RUNNER_TEMP/found"
+          [ ! -s "$RUNNER_TEMP/found" ]
+
+      # A tar keeps the permissions and links that an artifact loses.
+      - name: Pack the app
+        run: |
+          tar --create --dereference --zstd --file ios-app-linux.tar.zst --directory result .
+          ls -l ios-app-linux.tar.zst
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-app-linux-${{ matrix.change }}
+          path: ios-app-linux.tar.zst
+          retention-days: 1
+
+  uitest:
+    name: Shard ${{ matrix.shard }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: 1
+            suites: ModuleNewsTests ModuleDirectoryTests ModuleStudentWorkTests ExampleCollegeTests ModuleCourseCatalogTests ModuleStoPrintTests ModuleMenusTests MissingFixtureReportTests
+          - shard: 2
+            suites: ModuleMapTests StOlafSmokeTests ModuleAboutTests
+          - shard: 3
+            suites: ModuleHoursTests ModuleStreamingMediaTests ModuleQuickActionsTests
+          - shard: 4
+            suites: CarletonSmokeTests ModuleCampusDictionaryTests ModuleCalendarDayModeTests ModuleStudentOrgsTests ModuleCustomizeTests ModuleTransitTests ModuleFilterTests
+    # Starts with the build, not after it: getting iOS ready takes as long.
+    runs-on: ubuntu-26.04
+    timeout-minutes: 180
+    environment: nix-cache-read
+    permissions:
+      actions: read # Watches for the build's artifact
+      contents: read
+      id-token: write # Proves this run's identity to Tailscale
+    env:
+      SUITES: ${{ matrix.suites }}
+      IOS_BUILD: 24B8117 # iOS 27.2
+      X86SIM_NO_AUTO_AOT: '1'
+      X86SIM_MAX_LOAD: '0' # It refuses to start a phone on a busy machine.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The toolchain runs bubblewrap inside Nix's sandbox.
+      - name: Allow unprivileged user namespaces
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+
+      - name: Join the tailnet
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          audience: ${{ secrets.TS_AUDIENCE }}
+          tags: tag:aao-ci
+          ping: ${{ secrets.CACHE_HOST }},${{ secrets.NAS_HOST }}
+          use-cache: 'false'
+          log-mode: quiet
+
+      # Nix's daemon does the downloading, so it needs the credentials.
+      - name: Add the caches
+        env:
+          CACHE_HOST: ${{ secrets.CACHE_HOST }}
+          CACHE_KEY_ID: ${{ secrets.CACHE_KEY_ID }}
+          CACHE_SECRET_KEY: ${{ secrets.CACHE_SECRET_KEY }}
+          CACHE_PUBLIC_KEYS: ${{ secrets.CACHE_PUBLIC_KEYS }}
+          NAS_HOST: ${{ secrets.NAS_HOST }}
+          NAS_HOST_KEY: ${{ secrets.NAS_HOST_KEY }}
+          NAS_SSH_KEY: ${{ secrets.NAS_SSH_KEY }}
+        run: |
+          umask 077
+          # Nix prints the key's "=" as "%3D", which GitHub's own masking misses.
+          echo "::add-mask::${NAS_HOST_KEY%%=*}"
+          printf '%s\n' "$NAS_SSH_KEY" | sudo tee /etc/nix/nas-ssh-key >/dev/null
+          printf 'AWS_ACCESS_KEY_ID=%s\nAWS_SECRET_ACCESS_KEY=%s\n' "$CACHE_KEY_ID" "$CACHE_SECRET_KEY" |
+            sudo tee /etc/nix/cache.env >/dev/null
+          sudo chmod 600 /etc/nix/nas-ssh-key /etc/nix/cache.env
+          sudo mkdir -p /etc/systemd/system/nix-daemon.service.d
+          printf '[Service]\nEnvironmentFile=/etc/nix/cache.env\n' |
+            sudo tee /etc/systemd/system/nix-daemon.service.d/cache.conf >/dev/null
+          sudo tee -a /etc/nix/nix.conf >/dev/null <<EOF
+          extra-substituters = s3://aao-nix?endpoint=https://$CACHE_HOST&region=garage&priority=30 ssh://svc-nixread@$NAS_HOST?ssh-key=/etc/nix/nas-ssh-key&base64-ssh-public-host-key=$NAS_HOST_KEY&priority=50
+          extra-trusted-public-keys = $CACHE_PUBLIC_KEYS
+          EOF
+          sudo chmod 644 /etc/nix/nix.conf
+          sudo systemctl daemon-reload
+          sudo systemctl restart nix-daemon
+
+      - name: Check that both caches answer
+        run: |
+          fail=0
+          sudo bash -c 'set -a; . /etc/nix/cache.env; exec "$0" store info --store "$1"' \
+            "$(command -v nix)" "$(sed -n 's/^extra-substituters = \([^ ]*\) .*/\1/p' /etc/nix/nix.conf)" ||
+            { echo '::error::The Garage cache did not answer'; fail=1; }
+          sudo "$(command -v nix)" store info --store "$(sed -n 's/^extra-substituters = [^ ]* //p' /etc/nix/nix.conf)" ||
+            { echo "::error::The NAS's Nix store did not answer"; fail=1; }
+          exit "$fail"
+
+      - name: Get x86sim and the test runner
+        run: |
+          nix build .#ios.run-uitests-on --out-link "$RUNNER_TEMP/uitests" --print-build-logs
+          nix build .#ios.x86sim-cli --out-link "$RUNNER_TEMP/x86sim" --print-build-logs
+
+      # The tests need neither, and x86sim's logs are public here.
+      - name: Leave the tailnet and drop its keys
+        run: |
+          sudo tailscale logout
+          sudo rm -f /etc/nix/nas-ssh-key /etc/nix/cache.env
+
+      - name: Describe the runner
+        run: |
+          nproc; lscpu | grep 'Model name'; uname -r; free -g; df -h /
+          "$RUNNER_TEMP/x86sim/bin/x86sim" aot setup check </dev/null || true
+          "$RUNNER_TEMP/x86sim/bin/x86sim" gpu list </dev/null | grep llvmpipe
+
+      - name: Get iOS from Apple
+        timeout-minutes: 90
+        run: |
+          "$RUNNER_TEMP/x86sim/bin/x86sim" runtime fetch "$IOS_BUILD" </dev/null 2>&1 |
+            tr '\r' '\n' | sed '/%/d'
+          df -h /
+
+      - name: Translate iOS for this CPU
+        timeout-minutes: 60
+        run: |
+          "$RUNNER_TEMP/x86sim/bin/x86sim" aot update </dev/null 2>&1 | tr '\r' '\n' | tail -5
+          df -h /
+
+      # A phone's first start is the slow one, and may stall.
+      - name: Make a phone and start it once
+        timeout-minutes: 30
+        run: |
+          x86sim=$RUNNER_TEMP/x86sim/bin/x86sim
+          "$x86sim" device create --model "iPhone 17 Pro" aao </dev/null
+          "$x86sim" gpu aao set cpu </dev/null
+          "$x86sim" fidelity aao fast </dev/null
+          cat >"$RUNNER_TEMP/first-start" <<'END'
+          #!/usr/bin/env bash
+          # The phone ends with the sandbox it was started in.
+          set -e
+          run() { "$APPDIR/AppRun" "$@" </dev/null; }
+          trap 'run stop aao || true' EXIT
+          run start aao --wait 120
+          run --phone aao wait home 900
+          END
+          chmod +x "$RUNNER_TEMP/first-start"
+          X86SIM_EXEC=$RUNNER_TEMP/first-start "$x86sim"
+
+      - name: Wait for the app
+        timeout-minutes: 90
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          jobs="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs"
+          until gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n ios-app-linux-Swift -D "$RUNNER_TEMP/app" 2>/dev/null; do
+            built=$(gh api "$jobs" --jq '.jobs[] | select(.name | endswith("Swift")) | .conclusion // ""' || true)
+            case $built in failure | cancelled | timed_out) echo "::error::The build ended: $built"; exit 1 ;; esac
+            sleep 10
+          done
+          mkdir "$RUNNER_TEMP/products"
+          tar --extract --zstd --file "$RUNNER_TEMP/app/ios-app-linux.tar.zst" --directory "$RUNNER_TEMP/products"
+
+      - name: Run the suites
+        timeout-minutes: 60
+        run: |
+          while sleep 30; do
+            echo "[load] $(cut -d' ' -f1-3 /proc/loadavg), $(free -m | awk '/^Mem/ {print $7}') MB available"
+          done &
+          loop=$!
+          trap 'kill "$loop"' EXIT
+          UITEST_APP=$RUNNER_TEMP/products "$RUNNER_TEMP/uitests/bin/run-uitests" "$SUITES"
+
+      - name: Report
+        if: ${{ !cancelled() }}
+        run: |
+          df -h /
+          sudo dmesg | grep -i 'killed process' || echo 'Nothing was killed for lack of memory'
+          for f in logs/x86sim/*/junit.xml; do
+            grep -oE '<(testsuite|testcase|failure) [^>]*>' "$f" || true
+          done

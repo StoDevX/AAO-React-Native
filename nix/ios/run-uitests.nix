@@ -6,6 +6,7 @@
   gnused,
   procps,
   runCommand,
+  # The app and its tests, or null to take them from $UITEST_APP
   simulator-app,
   simulator-sdk,
   writeShellApplication,
@@ -61,7 +62,7 @@ let
       # x86sim writes in the app as it installs it, and keeps a copy of the test
       # frameworks, with their permissions, that it then changes.
       mkdir "$WORK/app"
-      cp -rL ${simulator-app}/. "$WORK/app/"
+      cp -rL "$UITEST_APP"/. "$WORK/app/"
       cp -r ${test-support}/Platforms "$WORK/"
       chmod -R u+w "$WORK"
 
@@ -109,6 +110,8 @@ writeShellApplication {
     trap 'rm -rf "$WORK"' EXIT
     mkdir -p "$OUT"
     export PHONE OUT WORK SUITES="$*"
+    ${lib.optionalString (simulator-app != null) "export UITEST_APP=${simulator-app}"}
+    : "''${UITEST_APP:?names the folder with the app and its tests}"
 
     # How many of this user's processes Linux has killed to free memory
     memory_kills() {
