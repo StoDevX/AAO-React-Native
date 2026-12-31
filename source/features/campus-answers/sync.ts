@@ -88,11 +88,15 @@ async function pushCampus(): Promise<void> {
 			// to find the test's campus saved, or it opens on the build's own.
 			useCampusStore.getState().setCampus(definition.id)
 		}
-		await configureCampusAnswers(
-			definition.api.fixtureServer
-				? await fixtureCampusAnswersFor(definition)
-				: campusAnswersFor(definition),
-		)
+		let configuration = definition.api.fixtureServer
+			? await fixtureCampusAnswersFor(definition)
+			: campusAnswersFor(definition)
+		// Writing the fixtures takes a moment. A campus picked meanwhile has a
+		// push of its own, which this one must not land after.
+		if (useCampusStore.getState().campus !== definition.id) {
+			return
+		}
+		await configureCampusAnswers(configuration)
 	} catch (error) {
 		// Siri keeps the answer it had; nothing on screen depends on it.
 		Sentry.captureException(error)
