@@ -75,7 +75,7 @@ jobs:
           printf '[Service]\nEnvironmentFile=/etc/nix/cache.env\n' |
             sudo tee /etc/systemd/system/nix-daemon.service.d/cache.conf >/dev/null
           sudo tee -a /etc/nix/nix.conf >/dev/null <<EOF
-          extra-substituters = s3://aao-nix?endpoint=https://$CACHE_HOST&region=garage&priority=30 ssh://svc-nixread@$NAS_HOST?ssh-key=/etc/nix/nas-ssh-key&base64-ssh-public-host-key=$NAS_HOST_KEY&priority=50
+          extra-substituters = s3://aao-nix?endpoint=https://$CACHE_HOST&region=garage&priority=45 ssh://svc-nixread@$NAS_HOST?ssh-key=/etc/nix/nas-ssh-key&base64-ssh-public-host-key=$NAS_HOST_KEY&priority=50
           extra-trusted-public-keys = $CACHE_PUBLIC_KEYS
           EOF
           sudo chmod 644 /etc/nix/nix.conf
@@ -99,7 +99,9 @@ jobs:
         run: |
           # Installing Nix built a few paths of its own.
           nix path-info --all >"$RUNNER_TEMP/before"
-          nix build .#ios.simulator-app --print-build-logs --keep-going
+          # The option lets npm-packages.nix skip the caches, which the Nix action forbids.
+          nix build .#ios.simulator-app --print-build-logs --keep-going \
+            --option always-allow-substitutes false
           du -shL result
 
       # Also after a failed build, so the next run starts from what finished.
