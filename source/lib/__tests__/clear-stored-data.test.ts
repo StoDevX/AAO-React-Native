@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 
+import type * as TanstackQuery from '../../init/tanstack-query'
 import type * as Redux from '../../redux'
 import type * as Settings from '../../redux/parts/settings'
 import type * as ClearStoredData from '../clear-stored-data'
@@ -12,6 +13,8 @@ jest.useFakeTimers({advanceTimers: true})
 let {persistor, store}: typeof Redux = require('../../redux')
 // oxlint-disable-next-line typescript/no-require-imports
 let {setDevModeOverride}: typeof Settings = require('../../redux/parts/settings')
+// oxlint-disable-next-line typescript/no-require-imports
+let {persister}: typeof TanstackQuery = require('../../init/tanstack-query')
 // oxlint-disable-next-line typescript/no-require-imports
 let {clearStoredData}: typeof ClearStoredData = require('../clear-stored-data')
 
@@ -63,6 +66,19 @@ describe('clearStoredData', () => {
 
 		await clearing
 		await new Promise((resolve) => setTimeout(resolve, 50))
+
+		expect(await AsyncStorage.getAllKeys()).toEqual([])
+	})
+
+	it('leaves behind no query cache whose save was waiting its turn', async () => {
+		// Saves are throttled, and a waiting one keeps the cache it was given:
+		// with every screen unmounted, nothing hands it the emptied one.
+		let cache = {timestamp: Date.now(), buster: '', clientState: {queries: [], mutations: []}}
+		await persister.persistClient(cache)
+		void persister.persistClient(cache)
+
+		await clearStoredData()
+		await new Promise((resolve) => setTimeout(resolve, 1500))
 
 		expect(await AsyncStorage.getAllKeys()).toEqual([])
 	})

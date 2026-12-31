@@ -1,5 +1,5 @@
 import {clearAsyncStorage} from './storage'
-import {persister, queryClient} from '../init/tanstack-query'
+import {persister, queryClient, stopSavingCache} from '../init/tanstack-query'
 import {dropDatabase} from '../database/client'
 import {persistor} from '../redux'
 
@@ -16,10 +16,10 @@ export async function clearStoredData(): Promise<void> {
 	persistor.pause()
 	await persistor.flush()
 
-	// Empty the query cache at the source, then delete what it already wrote.
-	// Wiping storage alone leaves the cache in memory, and its writes are
-	// throttled -- one scheduled before the wipe lands after it, restoring the
-	// data we just cleared. An emptied cache has nothing left to write back.
+	// Stop saving the query cache, then empty it and delete what is already
+	// written. Wiping storage alone leaves a throttled save waiting, which would
+	// restore the data we just cleared.
+	stopSavingCache()
 	queryClient.clear()
 	await persister.removeClient()
 
