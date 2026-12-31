@@ -334,6 +334,13 @@ finished parts from a private cache:
 | Pull request from a branch here, or started by hand on one | yes | no |
 | Pull request from a fork or from Renovate | skipped | |
 
+When a change can reach the UI tests, the workflow also runs them on that app
+with x86sim, on four of GitHub's Linux runners. The Macs' run decides whether a
+pull request may merge; this one is on trial beside it, and does not retry a
+failed test. Each runner mounts iOS from a private package that
+`IOS` in the workflow names. To move to another iOS, publish its package first,
+from `hawkrives/nix-config`.
+
 Its push step says how much the run built; `Built 0 paths` means everything
 came from the cache. It also copies into the bucket whatever the run fetched
 from the cache machine's own store, which is slower to download from. Refilling
@@ -342,8 +349,10 @@ the cache by hand is for whoever runs it.
 It is not a required check, because the cache can be offline; the job then fails
 before the build, when it joins the private network or checks the caches.
 
-**The toolchain holds Apple's SDK, so never put it, or a Nix store path that
-contains it, in an artifact or in GitHub's cache.** Logs are public too: keep
+**The toolchain holds Apple's SDK, so never put it, a Nix store path that
+contains it, or the simulator's iOS in an artifact or in GitHub's cache.** The
+app and its tests may go in one, without their debug symbols, which hold a file
+of the SDK. Logs are public too: keep
 the cache's names and addresses in secrets, which GitHub masks.
 
 ### DebugSwift

@@ -303,6 +303,8 @@ pkgs.lib.makeScope pkgs.newScope (self: {
   javascript = self.callPackage ./javascript.nix { };
   simulator-app = self.callPackage ./simulator-app.nix { };
   run-uitests = self.callPackage ./run-uitests.nix { };
+  # The same for an app built elsewhere, which $UITEST_APP names
+  run-uitests-on = self.run-uitests.override { simulator-app = null; };
   pod-downloads = import ./pod-downloads.nix {
     inherit (pkgs)
       lib
