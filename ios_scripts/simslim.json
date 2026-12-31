@@ -1,6 +1,13 @@
 {
   "name": "all-about-olaf",
-  "description": "Services the app and its UI tests never use. Kept: web views and universal links (web), the photo picker (assetsd), and the Add to Calendar editor (calaccessd, contactsd).",
+  "description": "Services the app and its UI tests never use. Kept: web views and universal links (web), the photo picker (assetsd), the Add to Calendar editor (calaccessd, contactsd), the App Intents registry Siri's questions are run through (linkd), and the Spotlight index the app's places, words and bus stops go in (searchd, corespotlightservice).",
   "except": ["web"],
-  "keep": ["com.apple.assetsd", "com.apple.calaccessd", "com.apple.contactsd"]
+  "keep": [
+    "com.apple.assetsd",
+    "com.apple.calaccessd",
+    "com.apple.contactsd",
+    "com.apple.linkd",
+    "com.apple.searchd",
+    "com.apple.corespotlightservice"
+  ]
 }
