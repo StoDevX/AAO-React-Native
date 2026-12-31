@@ -301,6 +301,9 @@ jobs:
                 ;;
             esac
           done < "$RUNNER_TEMP/probe/paths.txt"
+          mkdir -p "$RUNNER_TEMP/probe/typesupport"
+          find "$dev/Platforms/iPhoneSimulator.platform" -name 'AppIntentsTypeSupport*' 2>/dev/null | tee "$RUNNER_TEMP/probe/typesupport/paths.txt"
+          find "$dev/Platforms/iPhoneSimulator.platform" -path '*AppIntentsTypeSupport*' -name 'arm64-apple-ios-simulator.swiftinterface' -exec cp {} "$RUNNER_TEMP/probe/typesupport/" \; 2>/dev/null || true
           xcrun simctl list runtimes > "$RUNNER_TEMP/probe/runtimes.txt" || true
           xcodebuild -version > "$RUNNER_TEMP/probe/xcode.txt"
           # Whether an app entity's Spotlight item expires by default.
