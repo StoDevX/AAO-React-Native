@@ -75,7 +75,7 @@ jobs:
           printf '[Service]\nEnvironmentFile=/etc/nix/cache.env\n' |
             sudo tee /etc/systemd/system/nix-daemon.service.d/cache.conf >/dev/null
           sudo tee -a /etc/nix/nix.conf >/dev/null <<EOF
-          extra-substituters = s3://aao-nix?endpoint=https://$CACHE_HOST&region=garage&priority=30 ssh://svc-nixread@$NAS_HOST?ssh-key=/etc/nix/nas-ssh-key&base64-ssh-public-host-key=$NAS_HOST_KEY&priority=50
+          extra-substituters = s3://aao-nix?endpoint=https://$CACHE_HOST&region=garage&priority=45 ssh://svc-nixread@$NAS_HOST?ssh-key=/etc/nix/nas-ssh-key&base64-ssh-public-host-key=$NAS_HOST_KEY&priority=50
           extra-trusted-public-keys = $CACHE_PUBLIC_KEYS
           EOF
           sudo chmod 644 /etc/nix/nix.conf

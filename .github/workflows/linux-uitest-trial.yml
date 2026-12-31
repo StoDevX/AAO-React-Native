@@ -77,7 +77,7 @@ jobs:
           printf '[Service]\nEnvironmentFile=/etc/nix/cache.env\n' |
             sudo tee /etc/systemd/system/nix-daemon.service.d/cache.conf >/dev/null
           sudo tee -a /etc/nix/nix.conf >/dev/null <<EOF
-          extra-substituters = s3://aao-nix?endpoint=https://$CACHE_HOST&region=garage&priority=30 ssh://svc-nixread@$NAS_HOST?ssh-key=/etc/nix/nas-ssh-key&base64-ssh-public-host-key=$NAS_HOST_KEY&priority=50
+          extra-substituters = s3://aao-nix?endpoint=https://$CACHE_HOST&region=garage&priority=45 ssh://svc-nixread@$NAS_HOST?ssh-key=/etc/nix/nas-ssh-key&base64-ssh-public-host-key=$NAS_HOST_KEY&priority=50
           extra-trusted-public-keys = $CACHE_PUBLIC_KEYS
           EOF
           sudo chmod 644 /etc/nix/nix.conf
@@ -93,6 +93,21 @@ jobs:
           sudo "$(command -v nix)" store info --store "$(sed -n 's/^extra-substituters = [^ ]* //p' /etc/nix/nix.conf)" ||
             { echo "::error::The NAS's Nix store did not answer"; fail=1; }
           exit "$fail"
+
+      # The addresses stay out of the log; whether they are relayed does not.
+      - name: Say how the caches are reached
+        env:
+          CACHE_HOST: ${{ secrets.CACHE_HOST }}
+          NAS_HOST: ${{ secrets.NAS_HOST }}
+        run: |
+          for host in "$CACHE_HOST" "$NAS_HOST"; do
+            last=$(sudo tailscale ping --c 10 "$host" 2>&1 | grep pong | tail -1 || true)
+            case $last in
+              *DERP*) echo "relayed, ${last##* in }" ;;
+              *via*) echo "direct, ${last##* in }" ;;
+              *) echo 'no answer' ;;
+            esac
+          done
 
       - name: Change one file
         env:
@@ -193,7 +208,7 @@ jobs:
           printf '[Service]\nEnvironmentFile=/etc/nix/cache.env\n' |
             sudo tee /etc/systemd/system/nix-daemon.service.d/cache.conf >/dev/null
           sudo tee -a /etc/nix/nix.conf >/dev/null <<EOF
-          extra-substituters = s3://aao-nix?endpoint=https://$CACHE_HOST&region=garage&priority=30 ssh://svc-nixread@$NAS_HOST?ssh-key=/etc/nix/nas-ssh-key&base64-ssh-public-host-key=$NAS_HOST_KEY&priority=50
+          extra-substituters = s3://aao-nix?endpoint=https://$CACHE_HOST&region=garage&priority=45 ssh://svc-nixread@$NAS_HOST?ssh-key=/etc/nix/nas-ssh-key&base64-ssh-public-host-key=$NAS_HOST_KEY&priority=50
           extra-trusted-public-keys = $CACHE_PUBLIC_KEYS
           EOF
           sudo chmod 644 /etc/nix/nix.conf
@@ -209,6 +224,27 @@ jobs:
           sudo "$(command -v nix)" store info --store "$(sed -n 's/^extra-substituters = [^ ]* //p' /etc/nix/nix.conf)" ||
             { echo "::error::The NAS's Nix store did not answer"; fail=1; }
           exit "$fail"
+
+      # The addresses stay out of the log; whether they are relayed does not.
+      - name: Say how the caches are reached
+        env:
+          CACHE_HOST: ${{ secrets.CACHE_HOST }}
+          NAS_HOST: ${{ secrets.NAS_HOST }}
+        run: |
+          for host in "$CACHE_HOST" "$NAS_HOST"; do
+            last=$(sudo tailscale ping --c 10 "$host" 2>&1 | grep pong | tail -1 || true)
+            case $last in
+              *DERP*) echo "relayed, ${last##* in }" ;;
+              *via*) echo "direct, ${last##* in }" ;;
+              *) echo 'no answer' ;;
+            esac
+          done
+
+      # The caches have it too, but a large file is quicker from GitHub.
+      - name: Get x86sim itself
+        run: |
+          nix store prefetch-file --expected-hash "$(nix eval --raw .#ios.x86sim-appimage.outputHash)" \
+            "$(nix eval --raw .#ios.x86sim-appimage.url)"
 
       - name: Get x86sim and the test runner
         run: |
