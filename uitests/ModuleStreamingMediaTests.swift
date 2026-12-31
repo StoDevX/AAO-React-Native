@@ -18,12 +18,10 @@ class ModuleStreamingMediaTests: UITestCase {
 			.closeSheet(expectingBar: ids.idleBar)
 	}
 
-	/// Play puts KMNK on the air, which the bar on Home says once there is
+	/// Play starts KMNK's recording, which the bar on Home says once there is
 	/// sound, and Pause stops it with the station still loaded.
 	func testTheStationPlaysAndPauses() throws {
 		let ids = TestIdentifiers.StreamingMedia.self
-		let station = try RadioStreamServer()
-		addTeardownBlock { station.stop() }
 		StreamingMediaScreen(app: app)
 			.openSheetFromBar(expecting: ids.playKmnk)
 			.press(ids.playKmnk, expecting: ids.pauseKmnk)

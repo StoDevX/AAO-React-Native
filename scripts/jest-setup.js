@@ -186,6 +186,11 @@ jest.mock('@frogpond/radio-captions', () => ({
 	addCaptionListener: jest.fn(() => jest.fn()),
 	addCaptionStateListener: jest.fn(() => jest.fn()),
 }))
+// Looking up a bundled file takes a native module Jest does not have. Jest
+// stands in for the file itself with its path.
+jest.mock('expo-asset', () => ({
+	Asset: {fromModule: (file) => ({uri: `file:///${file.testUri}`})},
+}))
 // Quick actions are set through a native module Jest does not have.
 jest.mock('@frogpond/quick-actions', () => ({
 	setQuickActions: jest.fn(() => Promise.resolve()),

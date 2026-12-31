@@ -5,7 +5,8 @@ export type StationId = 'ksto' | 'krlx' | 'kmnk'
 
 /**
  * Everything the app knows about a radio station's screen. Where its audio
- * comes from is in `data/sources.yaml`; see `useStationSources`.
+ * comes from is in `data/sources.yaml`, unless it plays a `recording`; see
+ * `useStationSources`.
  */
 export type Station = {
 	id: StationId
@@ -27,6 +28,11 @@ export type Station = {
 	 * simulator), so captioning that would need our own HLS fetch and demux.
 	 */
 	captionsSupported: boolean
+	/**
+	 * A sound in the app that the station plays over and over in place of a
+	 * stream, for a made-up station with nothing on the air.
+	 */
+	recording?: number
 }
 
 /**

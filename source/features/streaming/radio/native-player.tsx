@@ -17,6 +17,8 @@ type Props = {
 	/** What the lock screen and Control Center show: the song on air, else the station. */
 	nowPlaying: NowPlayingPresentation
 	streamSourceUrl: string
+	/** Starts the audio again each time it ends, for a recording rather than a live stream. */
+	loop: boolean
 }
 
 /** How long a reloading stream may go without buffering before quiet counts as a pause again. */
@@ -43,7 +45,7 @@ function configureAudioMode(): Promise<void> {
  * as when a call interrupts it, `onPause`.
  */
 export function NativeStreamPlayer(props: Props): React.ReactNode {
-	let {playState, nowPlaying, streamSourceUrl} = props
+	let {playState, nowPlaying, streamSourceUrl, loop} = props
 	let {title, artist, albumTitle, artworkUri} = nowPlaying
 	let player = useAudioPlayer(streamSourceUrl)
 	let status = useAudioPlayerStatus(player)
@@ -54,6 +56,12 @@ export function NativeStreamPlayer(props: Props): React.ReactNode {
 	React.useEffect(() => {
 		callbacks.current = props
 	})
+
+	React.useEffect(() => {
+		// expo-audio's way to loop is this property of the native player.
+		// oxlint-disable-next-line react/immutability
+		player.loop = loop
+	}, [player, loop])
 
 	React.useEffect(() => {
 		if (playState === 'paused') {

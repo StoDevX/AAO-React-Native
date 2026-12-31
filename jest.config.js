@@ -63,6 +63,8 @@ const config = {
 		// Android vector drawables (Material Symbols), which Metro bundles as
 		// assets: a test sees each as an asset, as it does an image.
 		'^.+\\.xml$': require.resolve('@react-native/jest-preset/jest/assetFileTransformer.js'),
+		// KMNK's recording, which Metro bundles as an asset too.
+		'^.+\\.mp3$': require.resolve('@react-native/jest-preset/jest/assetFileTransformer.js'),
 	},
 	// .yaml for Wiki Monkeys' fixtures; scripts/jest-yaml-transform.mjs reads them.
 	moduleFileExtensions: ['js', 'mjs', 'cjs', 'jsx', 'ts', 'tsx', 'json', 'node', 'yaml'],

@@ -135,11 +135,14 @@ describe('stationSources', () => {
 		expect(stationSources(manifest, 'krlx').embeddedPlayerUrl).toBeUndefined()
 	})
 
-	test("plays a station the app ships no stream for from its own campus's server", () => {
-		expect(stationSources(EMPTY, 'kmnk').streamSourceUrl).toBe(
-			'https://example.college.invalid/radio/named/kmnk',
+	test("plays KMNK's own recording, whatever the manifest names", () => {
+		let manifest = manifestWith(
+			link(REL_RADIO_STREAM, 'kmnk', 'https://example.test/kmnk.mp3', 'audio/mpeg'),
 		)
-		expect(shippedStreamUrl('kmnk')).toBe('https://example.college.invalid/radio/named/kmnk')
+		let recording = expect.stringMatching(/^file:.*\/kmnk\.mp3$/u)
+		expect(stationSources(EMPTY, 'kmnk').streamSourceUrl).toEqual(recording)
+		expect(stationSources(manifest, 'kmnk').streamSourceUrl).toEqual(recording)
+		expect(shippedStreamUrl('kmnk')).toEqual(recording)
 	})
 })
 

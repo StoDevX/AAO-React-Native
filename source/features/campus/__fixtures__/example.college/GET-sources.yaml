@@ -106,14 +106,6 @@ json:
       properties:
         https://frogpond.tech/ns/id: wiki-monkeys
         https://frogpond.tech/ns/campus: example.college
-    - rel: https://frogpond.tech/rel/radio-stream
-      # Played by uitests/RadioStreamServer.swift
-      href: http://localhost:48917/kmnk.mp3
-      type: audio/mpeg
-      titles:
-        und: KMNK 91.7, The Peak
-      properties:
-        https://frogpond.tech/ns/id: kmnk
     - rel: https://frogpond.tech/rel/radio-now-playing
       href: radio/named/kmnk/now-playing
       type: application/vnd.metaradio.stationnow+json

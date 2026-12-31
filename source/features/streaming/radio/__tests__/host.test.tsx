@@ -16,6 +16,7 @@ jest.mock('../../../../../modules/data-sources/bundled.json', () =>
 // The native module needs a device; its player is a stand-in that records the
 // source it was given.
 const mockPlayer = {
+	loop: false,
 	muted: false,
 	play: jest.fn(),
 	pause: jest.fn(),
@@ -153,6 +154,18 @@ describe('RadioHost', () => {
 			{isLiveStream: true},
 		)
 		expect(screen.toJSON()).toBeNull()
+	})
+
+	test.each([
+		['krlx', false],
+		['kmnk', true],
+	] as const)('plays %s with looping set to %s', async (stationId, loop) => {
+		useRadioStore.getState().stop()
+		useRadioStore.getState().play(stationId)
+
+		await render(<RadioHost />)
+
+		expect(mockPlayer.loop).toBe(loop)
 	})
 
 	test('starts the paused native station again in its own player when Control Center plays it', async () => {
