@@ -322,6 +322,30 @@ picture under a new name and point the data at it. Draw a fetched picture with
 `useImageFailure`, so one that cannot load leaves its row out instead of an
 empty frame.
 
+### Nix Builds
+
+`nix build .#ios.simulator-app` builds the simulator app on x86_64 Linux. The
+Nix workflow (`.github/workflows/nix.yml`) runs it on GitHub's runners, pulling
+finished parts from a private cache:
+
+| Run | Pulls | Pushes |
+| --- | --- | --- |
+| Push to `master`, or started by hand there | yes | yes |
+| Pull request from a branch here, or started by hand on one | yes | no |
+| Pull request from a fork or from Renovate | skipped | |
+
+Its push step says how much the run built; `Built 0 paths` means everything
+came from the cache. It also copies into the bucket whatever the run fetched
+from the cache machine's own store, which is slower to download from. Refilling
+the cache by hand is for whoever runs it.
+
+It is not a required check, because the cache can be offline; the job then fails
+before the build, when it joins the private network or checks the caches.
+
+**The toolchain holds Apple's SDK, so never put it, or a Nix store path that
+contains it, in an artifact or in GitHub's cache.** Logs are public too: keep
+the cache's names and addresses in secrets, which GitHub masks.
+
 ### DebugSwift
 
 A Debug build carries [DebugSwift](https://github.com/DebugSwift/DebugSwift)'s
@@ -677,7 +701,7 @@ The Release workflow turns those into a "Version Packages" pull request, and a
 
 **Before committing:** Always run `mise run agent:pre-commit` before committing any changes. This formats code with oxfmt, runs oxlint, shellcheck and zizmor, checks TypeScript types, runs every test (the Claude Code mod's too, where hooks are allowed), and checks that every module's `@frogpond` dependencies and the lockfile match its package.json. Do not commit if any step fails.
 
-**Dependency upgrades:** Whenever you upgrade a dependency whose version is mentioned in this file (e.g., React Native, Expo Router, Zustand, React Query), update the version reference here as part of the same change. Stale version references in this file mislead future sessions about the project's current state. After any change to `pnpm-lock.yaml`, `mise.lock` or `ios_scripts/Package.resolved`, also run `mise run update-nix` and commit what it changes. It needs Nix; without it, say in the pull request that it still has to be run, as CI does not check.
+**Dependency upgrades:** Whenever you upgrade a dependency whose version is mentioned in this file (e.g., React Native, Expo Router, Zustand, React Query), update the version reference here as part of the same change. Stale version references in this file mislead future sessions about the project's current state. After any change to `pnpm-lock.yaml`, `mise.lock` or `ios_scripts/Package.resolved`, also run `mise run update-nix` and commit what it changes. It needs Nix; without it, say in the pull request that it still has to be run. The Nix workflow's build fails until it has been, but that check is not required and skips Renovate's branches.
 
 **Xcode upgrades:** `mise run add-xcode <version>` adds an Xcode for the Nix build to `nix/xcode.json`. Try it with `nix build '.#ios-with-xcode."<version>".simulator-app'`, then make it the `default` there. CI names its own Xcode, as `xcode_version` in `.github/workflows/`, so move the two together.
 
