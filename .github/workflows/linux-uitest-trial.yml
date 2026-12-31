@@ -24,8 +24,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - change: JavaScript
-            file: source/features/home/button.tsx
           - change: Swift
             file: modules/audio-route/ios/AudioRouteModule.swift
     runs-on: ubuntu-26.04
@@ -146,13 +144,7 @@ jobs:
       matrix:
         include:
           - shard: 1
-            suites: ModuleNewsTests ModuleDirectoryTests ModuleStudentWorkTests ExampleCollegeTests ModuleCourseCatalogTests ModuleStoPrintTests ModuleMenusTests MissingFixtureReportTests
-          - shard: 2
-            suites: ModuleMapTests StOlafSmokeTests ModuleAboutTests
-          - shard: 3
-            suites: ModuleHoursTests ModuleStreamingMediaTests ModuleQuickActionsTests
-          - shard: 4
-            suites: CarletonSmokeTests ModuleCampusDictionaryTests ModuleCalendarDayModeTests ModuleStudentOrgsTests ModuleCustomizeTests ModuleTransitTests ModuleFilterTests
+            suites: StOlafSmokeTests ModuleCalendarDayModeTests ModuleMapTests
     # Starts with the build, not after it: getting iOS ready takes as long.
     runs-on: ubuntu-26.04
     timeout-minutes: 180
@@ -251,6 +243,7 @@ jobs:
         run: |
           nix build .#ios.run-uitests-on --out-link "$RUNNER_TEMP/uitests" --print-build-logs
           nix build .#ios.x86sim-cli --out-link "$RUNNER_TEMP/x86sim" --print-build-logs
+          nix build --inputs-from . nixpkgs#squashfsTools --out-link "$RUNNER_TEMP/squashfs"
 
       # The tests need neither, and x86sim's logs are public here.
       - name: Leave the tailnet and drop its keys
@@ -270,6 +263,22 @@ jobs:
           "$RUNNER_TEMP/x86sim/bin/x86sim" runtime fetch "$IOS_BUILD" </dev/null 2>&1 |
             tr '\r' '\n' | sed '/%/d'
           df -h /
+
+      # As a later run would find it, had it downloaded the pack instead.
+      - name: Pack iOS and run from the pack
+        timeout-minutes: 60
+        run: |
+          cd ~/.local/share/x86sim/runtimes
+          ios=$(basename "$(ls -d ios-*"$IOS_BUILD"*)")
+          # `bundle` is Apple's download, which the unpacked copy came from.
+          time "$RUNNER_TEMP/squashfs/bin/mksquashfs" "$ios" "$RUNNER_TEMP/ios.sqfs" \
+            -comp zstd -Xcompression-level 3 -b 256K -no-progress -quiet -e bundle
+          ls -l "$RUNNER_TEMP/ios.sqfs"
+          rm -rf "$ios"
+          mkdir -p "$ios" "$RUNNER_TEMP"/overlay/{lower,upper,work}
+          time sudo mount -t squashfs -o loop,ro "$RUNNER_TEMP/ios.sqfs" "$RUNNER_TEMP/overlay/lower"
+          sudo mount -t overlay ios -o "lowerdir=$RUNNER_TEMP/overlay/lower,upperdir=$RUNNER_TEMP/overlay/upper,workdir=$RUNNER_TEMP/overlay/work" "$ios"
+          ls -la "$ios"; touch "$ios/writable" && rm "$ios/writable"; df -h /
 
       - name: Translate iOS for this CPU
         timeout-minutes: 60
@@ -329,3 +338,6 @@ jobs:
           for f in logs/x86sim/*/junit.xml; do
             grep -oE '<(testsuite|testcase|failure) [^>]*>' "$f" || true
           done
+      - name: Report what was written to iOS
+        if: ${{ !cancelled() }}
+        run: sudo du -sh "$RUNNER_TEMP/overlay/upper"; sudo find "$RUNNER_TEMP/overlay/upper" -type f | wc -l
