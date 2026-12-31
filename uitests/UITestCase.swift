@@ -62,13 +62,20 @@ class UITestCaseUnbooted: XCTestCase {
 	}
 
 	override func tearDownWithError() throws {
-		// Strict: a test that passed while a request went unanswered fails.
-		if (testRun?.failureCount ?? 0) == 0, let missing = MissingFixtures.message() {
-			XCTFail(missing)
+		let missing = MissingFixtures.message()
+		let hasFailed = (testRun?.failureCount ?? 0) > 0
+		if hasFailed || missing != nil {
+			captureFailureScreen()
+		}
+		if missing != nil {
+			// The app keeps retrying the request, and would report it again in the next test.
+			app.terminate()
 		}
 		MissingFixtures.clear()
-		if (testRun?.failureCount ?? 0) > 0 {
-			captureFailureScreen()
+		// Strict: a test that passed while a request went unanswered fails. Last,
+		// as a failure ends the teardown: `continueAfterFailure` is false.
+		if !hasFailed, let missing {
+			XCTFail(missing)
 		}
 	}
 
