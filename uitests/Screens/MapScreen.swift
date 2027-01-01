@@ -454,12 +454,15 @@ struct MapScreen: Screen {
 		return self
 	}
 
+	/// Waits, since the sheet can start down a moment after Cancel's button goes.
 	@discardableResult
 	func verifySheetReturned(to before: CGFloat) -> Self {
-		let after = searchFieldTop()
+		let returned = waitUntil("Waiting 10.0s for the sheet to return", timeout: 10) {
+			abs(searchFieldTop() - before) < 2
+		}
 		XCTAssertTrue(
-			abs(after - before) < 2,
-			"Cancel should put the sheet back where it was, at \(before), not \(after)")
+			returned,
+			"Cancel should put the sheet back where it was, at \(before), not \(searchFieldTop())")
 		return self
 	}
 
