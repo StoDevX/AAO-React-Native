@@ -137,6 +137,25 @@ describe('readPredictedDurations', () => {
 		})
 	})
 
+	it('prefers the first environment asked for, and falls back to the next', () => {
+		const request = buildDurationsRequest(
+			[{className: 'ModuleHomeTests', methods: ['testBoth', 'testMacOnly']}],
+			{commitId: 'abc123', environments: ['x86sim', 'iOS Simulator'], now: 1000},
+		)
+		assert.deepEqual(request.environments, [{name: 'x86sim'}, {name: 'iOS Simulator'}])
+
+		const [suite] = request.suites
+		suite.tests[0].attempts = [
+			{environmentIdx: 1, duration: 9000},
+			{environmentIdx: 0, duration: 20000},
+		]
+		suite.tests[1].attempts = [{environmentIdx: 1, duration: 7000}]
+		assert.deepEqual(readPredictedDurations(request), {
+			'ModuleHomeTests/testBoth()': 20,
+			'ModuleHomeTests/testMacOnly()': 7,
+		})
+	})
+
 	it('reads a report with no suites as no predictions', () => {
 		assert.deepEqual(readPredictedDurations({}), {})
 	})

@@ -99,7 +99,9 @@ These patterns are especially important in this codebase:
   reports with `scripts/flakiness-node-test-reporter.mjs` and
   `scripts/write-uitest-flakiness-report.mjs`, and the mise tool
   `npm:flakiness` uploads them. Each UI-test retry is its own attempt, and the
-  simulator wait before the tests is reported as `CI/waitForSimulator`. Local
+  simulator wait before the tests is reported as `CI/waitForSimulator`. The
+  UI tests on Linux report under an environment named `x86sim`, apart from the
+  Macs' `iOS Simulator`, with `scripts/write-x86sim-flakiness-report.mjs`. Local
   runs upload nothing. Runtime warnings, `XCTSkip` and `XCTExpectFailure`
   reasons become annotations. XCTest has no tags, so a `/// Tags: live-data`
   comment above a UI-test class or `func test…` tags it; other comments and
@@ -107,6 +109,7 @@ These patterns are especially important in this codebase:
   UI-test planner asks flakiness.io for each test's predicted duration
   (`scripts/fetch-uitest-durations.mjs`), drawn from master's history alone,
   and packs the shards with those, guessing the p90 for a test without one.
+  For Linux it takes a test's history there, or else the Macs'.
   The planner's log lists each shard's estimate and each test's, and the PR's
   UI-test report sets each shard's estimate beside what it took and lists the
   tests furthest from theirs.

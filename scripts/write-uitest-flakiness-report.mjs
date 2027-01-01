@@ -25,11 +25,13 @@ import {readTestResults} from './report-flaky-uitests.mjs'
 export const FLAKINESS_PROJECT = 'frogpond/all-about-olaf'
 
 /**
- * The category and environment the UI tests report under. The shard planner
- * names them too when it asks flakiness.io for predicted durations.
+ * The category and environments the UI tests report under: Apple's simulator
+ * on the Macs, and x86sim on Linux. The shard planner names them too when it
+ * asks flakiness.io for predicted durations.
  */
 export const UITEST_CATEGORY = 'xcuitest'
 export const UITEST_ENVIRONMENT_NAME = 'iOS Simulator'
+export const X86SIM_ENVIRONMENT_NAME = 'x86sim'
 
 const STATUSES = {
 	Passed: 'passed',
@@ -432,8 +434,10 @@ export function buildReport(testNodes, options) {
 		shard,
 		commitId,
 		url,
+		environmentName = UITEST_ENVIRONMENT_NAME,
 		osVersion,
 		xcodeVersion,
+		testRunner = xcodeVersion && {name: 'xcodebuild', version: xcodeVersion},
 		testsStartedMs,
 		simulatorWait,
 		parallelIndex,
@@ -473,7 +477,7 @@ export function buildReport(testNodes, options) {
 		category: UITEST_CATEGORY,
 		title: `UITests (${shard})`,
 		commitId,
-		environments: [{name: UITEST_ENVIRONMENT_NAME, systemData: {osName: 'iOS', osVersion}}],
+		environments: [{name: environmentName, systemData: {osName: 'iOS', osVersion}}],
 		suites,
 		startTimestamp,
 		duration: endTimestamp - startTimestamp,
@@ -482,8 +486,8 @@ export function buildReport(testNodes, options) {
 	if (url) {
 		report.url = url
 	}
-	if (xcodeVersion) {
-		report.testRunner = {name: 'xcodebuild', version: xcodeVersion}
+	if (testRunner) {
+		report.testRunner = testRunner
 	}
 	return report
 }
@@ -600,7 +604,7 @@ function readScreenshots(bundlePath) {
 }
 
 /** The tag markers in the UI tests' sources, or none if they cannot be read. */
-function readTestTags(directory) {
+export function readTestTags(directory) {
 	try {
 		const files = fs
 			.readdirSync(directory, {recursive: true})
@@ -622,6 +626,39 @@ function readRunnerLoadFile(filePath) {
 	} catch (error) {
 		console.log(`Could not read ${filePath}: ${error.message}`)
 		return
+	}
+}
+
+/** This run's page on GitHub, or nothing outside a workflow. */
+export function runUrl(env) {
+	return env.GITHUB_RUN_ID
+		? `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}`
+		: undefined
+}
+
+/**
+ * Write the folder the flakiness CLI uploads: the report, if there is one, and
+ * the file behind each attachment id.
+ */
+export function writeReport(report, files, outputDir) {
+	if (!report) {
+		console.log('Nothing to report.')
+		return
+	}
+
+	try {
+		fs.mkdirSync(outputDir, {recursive: true})
+		fs.writeFileSync(path.join(outputDir, 'report.json'), JSON.stringify(report))
+		if (files.size > 0) {
+			fs.mkdirSync(path.join(outputDir, 'attachments'), {recursive: true})
+			for (const [id, filePath] of files) {
+				fs.copyFileSync(filePath, path.join(outputDir, 'attachments', id))
+			}
+		}
+		console.log(`Wrote ${path.join(outputDir, 'report.json')}`)
+	} catch (error) {
+		// Losing the report must not fail a shard whose tests passed.
+		console.log(`Could not write the report: ${error.message}`)
 	}
 }
 
@@ -648,9 +685,7 @@ function main() {
 	const report = buildReport(results.testNodes ?? [], {
 		shard: env.SHARD ?? 'unknown',
 		commitId: env.GITHUB_SHA,
-		url: env.GITHUB_RUN_ID
-			? `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}`
-			: undefined,
+		url: runUrl(env),
 		osVersion: readSimulatorOsVersion(env, results.devices),
 		xcodeVersion: readXcodeVersion(),
 		testsStartedMs: env.UITEST_STARTED ? Number(env.UITEST_STARTED) * 1000 : Date.now(),
@@ -664,25 +699,7 @@ function main() {
 		parallelIndex: 0,
 	})
 
-	if (!report) {
-		console.log('Nothing to report.')
-		return
-	}
-
-	try {
-		fs.mkdirSync(outputDir, {recursive: true})
-		fs.writeFileSync(path.join(outputDir, 'report.json'), JSON.stringify(report))
-		if (files.size > 0) {
-			fs.mkdirSync(path.join(outputDir, 'attachments'), {recursive: true})
-			for (const [id, filePath] of files) {
-				fs.copyFileSync(filePath, path.join(outputDir, 'attachments', id))
-			}
-		}
-		console.log(`Wrote ${path.join(outputDir, 'report.json')}`)
-	} catch (error) {
-		// Losing the report must not fail a shard whose tests passed.
-		console.log(`Could not write the report: ${error.message}`)
-	}
+	writeReport(report, files, outputDir)
 }
 
 if (import.meta.main) {
