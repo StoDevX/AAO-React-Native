@@ -13,10 +13,10 @@ concurrency:
   # A push gets its own group (by commit), so a queued master run is never
   # cancelled by a later push landing while it waits; a pull request shares
   # one group per ref, so a stale run for the same PR is replaced. A label
-  # change archives nothing and reads the app size an earlier run measured,
-  # so it gets a group of its own, one per label: it must not cancel that
-  # run's archive, which a PR opened with a label would otherwise lose every
-  # time, and a label that runs nothing must not cancel one that does.
+  # change measures nothing and reads what an earlier run measured, so it gets
+  # a group of its own, one per label: it must not cancel that run, which a PR
+  # opened with a label would otherwise lose every time, and a label that runs
+  # nothing must not cancel one that does.
   group: >-
     ${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}${{
     (github.event.action == 'labeled' || github.event.action == 'unlabeled')
@@ -67,29 +67,20 @@ jobs:
           # Master's reports are every later PR's baseline.
           retention-days: ${{ github.event_name == 'push' && 90 || 7 }}
 
-  # Whether this change can change the native app. Only a confident "false"
-  # skips the archive: a failed checkout or script leaves needed=true, and so
-  # does a runner that never starts (the output is then empty, which the jobs
-  # below read the same way).
+  # Whether a push to master can change the native app. Only a confident
+  # "false" skips the archive: a failed checkout or script leaves needed=true,
+  # and so does a runner that never starts (the output is then empty, which
+  # the jobs below read the same way).
   app-size-gate:
     name: Decide whether to archive
     runs-on: ubuntu-slim
-    # Not in the merge queue, nor for a label change but size/accepted
-    # (gate.mjs's ACCEPT_LABEL), the only label that changes the report.
-    if: >-
-      github.event_name != 'merge_group'
-      && (github.event.action != 'labeled' && github.event.action != 'unlabeled'
-      || github.event.label.name == 'size/accepted')
+    if: github.event_name == 'push'
     outputs:
       needed: ${{ steps.decide.outputs.needed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # A pull request's merge commit and its first parent: the diff
-          # between them is the whole change. A push fetches the commit it
-          # started from below, as it can hold more than one commit.
-          fetch-depth: 2
       - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           cache_key: mise-v2-${{ runner.os }}-${{ runner.arch }}-node-${{ hashFiles('mise.lock') }}
@@ -98,35 +89,30 @@ jobs:
         id: decide
         if: always()
         env:
-          # The tip of master before this push, or empty on a pull request,
-          # whose own `before` is its previous head and no base at all.
-          BEFORE: ${{ github.event_name == 'push' && github.event.before || '' }}
+          # The tip of master before this push, which can hold several commits
+          BEFORE: ${{ github.event.before }}
         run: |
           needed_line=needed=true
-          base=HEAD^1
-          if [ -n "$BEFORE" ]; then
-            # A diff needs only the two commits' trees, not the history between.
-            base=$BEFORE
-            git fetch --quiet --depth=1 origin "$BEFORE" || base=""
-          fi
-          if [ -n "$base" ] && git diff --name-only "$base" HEAD > changed.txt; then
+          # A diff needs only the two commits' trees, not the history between.
+          if git fetch --quiet --depth=1 origin "$BEFORE" \
+            && git diff --name-only "$BEFORE" HEAD > changed.txt; then
             cat changed.txt
-            needed_line=$(node scripts/pr-report/app-size-paths.mjs changed.txt "$base..HEAD") \
+            needed_line=$(node scripts/pr-report/app-size-paths.mjs changed.txt "$BEFORE..HEAD") \
               || { echo "app-size-paths.mjs failed; archiving."; needed_line=needed=true; }
           else
             echo "git diff failed; archiving."
           fi
           echo "$needed_line" | tee -a "$GITHUB_OUTPUT"
 
+  # Only on master, as it needs a Mac. nix.yml estimates a pull request's
+  # change from the app that Linux builds.
   app-size:
     name: App size
     needs: [app-size-gate]
     # !cancelled(), so a failed or never-started gate (empty output) still
-    # archives; the merge queue has nothing to compare, and a label change
-    # cannot change the app.
+    # archives.
     if: >-
-      ${{ !cancelled() && github.event_name != 'merge_group'
-      && github.event.action != 'labeled' && github.event.action != 'unlabeled'
+      ${{ !cancelled() && github.event_name == 'push'
       && needs.app-size-gate.outputs.needed != 'false' }}
     runs-on: xcode-27
     timeout-minutes: 60
@@ -142,10 +128,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Archive and measure the native app
         env:
-          # On a pull request, its head commit rather than the merge commit,
-          # which is on no branch: a PR stacked on this one compares with
-          # this report and expects the commit its base branch points at.
-          APP_SIZE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          APP_SIZE_SHA: ${{ github.sha }}
         run: mise run app-size
       - name: Upload the app size report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -153,7 +136,7 @@ jobs:
           name: app-size
           path: app-size/app-size.json
           # Master's reports are every later PR's baseline.
-          retention-days: ${{ github.event_name == 'push' && 90 || 7 }}
+          retention-days: 90
 
   # A master push that changed nothing native has the same native app as the
   # commit before it, so its report copies that one's instead of archiving.
@@ -210,16 +193,14 @@ jobs:
           retention-days: 90
 
   # The check to require. On a pull request it compares with the base branch and
-  # posts the comment; in the merge queue it passes without measuring. It waits
-  # for the archive too, so on a pull request that changes native code the
-  # comment arrives only after the macOS job has had its turn on a runner. `!cancelled()`
+  # posts the comment; in the merge queue it passes without measuring. `!cancelled()`
   # keeps it running when js-size failed (so the PR says why) or was skipped
   # (the merge queue, where a skipped required check would otherwise count as
   # passing), but not when this run itself was cancelled — a superseded run
   # posts nothing, rather than a comment for a commit nobody cares about.
   report:
     name: PR report
-    needs: [js-size, app-size-gate, app-size]
+    needs: [js-size]
     # As js-size, a label but size/accepted runs nothing.
     if: >-
       ${{ !cancelled() && github.event_name != 'push'
@@ -230,23 +211,24 @@ jobs:
       contents: read
       actions: read
       pull-requests: write
-    # One writer at a time per pull request: pr-report-uitests.yml edits the
-    # same comment. A queued job replaces an older queued one, so a newer
-    # report wins; the merge queue and others get a group of their own.
+    # One writer at a time per pull request: nix.yml and pr-report-uitests.yml
+    # edit the same comment. They take turns in order, so the newest report
+    # wins; the merge queue and others get a group of their own.
     concurrency:
       group: ${{ github.event_name == 'pull_request' && format('pr-report-comment-{0}', github.event.pull_request.number) || format('pr-report-run-{0}', github.run_id) }}
       cancel-in-progress: false
+      queue: max # Waits its turn, where the default drops the one waiting.
     steps:
       - name: Pass in the merge queue
         if: github.event_name == 'merge_group'
         run: echo "The pull request passed the size gate before it was queued."
 
       - name: Leave the comment to a run still measuring this commit
-        # A label change archives nothing, so another run for this commit
+        # A label change measures nothing, so another run for this commit
         # that is still going (opening a PR with a label starts two) will
-        # measure the app and post the whole comment, reading the labels as
+        # measure the bundle and post the whole comment, reading the labels as
         # they are by then. Posting here as well could land after it and put
-        # back a comment without the app size.
+        # back a comment without the sizes.
         id: defer
         if: >-
           github.event_name == 'pull_request'
@@ -281,19 +263,10 @@ jobs:
           name: size-report
           path: head/
 
-      - name: Download this commit's app size report
-        if: github.event_name == 'pull_request' && needs.app-size.result == 'success'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: app-size
-          path: app-head/
-
-      - name: Reuse this commit's reports from an earlier run
+      - name: Reuse this commit's report from an earlier run
         # A label change measures nothing; the run that last measured this
-        # commit has both reports. Both come from that one run, so they were
-        # built on the same master commit, the one the baselines are then
-        # found for: master may have moved since. Matched by commit alone,
-        # as a fork's branch can be named anything, master included.
+        # commit has the report. Matched by commit alone, as a fork's branch can
+        # be named anything, master included.
         if: >-
           github.event_name == 'pull_request'
           && (github.event.action == 'labeled' || github.event.action == 'unlabeled')
@@ -310,8 +283,6 @@ jobs:
           run_id=${found%% *}
           gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name size-report --dir head/ \
             || echo "The size report for $HEAD_SHA could not be downloaded."
-          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name app-size --dir app-head/ \
-            || echo "Run $run_id has no app size for $HEAD_SHA."
 
       - name: Find and download the base branch's baseline report
         # Master's run for the base commit, or for a PR stacked on another
@@ -340,15 +311,15 @@ jobs:
           else
             echo "No baseline found on $BASE_REF for $base_sha."
           fi
-          # Looked up on its own: the newest run with an app size can be
-          # older than the newest with a size report, as a master run with no
-          # native change, or one still archiving, may have none.
-          found=$(scripts/pr-report/find-baseline.sh "$base_sha" "$BASE_REF" app-size)
+          # Looked up on its own: only master has app sizes, and its newest
+          # can be older than its newest size report, as a run that is still
+          # archiving has none.
+          found=$(scripts/pr-report/find-baseline.sh "$base_sha" master app-size)
           if [ -n "$found" ]; then
             gh run download "${found%% *}" --repo "$GITHUB_REPOSITORY" --name app-size --dir app-baseline/ \
-              || echo "The app size for ${found#* } on $BASE_REF could not be downloaded."
+              || echo "The app size for ${found#* } could not be downloaded."
           else
-            echo "No app size baseline found on $BASE_REF for $base_sha."
+            echo "No app size found on master for $base_sha."
           fi
 
       - name: Read the pull request's current labels
@@ -376,13 +347,6 @@ jobs:
         if: github.event_name == 'pull_request' && steps.defer.outputs.defer != 'true'
         env:
           BASE_REF: ${{ github.base_ref }}
-          APP_NEEDED: ${{ needs.app-size-gate.outputs.needed != 'false' }}
-          # Where the App size job for this commit is: this run, or for a
-          # label change, which runs none, the pull request's checks.
-          APP_JOB_URL: >-
-            ${{ (github.event.action == 'labeled' || github.event.action == 'unlabeled')
-            && format('{0}/{1}/pull/{2}/checks', github.server_url, github.repository, github.event.pull_request.number)
-            || format('{0}/{1}/actions/runs/{2}', github.server_url, github.repository, github.run_id) }}
         run: |
           status=0
           # Exit code 2 is a failed gate; any other non-zero is a crash,
@@ -394,10 +358,7 @@ jobs:
             --base-ref "$BASE_REF" \
             --labels labels.json \
             --files files.json \
-            --app-needed "$APP_NEEDED" \
-            --app-head app-head/app-size.json \
             --app-baseline app-baseline/app-size.json \
-            --run-url "$APP_JOB_URL" \
             --comment-out comment.md \
             --summary-out summary.md || status=$?
           if [ "$status" -ne 0 ] && [ "$status" -ne 2 ]; then

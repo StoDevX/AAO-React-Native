@@ -57,7 +57,7 @@ function alertLines({type, lines}) {
 }
 
 /** A table of the groups that changed most, or nothing when none changed. */
-function moversTable(heading, changes) {
+export function moversTable(heading, changes) {
 	let movers = changes
 		.filter((change) => change.delta !== 0)
 		.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))
@@ -78,7 +78,7 @@ function moversTable(heading, changes) {
  * `everyRow`. Nothing when none changed, or when the movers table above it
  * already shows every change.
  */
-function collapsedTable(noun, heading, changes, everyRow) {
+export function collapsedTable(noun, heading, changes, everyRow) {
 	let changed = changes.filter((change) => change.delta !== 0)
 	if (changed.length === 0 || (!everyRow && changed.length <= TOP_MOVERS)) {
 		return []
@@ -183,39 +183,10 @@ function nativeAlerts(nativeChanges) {
 }
 
 /**
- * The app size gate's alerts. A gate for a PR with no native change is never
- * shown; `note` joins the gate's own reason when there was nothing to compare.
- */
-function appAlerts(app) {
-	if (app === null || !app.needed) {
-		return []
-	}
-	let {gate} = app
-	let message =
-		gate.kind === 'missing'
-			? `App size unavailable: no measurement for this commit yet. [The App size job](${app.runUrl}) failed, or has not finished. ${gate.message}`
-			: gate.message
-	if (!gate.pass) {
-		return [{type: 'CAUTION', lines: [message]}]
-	}
-	if (gate.warn) {
-		return [{type: 'WARNING', lines: [message]}]
-	}
-	if (gate.kind === 'accepted') {
-		return [{type: 'NOTE', lines: [message]}]
-	}
-	if (gate.kind === 'unchecked') {
-		let note = app.baseline === null ? app.note : null
-		return [{type: 'NOTE', lines: [[note, message].filter(Boolean).join(' ')]}]
-	}
-	return []
-}
-
-/**
  * What changed, briefly, for the headline: the JS bundle against its limit,
- * then the app, packages and published files. Empty when nothing did.
+ * then packages and published files. Empty when nothing did.
  */
-function changeParts(diff, gate, app) {
+function changeParts(diff, gate) {
 	let parts = []
 	let {hermes, deps, publish} = diff
 	if (hermes.delta !== 0) {
@@ -232,9 +203,6 @@ function changeParts(diff, gate, app) {
 		parts.push(js)
 	} else if ([...diff.byPackage, ...diff.byFeature].some((change) => change.delta !== 0)) {
 		parts.push('JS source moved, bytecode unchanged')
-	}
-	if (app?.diff && app.diff.install.delta !== 0) {
-		parts.push(`app install ${formatDelta(app.diff.install.delta)}`)
 	}
 	if (deps.changes.length > 0) {
 		parts.push(packageCounts(deps.changes))
@@ -271,35 +239,21 @@ function headline({head, diff, nativeChanges}, alerts, parts) {
 	return `${icon} ${all.length > 0 ? all.join(' · ') : '**No size changes**'}`
 }
 
-/** A change of nothing from `before`, which `changeText` shows as a dash. */
-function unchanged(before) {
-	return {before, delta: 0}
-}
-
-/** The app's rows in the sizes table, or none without app data. */
+/**
+ * The app's rows in the sizes table, or none without app data. The native
+ * figures are master's, so they have no change to show.
+ */
 function appRows(app) {
 	if (app === null) {
 		return []
 	}
-	if (app.needed && app.head === null) {
-		return [['App install', 'unavailable', '']]
-	}
-	let measured = app.needed ? app.head : app.baseline
-	// With no native change the figures are the base branch's, so they did not move.
+	let {baseline, total} = app
 	let rows = [
-		[
-			`App install · ${measured.device}`,
-			formatBytes(measured.installBytes),
-			changeText(app.needed ? app.diff?.install : unchanged(measured.installBytes)),
-		],
-		[
-			'App download',
-			formatBytes(measured.downloadBytes),
-			changeText(app.needed ? app.diff?.download : unchanged(measured.downloadBytes)),
-		],
+		[`App install on master · ${baseline.device}`, formatBytes(baseline.installBytes), ''],
+		['App download on master', formatBytes(baseline.downloadBytes), ''],
 	]
-	if (app.total !== null) {
-		rows.push(['App with JS and images', formatBytes(app.total.after), changeText(app.total)])
+	if (total !== null) {
+		rows.push(["App with this PR's JS and images", formatBytes(total.after), changeText(total)])
 	}
 	return rows
 }
@@ -335,8 +289,8 @@ function sizesTable(head, diff, app, changed) {
 	if (rows.length === 0) {
 		return []
 	}
-	let compared = head === null ? Boolean(app.diff) : diff !== null
-	if (compared && (changed || head === null)) {
+	let compared = head !== null && diff !== null
+	if (compared && changed) {
 		return [
 			'| | Size | Change |',
 			'| --- | ---: | ---: |',
@@ -375,19 +329,6 @@ function jsSection(diff, everyRow) {
 			...collapsedTable('packages', 'Package', diff.byPackage, everyRow),
 			...collapsedTable('features', 'Feature', diff.byFeature, everyRow),
 		],
-	}
-}
-
-/** The app section: the groups and assets that changed most, then all that changed. */
-function appSection(app, everyRow) {
-	let rows = app?.diff?.rows ?? []
-	let top = moversTable('Changed most', rows)
-	if (top.length === 0) {
-		return NO_SECTION
-	}
-	return {
-		top: ['### App size', '', ...top],
-		tables: collapsedTable('groups and assets', 'Group or asset', rows, everyRow),
 	}
 }
 
@@ -488,14 +429,10 @@ function footer({baselineNote, gate, app}, js) {
 	if (baselineNote && gate.kind !== 'unchecked') {
 		notes.push(baselineNote)
 	}
-	if (app !== null && !app.needed && app.baseline !== null) {
+	if (app !== null) {
 		notes.push(
-			`No native changes: app sizes measured at \`${app.baseline.measuredSha.slice(0, 7)}\`.`,
+			`App sizes are master's, measured at \`${app.baseline.measuredSha.slice(0, 7)}\`, without this PR's native changes.`,
 		)
-	}
-	// With no native change the line above already says where the figures came from.
-	if (app?.needed && app.note && app.baseline !== null) {
-		notes.push(app.note)
 	}
 	if (js.top.length > 0) {
 		// The JS tables are minified source bytes from the source map, not
@@ -523,9 +460,8 @@ export function renderComment(
 	let alerts = [
 		...jsAlerts(gate, baselineNote, head === null ? null : diff),
 		...nativeAlerts(nativeChanges),
-		...appAlerts(app),
 	].sort((a, b) => ALERT_ORDER.indexOf(a.type) - ALERT_ORDER.indexOf(b.type))
-	let parts = head === null || diff === null ? [] : changeParts(diff, gate, app)
+	let parts = head === null || diff === null ? [] : changeParts(diff, gate)
 	let lines = [
 		MARKER,
 		headline({head, diff, nativeChanges}, alerts, parts),
@@ -536,12 +472,7 @@ export function renderComment(
 	// A commit with no size report has only the app's figures to show.
 	let measured = head === null ? null : diff
 	let js = jsSection(measured, everyRow)
-	let sections = [
-		js,
-		appSection(app, everyRow),
-		depsSection(measured, everyRow),
-		publishSection(measured, everyRow),
-	]
+	let sections = [js, depsSection(measured, everyRow), publishSection(measured, everyRow)]
 	let small = footer({baselineNote, gate, app}, js)
 	let full = [...lines, ...sections.flatMap(({top, tables}) => [...top, ...tables]), ...small]
 	if (full.join('\n').length <= limit || sections.every(({tables}) => tables.length === 0)) {

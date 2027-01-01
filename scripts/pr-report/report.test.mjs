@@ -399,227 +399,43 @@ describe('buildPrReport', () => {
 })
 
 describe('buildAppSection', () => {
-	let common = {labels: [], appLimit: 100, appEnforced: false}
-
-	it('leaves the section out when nothing native changed and there is no baseline', () => {
-		let app = buildAppSection({
-			...common,
-			needed: false,
-			appHead: null,
-			appBaseline: null,
-			head: report(10),
-			baseline: report(10),
-		})
-		assert.equal(app, null)
+	it('is left out without a baseline, or with one at another version', () => {
+		for (let appBaseline of [null, {version: 0}]) {
+			assert.equal(buildAppSection({appBaseline, head: report(10), baseline: report(10)}), null)
+		}
 	})
 
-	it('warns, not fails, when a native change was not measured and the gate is report-only', () => {
-		let app = buildAppSection({
-			...common,
-			needed: true,
-			appHead: null,
-			appBaseline: appReport(100),
-			head: report(10),
-			baseline: report(10),
-			runUrl: 'https://github.com/o/r/actions/runs/1',
-		})
-		assert.equal(app.runUrl, 'https://github.com/o/r/actions/runs/1')
-		assert.deepEqual(app.gate, {
-			kind: 'missing',
-			pass: true,
-			warn: true,
-			message: 'No app size for this commit; the app size gate will fail this once it is enforced.',
-		})
-	})
-
-	it('fails when a native change was not measured and the gate is enforced', () => {
-		let app = buildAppSection({
-			...common,
-			appEnforced: true,
-			needed: true,
-			appHead: null,
-			appBaseline: appReport(100),
-			head: report(10),
-			baseline: report(10),
-		})
-		assert.equal(app.gate.pass, false)
-		assert.equal(app.gate.kind, 'missing')
-	})
-
-	it('totals native, Hermes and asset bytes on both sides', () => {
-		let head = report(10)
+	it("adds this commit's JS and images to master's native app", () => {
+		let head = report(12)
 		head.js.assetsBytes = 5
-		let baseline = report(8)
-		baseline.js.assetsBytes = 5
-		let app = buildAppSection({
-			...common,
-			needed: true,
-			appHead: appReport(150),
-			appBaseline: appReport(100),
-			head,
-			baseline,
-		})
-		assert.deepEqual(app.total, {name: 'total', before: 113, after: 165, delta: 52})
-		assert.equal(app.diff.install.delta, 50)
+		let app = buildAppSection({appBaseline: appReport(100), head, baseline: report(10)})
+		assert.deepEqual(app.baseline, appReport(100))
+		assert.deepEqual(app.total, {name: 'total', before: 110, after: 117, delta: 7})
 	})
 
-	it('uses the base branch native figure plus this PR JS when nothing native changed', () => {
-		let app = buildAppSection({
-			...common,
-			needed: false,
-			appHead: null,
-			appBaseline: appReport(100),
-			head: report(12),
-			baseline: report(10),
-		})
-		assert.deepEqual(app.total, {name: 'total', before: 110, after: 112, delta: 2})
-		assert.equal(app.diff, null)
+	it('has a total with no change when the base branch has no size report', () => {
+		let app = buildAppSection({appBaseline: appReport(100), head: report(10), baseline: null})
+		assert.deepEqual(app.total, {after: 110})
 	})
 
-	it('notes a baseline at another version and passes', () => {
-		let app = buildAppSection({
-			...common,
-			needed: true,
-			appHead: appReport(1000),
-			appBaseline: {version: 0},
-			head: report(10),
-			baseline: report(10),
-		})
-		assert.equal(
-			app.note,
-			'Baseline app size format changed (version 0), so there is nothing to compare.',
-		)
-		assert.equal(app.diff, null)
-		assert.equal(app.gate.pass, true)
-		assert.equal(app.gate.warn, false)
-	})
-
-	it('notes a missing baseline and passes', () => {
-		let app = buildAppSection({
-			...common,
-			needed: true,
-			appHead: appReport(1000),
-			appBaseline: null,
-			head: report(10),
-			baseline: null,
-		})
-		assert.equal(app.note, 'No app size for the base branch to compare with.')
-		assert.deepEqual(app.total, {after: 1010})
-		assert.equal(app.gate.pass, true)
-	})
-
-	it('names the commit that measured carried-forward figures', () => {
-		let app = buildAppSection({
-			...common,
-			needed: true,
-			appHead: appReport(100),
-			appBaseline: appReport(100, {measuredSha: '1234567abc'}),
-			head: report(10),
-			baseline: report(10),
-		})
-		assert.equal(
-			app.note,
-			"The base branch's native figures were measured at `1234567` and carried forward.",
-		)
-	})
-
-	it('passes growth against an older master commit', () => {
-		let app = buildAppSection({
-			...common,
-			appEnforced: true,
-			needed: true,
-			appHead: appReport(100000),
-			appBaseline: appReport(100, {sha: '9999999999'}),
-			head: report(10),
-			baseline: report(10),
-		})
-		assert.equal(app.gate.pass, true)
-		assert.equal(app.gate.kind, 'unchecked')
-		assert.match(app.gate.message, /older master commit/u)
-	})
-
-	it('calls no figures carried forward when they were measured at their own commit', () => {
-		let app = buildAppSection({
-			...common,
-			needed: true,
-			appHead: appReport(100),
-			appBaseline: appReport(100),
-			head: report(10),
-			baseline: report(10),
-		})
-		assert.equal(app.note, null)
+	it('has no total when this commit has no size report', () => {
+		let app = buildAppSection({appBaseline: appReport(100), head: null, baseline: report(10)})
+		assert.equal(app.total, null)
 	})
 })
 
 describe('buildPrReport with app size', () => {
-	it('fails when the enforced app gate fails, even if the JS gate passes', () => {
-		let result = buildPrReport({
-			head: report(100),
-			baseline: report(100),
-			comparedSha: 'abcdef1234',
-			baseRef: 'master',
-			labels: [],
-			limit: 100,
-			appNeeded: true,
-			appHead: appReport(1000),
-			appBaseline: appReport(100),
-			appLimit: 100,
-			appEnforced: true,
-		})
-		assert.equal(result.pass, false)
-		assert.match(result.comment, /### App size/u)
-	})
-
-	it('passes with a warning when the report-only app gate would fail', () => {
-		let result = buildPrReport({
-			head: report(100),
-			baseline: report(100),
-			comparedSha: 'abcdef1234',
-			baseRef: 'master',
-			labels: [],
-			limit: 100,
-			appNeeded: true,
-			appHead: appReport(1000),
-			appBaseline: appReport(100),
-			appLimit: 100,
-			appEnforced: false,
-		})
-		assert.equal(result.pass, true)
-		assert.match(result.comment, /^> \[!WARNING\]\n> App install size grew/mu)
-	})
-
-	it('shows the app section even when this commit has no size report', () => {
+	it("shows master's app even when this commit has no size report", () => {
 		let result = buildPrReport({
 			head: null,
 			baseline: report(100),
 			comparedSha: 'abcdef1234',
 			baseRef: 'master',
 			labels: [],
-			appNeeded: true,
-			appHead: appReport(1000),
-			appBaseline: appReport(100),
+			appBaseline: appReport(1000),
 		})
-		assert.match(result.comment, /^\| App install · iPhone18,3 \| [^|]+ \| \+900 B /mu)
-		assert.match(result.comment, /### App size/u)
+		assert.match(result.comment, /^\| App install on master · iPhone18,3 \| 1000 B \|$/mu)
 		assert.equal(result.pass, false)
-	})
-
-	it('links an unmeasured native change to the App size job', () => {
-		let result = buildPrReport({
-			head: report(100),
-			baseline: report(100),
-			comparedSha: 'abcdef1234',
-			baseRef: 'master',
-			labels: [],
-			appNeeded: true,
-			appHead: null,
-			appBaseline: appReport(100),
-			runUrl: 'https://github.com/o/r/actions/runs/1',
-		})
-		assert.match(
-			result.comment,
-			/\[The App size job\]\(https:\/\/github\.com\/o\/r\/actions\/runs\/1\)/u,
-		)
 	})
 })
 

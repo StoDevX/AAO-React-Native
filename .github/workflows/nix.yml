@@ -1,5 +1,6 @@
 # Builds the iOS app on Linux with Nix, from a private cache on a tailnet, and
-# runs its UI tests there with x86sim. The cache holds Apple's SDK and the tests
+# runs its UI tests there with x86sim. A pull request also gets an estimate of
+# how much it changes the app's size. The cache holds Apple's SDK and the tests
 # need Apple's iOS, so only the app, its tests and their results go to an
 # artifact, and nothing to GitHub's cache. It is not a required check: the
 # cache's machine may be offline, and ios.yml runs the same tests on Macs.
@@ -68,6 +69,25 @@ jobs:
             --option always-allow-substitutes false
           du -shL result
 
+      # The size report must not stop the tests or the push.
+      - name: Measure the app
+        continue-on-error: true
+        env:
+          APP_SIZE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          cp --recursive --dereference result/Debug-iphonesimulator/AllAboutAnything.app "$RUNNER_TEMP"
+          node scripts/pr-report/app-size-estimate.mjs measure "$RUNNER_TEMP/AllAboutAnything.app" app-size-estimate.json
+
+      - name: Upload the measurement
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-size-estimate
+          path: app-size-estimate.json
+          # Master's are every later pull request's baseline.
+          retention-days: ${{ github.ref == 'refs/heads/master' && 90 || 7 }}
+          overwrite: true # When the job runs again
+
       # A tar keeps the permissions and links that an artifact loses. The tests'
       # debug symbols hold a file of Apple's SDK, and running them needs none.
       - name: Pack the app
@@ -131,6 +151,60 @@ jobs:
       - name: Report disk use
         if: ${{ !cancelled() }}
         run: df -h /
+
+  app-size-estimate:
+    name: App Size Estimate
+    needs: [simulator-app]
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    permissions:
+      actions: read # Finds and downloads master's measurement
+      contents: read
+      pull-requests: write # Edits the report comment
+    # The group of every job that edits the comment, so that one does at a time.
+    concurrency:
+      group: pr-report-comment-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+      queue: max # Waits its turn, where the default drops the one waiting.
+    steps:
+      # Two commits deep, for the one the pull request is based on
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          cache_key: mise-v2-${{ runner.os }}-${{ runner.arch }}-node-${{ hashFiles('mise.lock') }}
+          install_args: node
+
+      - name: Download this commit's measurement
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: app-size-estimate
+          path: head/
+
+      - name: Compare it with master's
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base_sha=$(git rev-parse HEAD^1)
+          found=$(scripts/pr-report/find-baseline.sh "$base_sha" master app-size-estimate nix.yml)
+          if [ -n "$found" ]; then
+            gh run download "${found%% *}" --repo "$GITHUB_REPOSITORY" --name app-size-estimate --dir baseline/ ||
+              echo "The measurement of ${found#* } could not be downloaded."
+          fi
+          node scripts/pr-report/app-size-estimate.mjs render block.md \
+            --head head/app-size-estimate.json \
+            --baseline baseline/app-size-estimate.json \
+            --base-sha "$base_sha"
+          cat block.md >>"$GITHUB_STEP_SUMMARY"
+
+      - name: Put it in the comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: scripts/pr-report/upsert-block.sh block.md
 
   uitest-plan:
     name: Plan Linux UI Tests

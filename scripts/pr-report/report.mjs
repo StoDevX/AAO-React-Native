@@ -8,8 +8,8 @@
 import {readFileSync, writeFileSync} from 'node:fs'
 import {parseArgs} from 'node:util'
 
-import {diffApp, diffReports} from './diff.mjs'
-import {APP_GATE_ENFORCED, APP_GROWTH_LIMIT_BYTES, decideAppGate, decideGate} from './gate.mjs'
+import {diffReports} from './diff.mjs'
+import {decideGate} from './gate.mjs'
 import {findNativeChanges} from './native-changes.mjs'
 import {renderComment} from './render.mjs'
 import {APP_SIZE_VERSION, REPORT_VERSION} from './report-version.mjs'
@@ -158,108 +158,27 @@ function unreadable(nativeChanges, app) {
 const jsBytes = (report) => report.js.hermesBytes + report.js.assetsBytes
 
 /**
- * The app size section, or null when there is nothing to show: no native
- * change and no baseline. `needed` is whether this PR changed native paths;
- * `appHead` is its app report (null when it did not archive, or the archive
- * failed); `appBaseline` is the base branch's, whose `sha` is the commit it
- * stands for and `measuredSha` the one that archived. `head` and `baseline` are the
- * size reports, whose JS completes the total; `baseline` is null unless it
- * is the current version. `runUrl` is where to find the App size job, which
- * the section links when there is no measurement: this run, or on a label
- * change, which archives nothing, the pull request's checks.
+ * The app size section: what master's native app costs an iPhone, and with
+ * this commit's JS and images in it. Null without a usable app report.
+ * `head` and `baseline` are the size reports, whose JS completes the total;
+ * `baseline` is null unless it is the current version. What the pull request
+ * changes in the native app is app-size-estimate.mjs's to say.
  */
-export function buildAppSection({
-	needed,
-	appHead,
-	appBaseline,
-	head,
-	baseline,
-	labels,
-	appLimit = APP_GROWTH_LIMIT_BYTES,
-	appEnforced = APP_GATE_ENFORCED,
-	runUrl,
-}) {
-	let notes = []
-	let usable = null
-	if (appBaseline === null) {
-		if (needed && appHead !== null) {
-			notes.push('No app size for the base branch to compare with.')
-		}
-	} else if (appBaseline.version !== APP_SIZE_VERSION) {
-		if (needed && appHead !== null) {
-			notes.push(
-				`Baseline app size format changed (version ${appBaseline.version}), so there is nothing to compare.`,
-			)
-		}
-	} else {
-		usable = appBaseline
-		if (usable.measuredSha !== usable.sha) {
-			notes.push(
-				`The base branch's native figures were measured at \`${usable.measuredSha.slice(0, 7)}\` and carried forward.`,
-			)
-		}
-	}
-	if (!needed && usable === null) {
+export function buildAppSection({appBaseline, head, baseline}) {
+	if (appBaseline?.version !== APP_SIZE_VERSION) {
 		return null
 	}
-
-	let diff = needed && appHead !== null && usable !== null ? diffApp(usable, appHead) : null
-	let native = needed ? appHead?.installBytes : usable.installBytes
 	let total = null
-	if (native !== undefined && head !== null) {
-		let after = native + jsBytes(head)
-		if (usable !== null && baseline !== null) {
-			let before = usable.installBytes + jsBytes(baseline)
-			total = {name: 'total', before, after, delta: after - before}
-		} else {
+	if (head !== null) {
+		let after = appBaseline.installBytes + jsBytes(head)
+		if (baseline === null) {
 			total = {after}
+		} else {
+			let before = appBaseline.installBytes + jsBytes(baseline)
+			total = {name: 'total', before, after, delta: after - before}
 		}
 	}
-
-	let gate
-	if (!needed) {
-		gate = {pass: true, warn: false, message: ''}
-	} else if (appHead === null) {
-		gate = appEnforced
-			? {
-					kind: 'missing',
-					pass: false,
-					warn: false,
-					message: 'No app size for this commit, so the app size gate cannot pass.',
-				}
-			: {
-					kind: 'missing',
-					pass: true,
-					warn: true,
-					message:
-						'No app size for this commit; the app size gate will fail this once it is enforced.',
-				}
-	} else if (diff !== null && head !== null && usable.sha !== head.baseSha) {
-		gate = {
-			kind: 'unchecked',
-			pass: true,
-			warn: false,
-			message: 'Compared with an older master commit, so the app size gate passes.',
-		}
-	} else {
-		gate = decideAppGate({
-			install: diff?.install ?? null,
-			labels,
-			limit: appLimit,
-			enforced: appEnforced,
-		})
-	}
-
-	return {
-		needed,
-		head: appHead,
-		baseline: usable,
-		diff,
-		total,
-		note: notes.length > 0 ? notes.join(' ') : null,
-		runUrl,
-		gate,
-	}
+	return {baseline: appBaseline, total}
 }
 
 /**
@@ -269,8 +188,7 @@ export function buildAppSection({
  * actually came from. For master that can be an older ancestor when there is
  * no report for `head.baseSha` itself (still running, cancelled, expired);
  * for any other base branch it is `head.baseSha` or there is no baseline.
- * `appNeeded`, `appHead`, `appBaseline` and `runUrl` feed the app size section, as
- * `buildAppSection` describes; either gate failing fails the report.
+ * `appBaseline` is master's app report, or null.
  */
 export function buildPrReport({
 	head,
@@ -280,26 +198,15 @@ export function buildPrReport({
 	labels,
 	limit,
 	files = [],
-	appNeeded = false,
-	appHead = null,
 	appBaseline = null,
-	appLimit,
-	appEnforced,
-	runUrl,
 }) {
 	// A dependency change can only be told from the two reports; the files
 	// need neither, so the notice still shows the changes it can find.
 	let nativeChanges = (diff) => findNativeChanges({files, packageChanges: diff?.deps.changes ?? []})
 	let app = buildAppSection({
-		needed: appNeeded,
-		appHead,
 		appBaseline,
 		head,
 		baseline: baseline?.version === REPORT_VERSION ? baseline : null,
-		labels,
-		appLimit,
-		appEnforced,
-		runUrl,
 	})
 	if (head === null) {
 		return unreadable(nativeChanges(null), app)
@@ -346,7 +253,7 @@ export function buildPrReport({
 	return {
 		comment: renderComment(full),
 		summary: renderComment(full, {limit: Infinity, everyRow: true}),
-		pass: gate.pass && (app?.gate.pass ?? true),
+		pass: gate.pass,
 	}
 }
 
@@ -359,10 +266,7 @@ function main() {
 			'base-ref': {type: 'string'},
 			labels: {type: 'string'},
 			files: {type: 'string'},
-			'app-needed': {type: 'string'},
-			'app-head': {type: 'string'},
 			'app-baseline': {type: 'string'},
-			'run-url': {type: 'string'},
 			'comment-out': {type: 'string'},
 			'summary-out': {type: 'string'},
 		},
@@ -375,12 +279,8 @@ function main() {
 		baseRef: values['base-ref'],
 		labels,
 		files: JSON.parse(readFileSync(values.files, 'utf8')),
-		// A path that is absent, because no archive ran or none was found,
-		// reads as null.
-		appNeeded: values['app-needed'] === 'true',
-		appHead: readAppReport(values['app-head']),
+		// Reads as null when none was found.
 		appBaseline: readAppReport(values['app-baseline']),
-		runUrl: values['run-url'],
 	})
 	writeFileSync(values['comment-out'], comment)
 	writeFileSync(values['summary-out'], summary)

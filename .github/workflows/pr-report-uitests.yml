@@ -24,11 +24,11 @@ jobs:
       contents: read
       actions: read
       pull-requests: write
-    # Shares the report job's group in pr-report.yml, so the two never edit the
-    # comment at once.
+    # The group of every job that edits the comment, so that one does at a time.
     concurrency:
       group: pr-report-comment-${{ github.event.workflow_run.pull_requests[0].number }}
       cancel-in-progress: false
+      queue: max # Waits its turn, where the default drops the one waiting.
     steps:
       # A workflow_run checks out the default branch: master's scripts, never
       # the pull request's.
@@ -93,5 +93,5 @@ jobs:
           PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
         run: |
           if [ -f block.md ]; then
-            scripts/pr-report/upsert-uitest-block.sh block.md
+            scripts/pr-report/upsert-block.sh block.md
           fi
