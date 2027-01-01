@@ -232,6 +232,15 @@ export function readTestDir(dir, {skipDirs = []} = {}) {
 	)
 }
 
+/** Leave out the test classes named. Naming one that does not exist throws. */
+export function skipClasses(classes, names) {
+	const unknown = names.filter((name) => !classes.some(({className}) => className === name))
+	if (unknown.length > 0) {
+		throw new Error(`No such test class to skip: ${unknown.join(', ')}`)
+	}
+	return classes.filter(({className}) => !names.includes(className))
+}
+
 /** The value after `flag` on a command line, or `fallback` when it is absent. */
 export function flagValue(args, flag, fallback = null) {
 	const index = args.indexOf(flag)
@@ -246,11 +255,12 @@ function main() {
 	const shardCount = Number(valueOf('--shards', '2'))
 	const target = valueOf('--target', 'AllAboutAnythingUITests')
 	const granularity = valueOf('--granularity', 'class')
-	const skipDirs = args.flatMap((arg, index) => (args[index - 1] === '--skip-dir' ? [arg] : []))
+	const valuesOf = (flag) => args.filter((_, index) => args[index - 1] === flag)
+	const skipDirs = valuesOf('--skip-dir')
 
 	if (!testDir || !fs.existsSync(testDir)) {
 		console.error(
-			`usage: split-uitests.mjs --test-dir <dir> [--shards N] [--skip-dir <subdir>]... [--plan <out.json>]`,
+			`usage: split-uitests.mjs --test-dir <dir> [--shards N] [--skip-dir <subdir>]... [--skip-class <class>]... [--plan <out.json>]`,
 		)
 		process.exit(1)
 	}
@@ -271,7 +281,10 @@ function main() {
 		}
 	}
 
-	const classes = discoverTests(readTestDir(testDir, {skipDirs}))
+	const classes = skipClasses(
+		discoverTests(readTestDir(testDir, {skipDirs})),
+		valuesOf('--skip-class'),
+	)
 	if (classes.length === 0) {
 		console.error(`Error: no test classes found in ${testDir}`)
 		process.exit(1)
