@@ -32,9 +32,10 @@ fails, not to reassemble the sequence by hand.
 
 `APP_VARIANT=aao-dev` builds `NFMTHAZVS9.com.drewvolz.stolaf.dev`, which
 installs alongside whatever the person already has from the App Store; `aao`
-would replace it. `build:ios` signs against whichever Apple
-ID is signed into Xcode, so a paired phone and a logged-in Xcode are the whole
-prerequisite.
+would replace it. `build:ios` signs as the team `APPLE_TEAM_ID`
+names, or the release team when it is unset, so the prerequisites are a paired
+phone and an Xcode logged in to an Apple ID on that team. Someone not on the
+release team sets their own in `mise.local.toml`; CONTRIBUTING.md says how.
 
 Confirmed 2026-08-16 on an iPhone 14 Pro. Check `CFBundleDisplayName = AAO Dev`
 and `CFBundleIdentifier = NFMTHAZVS9.com.drewvolz.stolaf.dev` on the installed

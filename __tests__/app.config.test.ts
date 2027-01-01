@@ -102,6 +102,32 @@ describe('app.config variants', () => {
 	})
 })
 
+describe('app.config signing team', () => {
+	let original = process.env.APPLE_TEAM_ID
+
+	afterEach(() => {
+		if (original === undefined) {
+			delete process.env.APPLE_TEAM_ID
+		} else {
+			process.env.APPLE_TEAM_ID = original
+		}
+	})
+
+	it('signs with the team APPLE_TEAM_ID names', () => {
+		process.env.APPLE_TEAM_ID = 'ABCDE12345'
+		expect(loadConfig('aao-dev').ios?.appleTeamId).toBe('ABCDE12345')
+	})
+
+	// An empty team would send `expo run:ios --device` looking for one itself.
+	it('falls back to the release team when APPLE_TEAM_ID is empty', () => {
+		delete process.env.APPLE_TEAM_ID
+		let releaseTeam = loadConfig('aao-dev').ios?.appleTeamId
+		process.env.APPLE_TEAM_ID = ''
+		expect(releaseTeam).toBeTruthy()
+		expect(loadConfig('aao-dev').ios?.appleTeamId).toBe(releaseTeam)
+	})
+})
+
 describe('app.config CARLS', () => {
 	// The CARLS app's own identifier and scheme, so the build updates CARLS on
 	// the App Store and links made for it still open it.

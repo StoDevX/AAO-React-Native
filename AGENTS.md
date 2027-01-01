@@ -224,9 +224,11 @@ TestFlight and App Store builds ship `aao` or `carls`, so a TestFlight build
 replaces the App Store app as it always has.
 
 **A build to a local device needs nothing beyond `mise run device "<DEVICE
-NAME>"`.** Sending the dev variant through TestFlight or the App Store is a
-different matter: that bundle identifier would need its own App Store Connect
-record, which this config does not create.
+NAME>"`.** It signs as the release team; someone who cannot sets
+`APPLE_TEAM_ID` in `mise.local.toml` (see CONTRIBUTING.md). Sending the dev
+variant through TestFlight or the App Store is a different matter: that bundle
+identifier would need its own App Store Connect record, which this config does
+not create.
 
 ### Mac Apps
 
