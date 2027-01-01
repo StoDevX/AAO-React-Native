@@ -101,7 +101,11 @@ stdenvNoCC.mkDerivation {
       -force_load ${app-code}/libAllAboutAnything.a ${app-code.providerObjects}/*.o \
       ${toString libraries} "''${flags[@]}" -framework MapLibre \
       -Xlinker -force_load -Xlinker ${lib.head other-modules.RNSentry.frameworks}/Sentry.framework/Sentry \
+      -sectcreate __TEXT __entitlements ${app-resources}/entitlements \
       -o "$app/AllAboutAnything"
+
+    # A simulator reads these from the program, not from a signature.
+    grep -aq application-identifier "$app/AllAboutAnything"
 
     # CocoaPods leaves out what only a compiler reads, and the other processor.
     for framework in ${app-frameworks}/*.framework ${maplibre-framework}/*.framework; do

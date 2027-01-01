@@ -1,12 +1,12 @@
 # Writes what Xcode makes of the app's settings: its Info.plist and the resource
 # bundles its pods ask for.
 #
-#   ruby app-resources.rb <ios folder> <icons' Info.plist> <build-time project folder> <app>
+#   ruby app-resources.rb <ios folder> <icons' Info.plist> <build-time project folder> <app> <entitlements>
 require 'fileutils'
 require 'pathname'
 require 'xcodeproj'
 
-ios, icons, built_in, app = ARGV
+ios, icons, built_in, app, entitlements = ARGV
 
 # Fills in $(NAME) and ${NAME}, which must all be known
 def expand(value, settings)
@@ -46,6 +46,12 @@ info = expand(
 )
 info.merge!(Xcodeproj::Plist.read_from_path(icons), platform(chosen.fetch('IPHONEOS_DEPLOYMENT_TARGET')))
 Xcodeproj::Plist.write_to_path(info, File.join(app, 'Info.plist'))
+# Who the app is to iOS's services. Without it Spotlight files what the app
+# indexes under the program's name, where a search of the app finds nothing.
+Xcodeproj::Plist.write_to_path(
+  { 'application-identifier' => "#{chosen.fetch('DEVELOPMENT_TEAM')}.#{info.fetch('CFBundleIdentifier')}" },
+  entitlements,
+)
 
 Xcodeproj::Project.open(File.join(ios, 'Pods/Pods.xcodeproj')).native_targets.each do |bundle|
   next unless bundle.product_type == 'com.apple.product-type.bundle'
