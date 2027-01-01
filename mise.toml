@@ -355,9 +355,9 @@ run = "git ls-files -z '*.sh' | xargs -0 shellcheck"
 description = "Run zizmor on the GitHub Actions workflows"
 run = '''
 if test -n "${GH_TOKEN:-}${GITHUB_TOKEN:-}"; then
-  zizmor --no-progress .github/workflows
+  zizmor --no-progress .github/workflows .github/actions
 else
-  env -u GH_TOKEN -u GITHUB_TOKEN zizmor --offline --no-progress .github/workflows
+  env -u GH_TOKEN -u GITHUB_TOKEN zizmor --offline --no-progress .github/workflows .github/actions
 fi
 '''
 

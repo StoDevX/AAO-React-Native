@@ -12,6 +12,7 @@ import {
 	formatMatrix,
 	readTestDir,
 	sanitizeDurations,
+	skipClasses,
 	weigh,
 	weighMethods,
 } from './split-uitests.mjs'
@@ -388,6 +389,21 @@ describe('readTestDir', () => {
 			readTestDir(dir, {skipDirs: ['Chaos']}).map((file) => file.name),
 			['ChaosModuleTests.swift', 'ModuleATests.swift'],
 		)
+	})
+})
+
+describe('skipClasses', () => {
+	const classes = [
+		{className: 'ModuleATests', methods: ['testOne']},
+		{className: 'ModuleBTests', methods: ['testTwo']},
+	]
+
+	it('leaves out the classes named', () => {
+		assert.deepEqual(skipClasses(classes, ['ModuleBTests']), [classes[0]])
+	})
+
+	it('refuses a class that is not there, as a renamed one would run again', () => {
+		assert.throws(() => skipClasses(classes, ['ModuleOldTests']), /ModuleOldTests/u)
 	})
 })
 

@@ -1,6 +1,8 @@
-# Builds the iOS app on Linux with Nix, from a private cache on a tailnet. The
-# cache holds Apple's SDK, so nothing here goes to an artifact or GitHub's
-# cache. It is not a required check: the cache's machine may be offline.
+# Builds the iOS app on Linux with Nix, from a private cache on a tailnet, and
+# runs its UI tests there with x86sim. The cache holds Apple's SDK and the tests
+# need Apple's iOS, so only the app, its tests and their results go to an
+# artifact, and nothing to GitHub's cache. It is not a required check: the
+# cache's machine may be offline, and ios.yml runs the same tests on Macs.
 name: Nix
 
 on:
@@ -10,6 +12,10 @@ on:
 
 permissions:
   contents: read
+
+defaults:
+  run:
+    shell: bash # Fails when any part of a pipe does
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -37,60 +43,18 @@ jobs:
         with:
           persist-credentials: false
 
-      # The toolchain runs bubblewrap inside Nix's sandbox.
-      - name: Allow unprivileged user namespaces
-        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-
-      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
-
-      - name: Join the tailnet
-        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+      - name: Set up Nix with the private caches
+        uses: $/.github/actions/nix-caches
         with:
-          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
-          audience: ${{ secrets.TS_AUDIENCE }}
-          tags: tag:aao-ci
-          ping: ${{ secrets.CACHE_HOST }},${{ secrets.NAS_HOST }}
-          use-cache: 'false'
-          log-mode: quiet
-
-      # Nix's daemon does the downloading, so it needs the credentials.
-      - name: Add the caches
-        env:
-          CACHE_HOST: ${{ secrets.CACHE_HOST }}
-          CACHE_KEY_ID: ${{ secrets.CACHE_KEY_ID }}
-          CACHE_SECRET_KEY: ${{ secrets.CACHE_SECRET_KEY }}
-          CACHE_PUBLIC_KEYS: ${{ secrets.CACHE_PUBLIC_KEYS }}
-          NAS_HOST: ${{ secrets.NAS_HOST }}
-          NAS_HOST_KEY: ${{ secrets.NAS_HOST_KEY }}
-          NAS_SSH_KEY: ${{ secrets.NAS_SSH_KEY }}
-        run: |
-          umask 077
-          # Nix prints the key's "=" as "%3D", which GitHub's own masking misses.
-          echo "::add-mask::${NAS_HOST_KEY%%=*}"
-          printf '%s\n' "$NAS_SSH_KEY" | sudo tee /etc/nix/nas-ssh-key >/dev/null
-          printf 'AWS_ACCESS_KEY_ID=%s\nAWS_SECRET_ACCESS_KEY=%s\n' "$CACHE_KEY_ID" "$CACHE_SECRET_KEY" |
-            sudo tee /etc/nix/cache.env >/dev/null
-          sudo chmod 600 /etc/nix/nas-ssh-key /etc/nix/cache.env
-          sudo mkdir -p /etc/systemd/system/nix-daemon.service.d
-          printf '[Service]\nEnvironmentFile=/etc/nix/cache.env\n' |
-            sudo tee /etc/systemd/system/nix-daemon.service.d/cache.conf >/dev/null
-          sudo tee -a /etc/nix/nix.conf >/dev/null <<EOF
-          extra-substituters = s3://aao-nix?endpoint=https://$CACHE_HOST&region=garage&priority=45 ssh://svc-nixread@$NAS_HOST?ssh-key=/etc/nix/nas-ssh-key&base64-ssh-public-host-key=$NAS_HOST_KEY&priority=50
-          extra-trusted-public-keys = $CACHE_PUBLIC_KEYS
-          EOF
-          sudo chmod 644 /etc/nix/nix.conf
-          sudo systemctl daemon-reload
-          sudo systemctl restart nix-daemon
-
-      - name: Check that both caches answer
-        run: |
-          fail=0
-          sudo bash -c 'set -a; . /etc/nix/cache.env; exec "$0" store info --store "$1"' \
-            "$(command -v nix)" "$(sed -n 's/^extra-substituters = \([^ ]*\) .*/\1/p' /etc/nix/nix.conf)" ||
-            { echo '::error::The Garage cache did not answer'; fail=1; }
-          sudo "$(command -v nix)" store info --store "$(sed -n 's/^extra-substituters = [^ ]* //p' /etc/nix/nix.conf)" ||
-            { echo "::error::The NAS's Nix store did not answer"; fail=1; }
-          exit "$fail"
+          ts-oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          ts-audience: ${{ secrets.TS_AUDIENCE }}
+          cache-host: ${{ secrets.CACHE_HOST }}
+          cache-key-id: ${{ secrets.CACHE_KEY_ID }}
+          cache-secret-key: ${{ secrets.CACHE_SECRET_KEY }}
+          cache-public-keys: ${{ secrets.CACHE_PUBLIC_KEYS }}
+          nas-host: ${{ secrets.NAS_HOST }}
+          nas-host-key: ${{ secrets.NAS_HOST_KEY }}
+          nas-ssh-key: ${{ secrets.NAS_SSH_KEY }}
 
       # Leaves time in the job for the push.
       - name: Build
@@ -103,6 +67,28 @@ jobs:
           nix build .#ios.simulator-app --print-build-logs --keep-going \
             --option always-allow-substitutes false
           du -shL result
+
+      # A tar keeps the permissions and links that an artifact loses. The tests'
+      # debug symbols hold a file of Apple's SDK, and running them needs none.
+      - name: Pack the app
+        run: tar --create --dereference --zstd --exclude='*.dSYM' --file ios-app-linux.tar.zst --directory result .
+
+      - name: Check that it holds nothing of Apple's SDK
+        run: |
+          tar --list --zstd --file ios-app-linux.tar.zst >"$RUNNER_TEMP/packed"
+          if grep -E '/(XCT|XCUI)[^/]*|/Testing\.framework|\.(sdk|tbd|swiftinterface|swiftmodule)(/|$)' "$RUNNER_TEMP/packed"; then
+            echo '::error::These would put part of the SDK in a public artifact'
+            exit 1
+          fi
+
+      - name: Upload the app for the UI tests
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-app-linux
+          path: ios-app-linux.tar.zst
+          compression-level: 0
+          retention-days: 1
+          overwrite: true # When the job runs again
 
       # Also after a failed build, so the next run starts from what finished.
       # The build's own result stands, whatever happens here.
@@ -145,3 +131,219 @@ jobs:
       - name: Report disk use
         if: ${{ !cancelled() }}
         run: df -h /
+
+  uitest-plan:
+    name: Plan Linux UI Tests
+    if: >-
+      (github.event_name != 'pull_request' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+      !startsWith(github.head_ref, 'renovate/'))) &&
+      !contains(github.event.pull_request.labels.*.name, 'ci/skip-e2e')
+    runs-on: ubuntu-slim
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # Signs in to flakiness.io
+    outputs:
+      matrix: ${{ steps.split.outputs.matrix }}
+    steps:
+      # The full history, because the diff is taken against the merge base.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # The rule is ios.yml's, but for changes to this workflow. Anything that
+      # goes wrong here runs the tests.
+      - name: Decide whether the tests must run
+        id: gate
+        env:
+          RANGE: >-
+            ${{ github.event_name == 'pull_request'
+            && format('{0}...{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha)
+            || github.event_name == 'push' && format('{0}..{1}', github.event.before, github.sha)
+            || '' }}
+        run: |
+          needed=needed=true
+          if [ -n "$RANGE" ] &&
+            git -c core.quotePath=false diff --no-renames --name-only "$RANGE" >changed.txt &&
+            ! grep -E '^\.github/(workflows/nix\.yml|actions/nix-caches/)' changed.txt; then
+            needed=$(node scripts/uitests-needed.mjs changed.txt "$RANGE") || needed=needed=true
+          fi
+          echo "$needed" | tee -a "$GITHUB_OUTPUT"
+
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        if: steps.gate.outputs.needed != 'false'
+        with:
+          cache_key: mise-v2-${{ runner.os }}-${{ runner.arch }}-node-${{ hashFiles('mise.lock') }}
+          install_args: node
+
+      # These tune the split, no more: without them every test weighs the same.
+      - name: Install the flakiness CLI
+        id: flakiness
+        if: steps.gate.outputs.needed != 'false'
+        continue-on-error: true
+        timeout-minutes: 2
+        run: mise install npm:flakiness
+
+      - name: Fetch predicted durations from flakiness.io
+        if: steps.flakiness.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 3
+        run: node scripts/fetch-uitest-durations.mjs --test-dir uitests --durations uitest-durations.json --flakiness "$(mise where npm:flakiness)"
+
+      # The Macs run what is left out: the chaos canaries, which test the chaos
+      # tool, and Siri's questions, as Nix builds the app without the
+      # Metadata.appintents that tells iOS what it can ask.
+      - name: Split tests across shards
+        id: split
+        if: steps.gate.outputs.needed != 'false'
+        run: |
+          matrix=$(node scripts/split-uitests.mjs --test-dir uitests --shards 4 --granularity method --durations uitest-durations.json --skip-dir Chaos --skip-class CampusAnswersIntentTests)
+          echo "matrix=$matrix" >>"$GITHUB_OUTPUT"
+
+  # Starts beside the build, not after it: getting iOS ready takes longer.
+  uitest:
+    name: Linux UI Tests (${{ matrix.shard }})
+    needs: [uitest-plan]
+    if: needs.uitest-plan.outputs.matrix != ''
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.uitest-plan.outputs.matrix) }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 75
+    environment: nix-cache-read
+    permissions:
+      actions: read # Watches for the build's artifact
+      contents: read
+      id-token: write # Proves this run's identity to Tailscale
+    env:
+      # The tag of the image, and x86sim's name for the runtime
+      IOS: ios-27.2-24B8117-arm64
+      X86SIM_NO_AUTO_AOT: '1'
+      X86SIM_MAX_LOAD: '0' # It refuses to start a phone on a busy machine.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Nix with the private caches
+        uses: $/.github/actions/nix-caches
+        with:
+          ts-oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          ts-audience: ${{ secrets.TS_AUDIENCE }}
+          cache-host: ${{ secrets.CACHE_HOST }}
+          cache-key-id: ${{ secrets.CACHE_KEY_ID }}
+          cache-secret-key: ${{ secrets.CACHE_SECRET_KEY }}
+          cache-public-keys: ${{ secrets.CACHE_PUBLIC_KEYS }}
+          nas-host: ${{ secrets.NAS_HOST }}
+          nas-host-key: ${{ secrets.NAS_HOST_KEY }}
+          nas-ssh-key: ${{ secrets.NAS_SSH_KEY }}
+
+      # The caches have it too, but a large file is quicker from GitHub.
+      - name: Get x86sim itself
+        run: |
+          nix store prefetch-file --expected-hash "$(nix eval --raw .#ios.x86sim-appimage.outputHash)" \
+            "$(nix eval --raw .#ios.x86sim-appimage.url)"
+
+      - name: Get x86sim and the test runner
+        run: |
+          nix build .#ios.run-uitests-on --out-link "$RUNNER_TEMP/uitests" --print-build-logs
+          nix build .#ios.x86sim-cli --out-link "$RUNNER_TEMP/x86sim" --print-build-logs
+
+      # The tests need neither, and x86sim's logs are public here.
+      - name: Leave the tailnet and drop its keys
+        run: |
+          sudo tailscale logout
+          sudo rm -f /etc/nix/nas-ssh-key /etc/nix/cache.env
+
+      - uses: oras-project/setup-oras@7aaaa39a92a58d993bf61fb110ec1fe52ce4b965 # v2.0.5
+
+      # iOS already unpacked, as one compressed disk image. It is Apple's
+      # software, so its package is private.
+      - name: Get iOS
+        timeout-minutes: 20
+        env:
+          IMAGE_TOKEN: ${{ secrets.IOS_IMAGE_TOKEN }}
+        run: |
+          oras login ghcr.io -u hawkrives --password-stdin <<<"$IMAGE_TOKEN"
+          oras pull --no-tty -o "$RUNNER_TEMP" "ghcr.io/hawkrives/ios-simulator:$IOS"
+          oras logout ghcr.io
+
+      # x86sim writes among iOS's own files, so a writable layer goes on top.
+      - name: Mount iOS
+        run: |
+          runtime=~/.local/share/x86sim/runtimes/$IOS
+          mkdir -p "$runtime" "$RUNNER_TEMP"/overlay/{lower,upper,work}
+          sudo mount -t squashfs -o loop,ro "$RUNNER_TEMP/$IOS.sqfs" "$RUNNER_TEMP/overlay/lower"
+          sudo mount -t overlay ios -o "lowerdir=$RUNNER_TEMP/overlay/lower,upperdir=$RUNNER_TEMP/overlay/upper,workdir=$RUNNER_TEMP/overlay/work" "$runtime"
+
+      # The result fits one model of CPU, and GitHub's runners have several.
+      - name: Translate iOS for this CPU
+        timeout-minutes: 20
+        run: |
+          "$RUNNER_TEMP/x86sim/bin/x86sim" aot update </dev/null 2>&1 | tr '\r' '\n' | tail -5
+
+      # A phone's first start is the slow one.
+      - name: Make a phone and start it once
+        timeout-minutes: 20
+        run: |
+          x86sim=$RUNNER_TEMP/x86sim/bin/x86sim
+          "$x86sim" device create --model "iPhone 17 Pro" aao </dev/null
+          "$x86sim" gpu aao set cpu </dev/null
+          "$x86sim" fidelity aao fast </dev/null
+          cat >"$RUNNER_TEMP/first-start" <<'END'
+          #!/usr/bin/env bash
+          # The phone ends with the sandbox it was started in.
+          set -e
+          run() { "$APPDIR/AppRun" "$@" </dev/null; }
+          trap 'run stop aao || true' EXIT
+          run start aao --wait 120
+          run --phone aao wait home 900
+          END
+          chmod +x "$RUNNER_TEMP/first-start"
+          X86SIM_EXEC=$RUNNER_TEMP/first-start "$x86sim"
+
+      # A build from nothing takes far longer than this waits; run these again
+      # once it is done.
+      - name: Wait for the app
+        timeout-minutes: 30
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          jobs="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs"
+          until gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n ios-app-linux -D "$RUNNER_TEMP/app" 2>/dev/null; do
+            built=$(gh api "$jobs" --jq '.jobs[] | select(.name == "Simulator App") | .conclusion // ""' || true)
+            case $built in failure | cancelled | timed_out) echo "::error::The build ended: $built"; exit 1 ;; esac
+            sleep 10
+          done
+          mkdir "$RUNNER_TEMP/products"
+          tar --extract --zstd --file "$RUNNER_TEMP/app/ios-app-linux.tar.zst" --directory "$RUNNER_TEMP/products"
+
+      - name: Run the tests
+        timeout-minutes: 45
+        env:
+          TESTS: ${{ matrix.tests }}
+        run: |
+          read -ra tests <<<"${TESTS//-only-testing:AllAboutAnythingUITests\//}"
+          UITEST_APP=$RUNNER_TEMP/products "$RUNNER_TEMP/uitests/bin/run-uitests" "${tests[@]}"
+
+      - name: Report
+        if: ${{ !cancelled() }}
+        run: |
+          df -h /
+          sudo dmesg | grep -i 'killed process' || echo 'Nothing was killed for lack of memory'
+          for f in logs/x86sim/*/junit.xml; do
+            grep -oE '<(testsuite|testcase|failure) [^>]*>' "$f" || true
+          done
+
+      # Screenshots and logs of the app, x86sim and the tests
+      - name: Upload the results of a failure
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-uitest-results-${{ matrix.shard }}
+          path: logs/x86sim/
+          if-no-files-found: ignore
+          retention-days: 7
+          overwrite: true

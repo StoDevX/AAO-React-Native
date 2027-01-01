@@ -1,0 +1,77 @@
+name: Nix with the private caches
+description: >-
+  Installs Nix, joins the tailnet and adds the caches there. The job needs
+  `id-token: write` and one of the nix-cache environments, whose secrets these
+  inputs are.
+
+inputs:
+  ts-oauth-client-id: {description: The secret TS_OAUTH_CLIENT_ID, required: true}
+  ts-audience: {description: The secret TS_AUDIENCE, required: true}
+  cache-host: {description: The secret CACHE_HOST, required: true}
+  cache-key-id: {description: The secret CACHE_KEY_ID, required: true}
+  cache-secret-key: {description: The secret CACHE_SECRET_KEY, required: true}
+  cache-public-keys: {description: The secret CACHE_PUBLIC_KEYS, required: true}
+  nas-host: {description: The secret NAS_HOST, required: true}
+  nas-host-key: {description: The secret NAS_HOST_KEY, required: true}
+  nas-ssh-key: {description: The secret NAS_SSH_KEY, required: true}
+
+runs:
+  using: composite
+  steps:
+    # The toolchain runs bubblewrap inside Nix's sandbox.
+    - name: Allow unprivileged user namespaces
+      shell: bash
+      run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+    - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+
+    - name: Join the tailnet
+      uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+      with:
+        oauth-client-id: ${{ inputs.ts-oauth-client-id }}
+        audience: ${{ inputs.ts-audience }}
+        tags: tag:aao-ci
+        ping: ${{ inputs.cache-host }},${{ inputs.nas-host }}
+        use-cache: 'false'
+        log-mode: quiet
+
+    # Nix's daemon does the downloading, so it needs the credentials.
+    - name: Add the caches
+      env:
+        CACHE_HOST: ${{ inputs.cache-host }}
+        CACHE_KEY_ID: ${{ inputs.cache-key-id }}
+        CACHE_SECRET_KEY: ${{ inputs.cache-secret-key }}
+        CACHE_PUBLIC_KEYS: ${{ inputs.cache-public-keys }}
+        NAS_HOST: ${{ inputs.nas-host }}
+        NAS_HOST_KEY: ${{ inputs.nas-host-key }}
+        NAS_SSH_KEY: ${{ inputs.nas-ssh-key }}
+      shell: bash
+      run: |
+        umask 077
+        # Nix prints the key's "=" as "%3D", which GitHub's own masking misses.
+        echo "::add-mask::${NAS_HOST_KEY%%=*}"
+        printf '%s\n' "$NAS_SSH_KEY" | sudo tee /etc/nix/nas-ssh-key >/dev/null
+        printf 'AWS_ACCESS_KEY_ID=%s\nAWS_SECRET_ACCESS_KEY=%s\n' "$CACHE_KEY_ID" "$CACHE_SECRET_KEY" |
+          sudo tee /etc/nix/cache.env >/dev/null
+        sudo chmod 600 /etc/nix/nas-ssh-key /etc/nix/cache.env
+        sudo mkdir -p /etc/systemd/system/nix-daemon.service.d
+        printf '[Service]\nEnvironmentFile=/etc/nix/cache.env\n' |
+          sudo tee /etc/systemd/system/nix-daemon.service.d/cache.conf >/dev/null
+        sudo tee -a /etc/nix/nix.conf >/dev/null <<EOF
+        extra-substituters = s3://aao-nix?endpoint=https://$CACHE_HOST&region=garage&priority=45 ssh://svc-nixread@$NAS_HOST?ssh-key=/etc/nix/nas-ssh-key&base64-ssh-public-host-key=$NAS_HOST_KEY&priority=50
+        extra-trusted-public-keys = $CACHE_PUBLIC_KEYS
+        EOF
+        sudo chmod 644 /etc/nix/nix.conf
+        sudo systemctl daemon-reload
+        sudo systemctl restart nix-daemon
+
+    - name: Check that both caches answer
+      shell: bash
+      run: |
+        fail=0
+        sudo bash -c 'set -a; . /etc/nix/cache.env; exec "$0" store info --store "$1"' \
+          "$(command -v nix)" "$(sed -n 's/^extra-substituters = \([^ ]*\) .*/\1/p' /etc/nix/nix.conf)" ||
+          { echo '::error::The Garage cache did not answer'; fail=1; }
+        sudo "$(command -v nix)" store info --store "$(sed -n 's/^extra-substituters = [^ ]* //p' /etc/nix/nix.conf)" ||
+          { echo "::error::The NAS's Nix store did not answer"; fail=1; }
+        exit "$fail"
