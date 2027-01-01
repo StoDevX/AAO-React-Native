@@ -87,6 +87,43 @@ describe('buildX86simReport', () => {
 		])
 	})
 
+	it('gives a retried test an attempt for each time it ran', () => {
+		const failure = {
+			file: '/build/source/uitests/ModuleNewsTests.swift',
+			line: 21,
+			message: 'not yet',
+		}
+		const flaky = test('testFlaky', 'passed', {
+			failures: [failure],
+			iterations: [
+				{iteration: 1, result: 'failed', duration: 2, failures: [failure], started: 1000},
+				{iteration: 2, result: 'passed', duration: 1, failures: [], started: 1002},
+			],
+			activities: [
+				activity('Set Up', 1000.25, 1000.5, [], 'first'),
+				activity('Set Up', 1002.25, 1002.5, [], 'second'),
+			],
+			attachments: [
+				{name: 'Failure', path: '/out/a.png', type: 'public.png', time: 1000.4, activity: 'first'},
+			],
+		})
+		const report = build(results(flaky), {screenshotIds: new Map([['/out/a.png', 'abc']])})
+		const {attempts} = report.suites[0].tests[0]
+		assert.deepEqual(
+			attempts.map(({status, startTimestamp, duration}) => [status, startTimestamp, duration]),
+			[
+				['failed', 1000250, 2000],
+				['passed', 1002250, 1000],
+			],
+		)
+		assert.deepEqual(
+			attempts.map(({errors = []}) => errors.map(({message}) => message)),
+			[['not yet'], []],
+		)
+		assert.equal(attempts[0].steps[0].attachments[0].id, 'abc')
+		assert.equal(attempts[1].steps.length, 1)
+	})
+
 	it('reports a skipped test and an expected failure as expected', () => {
 		const [suite] = build(
 			results(

@@ -73,6 +73,22 @@ function toActivities(activities = []) {
 	}))
 }
 
+/** Which attempt something happened in, counted from 1: the last begun by then. */
+function attemptAt(attempts, time) {
+	return Math.max(1, attempts.filter(({started}) => started <= time).length)
+}
+
+/** The bundle's node for one attempt at a test that was retried. */
+function toRepetition(attempt, index) {
+	return {
+		name: `Attempt ${index + 1}`,
+		nodeType: 'Repetition',
+		result: RESULTS[attempt.result],
+		durationInSeconds: attempt.duration,
+		children: toChildren(attempt),
+	}
+}
+
 /**
  * Build the report for one shard, or null when no test ran.
  *
@@ -89,6 +105,9 @@ export function buildX86simReport(results, options) {
 		const className = test.class.split('.').at(-1)
 		const name = `${test.name}()`
 		const nodeIdentifier = `${className}/${name}`
+		// Every test lists its attempts; one that was not retried has a single one.
+		const retried = (test.iterations ?? []).length > 1
+		const attempts = retried ? test.iterations : [test]
 		classes.set(className, [
 			...(classes.get(className) ?? []),
 			{
@@ -97,16 +116,23 @@ export function buildX86simReport(results, options) {
 				nodeType: 'Test Case',
 				result: RESULTS[test.result],
 				durationInSeconds: test.duration,
-				children: toChildren(test),
+				children: retried ? attempts.map(toRepetition) : toChildren(test),
 			},
 		])
-		activities.set(nodeIdentifier, [toActivities(test.activities)])
+		activities.set(
+			nodeIdentifier,
+			attempts.map((_, index) =>
+				toActivities(
+					(test.activities ?? []).filter(({start}) => attemptAt(attempts, start) === index + 1),
+				),
+			),
+		)
 		screenshots.set(
 			nodeIdentifier,
 			screenshotsOf(test)
 				.filter((shot) => screenshotIds.has(shot.path))
 				.map((shot) => ({
-					repetition: 1,
+					repetition: attemptAt(attempts, shot.time),
 					timestamp: shot.activity,
 					name: shot.name,
 					contentType: IMAGE_TYPES[shot.type],

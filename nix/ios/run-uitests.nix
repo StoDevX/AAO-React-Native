@@ -1,5 +1,6 @@
 # `run-uitests [suite[/test]...]` runs the UI tests on one of x86sim's phones,
 # or all but the chaos tests if none is named. It starts the phone and stops it afterwards.
+# With UITEST_RETRY set, a test that fails is run again, as it is on the Macs.
 {
   lib,
   coreutils,
@@ -82,7 +83,7 @@ let
       # takes over an hour.
       TEST_RUNNER_CI=true X86SIM_XCTEST_PLATFORMS="$WORK/Platforms" x86sim test "$PHONE" \
         --xctestrun "$WORK"/app/*.xctestrun --platform "$WORK/Platforms" \
-        "''${only[@]}" --no-screen-recording --timeout 14400 --out "$OUT"
+        "''${only[@]}" ''${UITEST_RETRY:+--retry-tests-on-failure} --no-screen-recording --timeout 14400 --out "$OUT"
     '';
   };
 in

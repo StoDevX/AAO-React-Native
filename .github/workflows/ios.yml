@@ -29,6 +29,23 @@ env:
   MISE_RUBY_COMPILE: 'false'
 
 jobs:
+  # A pull request's tests run on Linux first, and the Macs run them only when
+  # Linux has no verdict. Everywhere else the Macs always do, so whatever only
+  # a Mac can find shows on master. A fork gets no secrets, so it goes straight
+  # to the Macs.
+  linux:
+    name: Linux
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    uses: $/.github/workflows/nix.yml
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+      pull-requests: write
+    secrets: inherit # zizmor: ignore[secrets-inherit] -- its secrets belong to an environment, which a caller cannot pass by name
+
   ios-bundle:
     name: iOS Bundle
     runs-on: ubuntu-26.04
@@ -215,7 +232,7 @@ jobs:
 
   ios-build:
     name: Build for iOS
-    needs: [ios-cache-check, uitest-gate]
+    needs: [ios-cache-check, uitest-gate, linux]
     runs-on: xcode-27
     # The UI tests are all that uses this build, so a change that cannot affect
     # them needs none, whether or not master has cached an app to reuse. A cache
@@ -223,9 +240,10 @@ jobs:
     # builds, or by the nightly run, which always does.
     #
     # !cancelled() lets this build when the gate failed: only an explicit
-    # "false" skips, as for uitest-plan below.
+    # "false" skips, as for uitest-plan below. So does a verdict from Linux.
     if: |
       !cancelled() &&
+      !contains(fromJSON('["passed", "failed"]'), needs.linux.outputs.verdict) &&
       needs.ios-cache-check.result == 'success' &&
       needs.ios-cache-check.outputs.cache-matched-key == '' &&
       needs.uitest-gate.outputs.needed != 'false'
@@ -502,13 +520,16 @@ jobs:
       contents: read
       id-token: write
     runs-on: ubuntu-slim
-    needs: [uitest-gate]
+    needs: [uitest-gate, linux]
     # Anything other than an explicit "false" from the gate means run it --
     # empty (the gate died before it could answer) defaults to needed, same
     # as 'true' does. !cancelled(), because without a status function GitHub
     # adds success(), which would skip this whenever the gate failed.
+    #
+    # A verdict from Linux skips this too, and the shards with it.
     if: |
       !cancelled() &&
+      !contains(fromJSON('["passed", "failed"]'), needs.linux.outputs.verdict) &&
       needs.uitest-gate.outputs.needed != 'false' &&
       !contains(github.event.pull_request.labels.*.name, 'ci/skip-e2e')
     outputs:
@@ -1028,7 +1049,11 @@ jobs:
   # (the bundle, the cache check, the build, the plan, a shard) turns this red
   # even though it skips the shards after it. What stays green is a skip nobody
   # failed to cause: the gate found nothing to test, the `ci/skip-e2e` label is
-  # on, or a cache hit skipped the build.
+  # on, a cache hit skipped the build, or Linux has a verdict.
+  #
+  # That verdict decides when there is one. Without one, whatever went wrong on
+  # Linux does not count, as the Macs then ran the tests. The exception is a run
+  # cancelled while Linux was at work, which tested nothing anywhere.
   #
   # Only `success` and `skipped` count as good, so a result not listed here
   # fails too. GitHub reports `abandoned`, for one, when it never finds a runner
@@ -1040,7 +1065,7 @@ jobs:
   # caused. A run cancelled with nothing newer behind it still fails.
   uitest-conclusion:
     name: UITest Conclusion
-    needs: [uitest-gate, uitest-plan, ios-build, ios-bundle, ios-cache-check, ios-uitest]
+    needs: [linux, uitest-gate, uitest-plan, ios-build, ios-bundle, ios-cache-check, ios-uitest]
     runs-on: ubuntu-slim
     if: always()
     permissions:
@@ -1053,12 +1078,21 @@ jobs:
           echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
 
       - name: Fail unless every job succeeded or was skipped
+        id: conclude
         env:
           GH_TOKEN: ${{ github.token }}
           RESULTS: ${{ toJSON(needs) }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          bad=$(echo "$RESULTS" | jq -r '[.[].result] - ["success", "skipped"] | unique | join(", ")')
+          verdict=$(echo "$RESULTS" | jq -r '.linux.outputs.verdict // "none"')
+          echo "Linux's verdict: $verdict"
+          if [ "$verdict" = failed ]; then
+            echo "A UI test failed on Linux; see the Linux UI Tests jobs." >&2
+            exit 1
+          fi
+          bad=$(echo "$RESULTS" | jq -r '
+            if .linux.result == "cancelled" and .["ios-uitest"].result != "success" then . else del(.linux) end
+            | [.[].result] - ["success", "skipped"] | unique | join(", ")')
           if [ -z "$bad" ]; then
             exit 0
           fi
