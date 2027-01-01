@@ -47,14 +47,17 @@ function findMenuIndex(dayparts: DayPartMenuType[], now: Moment): number {
 	}
 
 	// Otherwise, we make ourselves a list of {starttime, endtime} pairs so we
-	// can query times relative to `now`. Also make sure to set dayOfYear to
-	// `now`, so that we don't have our days wandering all over the place.
+	// can query times relative to `now`. They parse as times today, so move
+	// them to the day of `now`; the year first, as it decides which day a
+	// dayOfYear is.
 	// Both spellings of the hour: BonApp pads it ("07:15") while our own
 	// fallback menus do not ("0:00"), and strict parsing accepts a format
 	// only for the spelling it names.
+	const onDayOfNow = (time: string) =>
+		moment.tz(time, TIME_FORMATS, true, timezone()).year(now.year()).dayOfYear(now.dayOfYear())
 	const times = dayparts.map(({starttime, endtime}) => ({
-		start: moment.tz(starttime, TIME_FORMATS, true, timezone()).dayOfYear(now.dayOfYear()),
-		end: moment.tz(endtime, TIME_FORMATS, true, timezone()).dayOfYear(now.dayOfYear()),
+		start: onDayOfNow(starttime),
+		end: onDayOfNow(endtime),
 	}))
 
 	// A meal's end is the minute it stops being served, so where one meal's end
