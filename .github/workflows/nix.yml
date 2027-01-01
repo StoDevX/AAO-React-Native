@@ -25,12 +25,10 @@ concurrency:
 jobs:
   simulator-app:
     name: Simulator App
-    # A fork gets no secrets. Renovate's branches fail until someone runs
-    # `mise run update-nix` on them.
+    # A fork gets no secrets.
     if: >-
       github.event_name != 'pull_request' ||
-      (github.event.pull_request.head.repo.full_name == github.repository &&
-      !startsWith(github.head_ref, 'renovate/'))
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-26.04
     timeout-minutes: 350
     # Only master may use nix-cache-write, whose key can push.
@@ -136,8 +134,7 @@ jobs:
     name: Plan Linux UI Tests
     if: >-
       (github.event_name != 'pull_request' ||
-      (github.event.pull_request.head.repo.full_name == github.repository &&
-      !startsWith(github.head_ref, 'renovate/'))) &&
+      github.event.pull_request.head.repo.full_name == github.repository) &&
       !contains(github.event.pull_request.labels.*.name, 'ci/skip-e2e')
     runs-on: ubuntu-slim
     timeout-minutes: 15

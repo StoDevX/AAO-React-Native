@@ -332,7 +332,7 @@ finished parts from a private cache:
 | --- | --- | --- |
 | Push to `master`, or started by hand there | yes | yes |
 | Pull request from a branch here, or started by hand on one | yes | no |
-| Pull request from a fork or from Renovate | skipped | |
+| Pull request from a fork | skipped | |
 
 When a change can reach the UI tests, the workflow also runs them on that app
 with x86sim, on four of GitHub's Linux runners. The Macs' run decides whether a
@@ -711,7 +711,7 @@ The Release workflow turns those into a "Version Packages" pull request, and a
 
 **Before committing:** Always run `mise run agent:pre-commit` before committing any changes. This formats code with oxfmt, runs oxlint, shellcheck and zizmor, checks TypeScript types, runs every test (the Claude Code mod's too, where hooks are allowed), and checks that every module's `@frogpond` dependencies and the lockfile match its package.json. Do not commit if any step fails.
 
-**Dependency upgrades:** Whenever you upgrade a dependency whose version is mentioned in this file (e.g., React Native, Expo Router, Zustand, React Query), update the version reference here as part of the same change. Stale version references in this file mislead future sessions about the project's current state. After any change to `pnpm-lock.yaml`, `mise.lock` or `ios_scripts/Package.resolved`, also run `mise run update-nix` and commit what it changes. It needs Nix; without it, say in the pull request that it still has to be run. The Nix workflow's build fails if one of the app's own hashes is out of date, but it does not notice those of the developer tools, is not a required check, and skips Renovate's branches.
+**Dependency upgrades:** Whenever you upgrade a dependency whose version is mentioned in this file (e.g., React Native, Expo Router, Zustand, React Query), update the version reference here as part of the same change. Stale version references in this file mislead future sessions about the project's current state. After any change to `pnpm-lock.yaml`, `mise.lock` or `ios_scripts/Package.resolved`, also run `mise run update-nix` and commit what it changes. It needs Nix; without it, say in the pull request that it still has to be run. The Nix workflow's build fails if one of the app's own hashes is out of date, but it does not notice those of the developer tools, and is not a required check. On Renovate's branches the Renovate Nix workflow (`.github/workflows/renovate-nix.yml`) does this by itself.
 
 **Xcode upgrades:** `mise run add-xcode <version>` adds an Xcode for the Nix build to `nix/xcode.json`. Try it with `nix build '.#ios-with-xcode."<version>".simulator-app'`, then make it the `default` there. CI names its own Xcode, as `xcode_version` in `.github/workflows/`, so move the two together.
 
