@@ -211,8 +211,8 @@ was there:
   on a Customer build".
 - **linkd, and Spotlight's services, running.** `ios_scripts/simslim.json`
   keeps them. Without linkd the app's intents are never registered: "<bundle
-  id> is not present". The app Nix builds fails the same way, for want of its
-  `Metadata.appintents`, so the UI tests on Linux leave this class out.
+  id> is not present". An app without its `Metadata.appintents` fails
+  the same way; `nix/ios/app-intents.nix` makes the Nix build's.
 - **Data on disk before iOS starts the app.** iOS launches the app for an
   intent with no launch arguments, so `--uitesting` and `--campus` are gone. A
   test first launches the app with `--sync-campus-answers`, which has

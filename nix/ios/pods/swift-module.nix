@@ -109,6 +109,9 @@ in
   implicitImports ? [ ],
   # Other modules it imports, as this function gives them
   uses ? [ ],
+  # Protocols whose conformers' constants to write down, one .swiftconstvalues a
+  # file, for a tool that reads them instead of the code
+  constantsOf ? [ ],
 }:
 let
   own = {
@@ -119,6 +122,7 @@ let
     };
   };
   mixed = spec != null;
+  protocols = builtins.toFile "protocols.json" (builtins.toJSON constantsOf);
   searches =
     map (framework: "-F${framework}") frameworks
     ++ lib.optional (generate != null) "-I${codegen generate}";
@@ -180,7 +184,11 @@ stdenvNoCC.mkDerivation {
       } \
       ${lib.concatMapStringsSep " " (search: "-Xcc ${search}") searches} \
       ${lib.concatMapStringsSep " " (framework: "-F ${framework}") frameworks} \
-      ${podFlags} ${lib.optionalString mixed "-import-underlying-module $swiftSettings"} \
+      ${podFlags} ${lib.optionalString mixed "-import-underlying-module $swiftSettings"}${
+        lib.optionalString (
+          constantsOf != [ ]
+        ) " -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend ${protocols}"
+      } \
       -emit-objc-header -emit-objc-header-path ${name}-Swift.h \
       -enable-batch-mode -j "$NIX_BUILD_CORES" @../sources
     ${lib.optionalString mixed ''
@@ -206,7 +214,9 @@ stdenvNoCC.mkDerivation {
   '';
   installPhase = ''
     mkdir -p $out/${name}.swiftmodule
-    cp lib${name}.a ${name}-Swift.h $out/
+    cp lib${name}.a ${name}-Swift.h $out/${
+      lib.optionalString (constantsOf != [ ]) "\n    install -Dm644 -t $out/constants *.swiftconstvalues"
+    }
     for kind in swiftmodule swiftdoc; do
       cp ${name}.$kind $out/${name}.swiftmodule/arm64-apple-ios-simulator.$kind
     done

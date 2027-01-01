@@ -6,6 +6,7 @@
   stdenvNoCC,
   app-code,
   app-frameworks,
+  app-intents,
   app-resources,
   expo-modules,
   icons,
@@ -115,7 +116,7 @@ stdenvNoCC.mkDerivation {
       fi
     done
 
-    cp -r ${icons}/app/. ${launch-screen}/. ${app-resources}/app/. "$app/"
+    cp -r ${icons}/app/. ${launch-screen}/. ${app-resources}/app/. ${app-intents}/. "$app/"
     printf 'APPL????' >"$app/PkgInfo"
     chmod -R u+w "$app"
     cp -r ${package-resources}/. "$app/"
