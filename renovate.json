@@ -9,6 +9,7 @@
     "security:minimumReleaseAgeNpm",
     ":semanticCommitsDisabled"
   ],
+  "gitIgnoredAuthors": ["41898282+github-actions[bot]@users.noreply.github.com"],
   "packageRules": [
     {
       "description": "require manual approval for new minor OR major versions of these packages",

@@ -1,0 +1,99 @@
+# Renovate moves the lockfiles but cannot work out the hashes Nix keeps of what
+# they name, so this runs `mise run update-nix` on its branches and commits the
+# result.
+#
+# It pushes with a deploy key because GitHub starts no workflows for a push made
+# with a workflow's own token, and the required checks have to run on the new
+# commit. renovate.json ignores the commit's author, so Renovate goes on
+# updating the branch; this then runs again.
+name: Renovate Nix
+
+on:
+  push:
+    branches: ['renovate/**']
+    paths: [pnpm-lock.yaml, mise.lock, ios_scripts/Package.resolved]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash # Fails when any part of a pipe does
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Runs what Renovate just updated, so it gets no secrets.
+  hashes:
+    name: Work out the hashes
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    outputs:
+      changed: ${{ steps.update.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          cache_key: mise-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.lock') }}
+
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+
+      - name: Update the hashes
+        id: update
+        run: |
+          mise run update-nix
+          git diff --stat
+          git diff --binary -- nix >"$RUNNER_TEMP/nix.patch"
+          [ ! -s "$RUNNER_TEMP/nix.patch" ] || echo changed=true >>"$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.update.outputs.changed
+        with:
+          name: nix-hashes
+          path: ${{ runner.temp }}/nix.patch
+          retention-days: 1
+
+  # Holds the key, so it runs nothing from the branch.
+  commit:
+    name: Commit the hashes
+    needs: hashes
+    if: needs.hashes.outputs.changed
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    environment: renovate-nix # Only for renovate/** branches
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nix-hashes
+          path: ${{ runner.temp }}
+
+      # Takes changes to the three places update-nix writes, and to nothing else.
+      - name: Commit
+        run: |
+          git apply --index --include=nix/pins.json --include=nix/ios/locks/app.json \
+            --include='nix/ios/pods/codegen/*.json' "$RUNNER_TEMP/nix.patch"
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "Update Nix's hashes from the lockfiles"
+
+      # Refused if the branch has moved on, in which case this has started again.
+      - name: Push
+        env:
+          DEPLOY_KEY: ${{ secrets.RENOVATE_NIX_DEPLOY_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (umask 077; printf '%s\n' "$DEPLOY_KEY" >"$RUNNER_TEMP/key")
+          gh api meta --jq '.ssh_keys[] | "github.com " + .' >"$RUNNER_TEMP/known_hosts"
+          export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts"
+          git push "git@github.com:$GITHUB_REPOSITORY.git" "HEAD:$GITHUB_REF"
