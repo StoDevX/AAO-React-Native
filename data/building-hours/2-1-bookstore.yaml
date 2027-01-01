@@ -29,3 +29,16 @@ breakSchedule:
     - title: Hours
       hours:
         - {days: [Mo, Tu, We, Th], from: '10:00am', to: '3:00pm'}
+  # https://wp.stolaf.edu/current-students/breaks/ gives January 4–February 5.
+  # https://stolaf.bncollege.com/ lists weekdays only (both checked 2027-01-01 UTC).
+  januaryTerm:
+    - title: Hours
+      hours:
+        - {days: [Mo, Tu, We, Th, Fr], from: '10:00am', to: '3:00pm'}
+  interimFirstWeekend:
+    - {title: Hours, isPhysicallyOpen: false, hours: [], notes: Closed}
+  # Reuse the February 1–5 dates only. The bookstore has its own hours.
+  interimHealthClosure:
+    - title: Hours
+      hours:
+        - {days: [Mo, Tu, We, Th, Fr], from: '10:00am', to: '3:00pm'}

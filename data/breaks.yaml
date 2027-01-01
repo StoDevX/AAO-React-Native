@@ -87,6 +87,11 @@ breaks:
   winterLastDay:
     name: Last day of Winter Break
     date: '2027-01-03'
+  # https://wp.stolaf.edu/current-students/breaks/ (Bookstore, checked 2027-01-01 UTC)
+  januaryTerm:
+    name: January Term
+    start: '2027-01-04'
+    end: '2027-01-29'
   # https://wp.stolaf.edu/current-students/breaks/ (checked 2026-12-27)
   mlkDay:
     name: Martin Luther King Jr. Day
@@ -98,6 +103,10 @@ breaks:
     name: January Term Break
     start: '2027-01-30'
     end: '2027-02-09'
+  interimFirstWeekend:
+    name: First weekend of January Term Break
+    start: '2027-01-30'
+    end: '2027-01-31'
   interimCounselingClosure:
     name: Counseling Center January Term Break closure
     start: '2027-02-01'
