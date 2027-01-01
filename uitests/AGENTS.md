@@ -203,7 +203,7 @@ run. The recorder writes nothing if a test fails, but a skip does not stop it.
 
 `CampusAnswersIntentTests.swift` runs the App Intents through Apple's
 `AppIntentsTesting`, which has iOS itself resolve an entity, run an intent or
-search Spotlight. Three things it needs, each of which failed a run before it
+search Spotlight. Four things it needs, each of which failed a run before it
 was there:
 
 - **A signed test runner.** The build is signed ad hoc (`CODE_SIGN_IDENTITY=-`).
@@ -211,8 +211,11 @@ was there:
   on a Customer build".
 - **linkd, and Spotlight's services, running.** `ios_scripts/simslim.json`
   keeps them. Without linkd the app's intents are never registered: "<bundle
-  id> is not present". The app Nix builds fails the same way, for want of its
-  `Metadata.appintents`, so the UI tests on Linux leave this class out.
+  id> is not present". An app without its `Metadata.appintents` fails
+  the same way; `nix/ios/app-intents.nix` makes the Nix build's.
+- **An `application-identifier` in the app.** Xcode links it in, and so does
+  `nix/ios/app.nix`. Without it Spotlight files what the app indexes under the
+  program's name, and searching the app finds nothing.
 - **Data on disk before iOS starts the app.** iOS launches the app for an
   intent with no launch arguments, so `--uitesting` and `--campus` are gone. A
   test first launches the app with `--sync-campus-answers`, which has

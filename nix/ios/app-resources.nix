@@ -37,7 +37,7 @@ stdenvNoCC.mkDerivation {
 
     cp ${project}/ios/AllAboutAnything/PrivacyInfo.xcprivacy ${project}/ios/AllAboutAnything/Supporting/Expo.plist "$app/"
     GEM_HOME=${cocoapods}/gems GEM_PATH=${cocoapods}/gems compiler-env ${cocoapods}/ruby/bin/ruby \
-      ${./app-resources.rb} ${project}/ios ${icons}/Info.plist "$(cat ${project}/made-in)" "$app"
+      ${./app-resources.rb} ${project}/ios ${icons}/Info.plist "$(cat ${project}/made-in)" "$app" $out/entitlements
 
     # The app's config, which expo-constants reads
     constants="$(realpath -e ${project}/node_modules/expo-constants || realpath -e ${project}/node_modules/.pnpm/node_modules/expo-constants)"

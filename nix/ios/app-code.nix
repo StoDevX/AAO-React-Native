@@ -69,6 +69,29 @@ swift-module {
   ]
   ++ lib.concatMap (module: module.pod) modules;
   uses = modules ++ native-packages;
+  # What Xcode gathers for the list of App Intents (see app-intents.nix)
+  constantsOf = [
+    "AppIntent"
+    "EntityQuery"
+    "AppEntity"
+    "TransientAppEntity"
+    "AppEnum"
+    "AppShortcutProviding"
+    "AppShortcutsProvider"
+    "AnyResolverProviding"
+    "AppIntentsPackage"
+    "AppUnionValue"
+    "DynamicOptionsProvider"
+    "IndexedEntity"
+    "_IntentValueRepresentable"
+    "_AssistantIntentsProvider"
+    "AssistantSchemaIntent"
+    "AssistantSchemaEntity"
+    "AssistantSchemaEnum"
+    "_GenerativeFunctionExtractable"
+    "IntentValueQuery"
+    "Resolver"
+  ];
 }
 // {
   inherit providerObjects;

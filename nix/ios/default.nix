@@ -294,6 +294,7 @@ pkgs.lib.makeScope pkgs.newScope (self: {
   swift-modules = pkgs.lib.recurseIntoAttrs (self.callPackage ./swift-modules.nix { });
   app = self.callPackage ./app.nix { };
   app-code = self.callPackage ./app-code.nix { };
+  app-intents = self.callPackage ./app-intents.nix { };
   app-frameworks = self.callPackage ./app-frameworks.nix { };
   app-resources = self.callPackage ./app-resources.nix { };
   app-sources = self.callPackage ./app-sources.nix { };

@@ -192,14 +192,12 @@ jobs:
         timeout-minutes: 3
         run: node scripts/fetch-uitest-durations.mjs --test-dir uitests --durations uitest-durations.json --flakiness "$(mise where npm:flakiness)"
 
-      # The Macs run what is left out: the chaos canaries, which test the chaos
-      # tool, and Siri's questions, as Nix builds the app without the
-      # Metadata.appintents that tells iOS what it can ask.
+      # The chaos canaries test the chaos tool, which the Macs do.
       - name: Split tests across shards
         id: split
         if: steps.gate.outputs.needed != 'false'
         run: |
-          matrix=$(node scripts/split-uitests.mjs --test-dir uitests --shards 4 --granularity method --durations uitest-durations.json --skip-dir Chaos --skip-class CampusAnswersIntentTests)
+          matrix=$(node scripts/split-uitests.mjs --test-dir uitests --shards 4 --granularity method --durations uitest-durations.json --skip-dir Chaos)
           echo "matrix=$matrix" >>"$GITHUB_OUTPUT"
 
   # Starts beside the build, not after it: getting iOS ready takes longer.
