@@ -1,0 +1,70 @@
+name: Mac Radio
+
+# The Mac radio's tests need a Mac, and GitHub has few, so this runs only when
+# the radio changes.
+on:
+  push:
+    branches: [master]
+    paths:
+      - macos/Radio/**
+      - .github/workflows/mac-radio.yml
+  pull_request:
+    paths:
+      - macos/Radio/**
+      - .github/workflows/mac-radio.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Each run on master gets its own group, so none is cancelled there.
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/master' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
+env:
+  xcode_version: 'Xcode_27.3'
+
+jobs:
+  test:
+    name: Test the Mac radio
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Select ${{ env.xcode_version }}
+        run: sudo xcode-select -s /Applications/${{ env.xcode_version }}.app
+
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          cache_key: mise-v2-${{ runner.os }}-${{ runner.arch }}-xcodegen-${{ hashFiles('mise.lock') }}
+          install_args: xcodegen
+
+      - name: Generate the Xcode project
+        run: mise run xcodegen
+
+      # Signed ad hoc, as a runner has no team certificate. The scheme holds
+      # both the unit tests and the UI tests.
+      - name: Test the app
+        run: |
+          xcodebuild test \
+            -project macos/Radio/Radio.xcodeproj \
+            -scheme Radio \
+            -destination 'platform=macOS,arch=arm64' \
+            -resultBundlePath mac-radio-results \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY=- \
+            DEVELOPMENT_TEAM= \
+            PROVISIONING_PROFILE_SPECIFIER=
+
+      - name: Upload the result bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: mac-radio-results.xcresult
+          path: mac-radio-results.xcresult
+          if-no-files-found: ignore
+          retention-days: 7

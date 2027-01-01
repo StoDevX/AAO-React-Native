@@ -3,9 +3,11 @@
  * Decide whether a pull request's changes, or a push to master's, can reach
  * the Mac data editor.
  *
- * The editor's tests take a macOS runner, and most pull requests touch only
- * the phone app or the data. The rule is the reverse of the UI-test gate's:
- * the editor reads few files, so those are listed and anything else skips.
+ * The editor's tests take a macOS runner, which is scarce, and most pull
+ * requests touch only the phone app or the data. So a pull request runs them
+ * only when it edits the editor itself. A push to master also runs them for
+ * the files that the editor shares with the rest of the repo. The rule is the
+ * reverse of the UI-test gate's: those files are listed and anything else skips.
  * The test beside this file builds the helper's bundle and fails when the
  * bundle reads a file this list misses.
  */
@@ -14,22 +16,26 @@ import {readFileSync} from 'node:fs'
 
 import {dropInertBumps, INERT_TOOLS} from './inert-versions.mjs'
 
-/** Paths the editor, its helper or its toolchain read. */
-const INPUTS = [
+/** The editor, and the scripts that are its own. */
+const EDITOR = [
 	/^macos\/DataEditor\//u,
-	/^modules\/schedules\//u,
-	/^modules\/colors\/gradients\.ts$/u,
-	/^scripts\/(data-editor|bundle-data|bundle-images|build-data-editor-helper|build-faqs|build-sources|convert-data-file|data-entries|data-problems|junk|make-images|paths|schedule-data|validate\.mjs|validate-schedules)/u,
-	/^mise\.(lock|toml)$/u,
-	/^package\.json$/u,
-	/^pnpm-lock\.yaml$/u,
+	/^scripts\/(build-)?data-editor/u,
 	/^\.github\/workflows\/data-editor\.yml$/u,
 ]
 
+/** What else the editor, its helper or its toolchain read. */
+const SHARED = [
+	/^modules\/schedules\//u,
+	/^modules\/colors\/gradients\.ts$/u,
+	/^scripts\/(bundle-data|bundle-images|build-faqs|build-sources|convert-data-file|data-entries|data-problems|junk|make-images|paths|schedule-data|validate\.mjs|validate-schedules)/u,
+	/^mise\.(lock|toml)$/u,
+	/^package\.json$/u,
+	/^pnpm-lock\.yaml$/u,
+]
+
 /**
- * What the tests open in the editor, and check exact values from. A pull
- * request that changes these alone skips, as the weekly scrapes do, and leaves
- * the tests to the push that merges it.
+ * What the tests open in the editor, and check exact values from. The weekly
+ * scrapes change these.
  */
 const TEST_DATA = [/^data\//u, /^images\//u]
 
@@ -46,7 +52,7 @@ export function dataEditorTestsNeeded(changedFiles, {push = false} = {}) {
 		return true
 	}
 
-	const inputs = push ? [...INPUTS, ...TEST_DATA] : INPUTS
+	const inputs = push ? [...EDITOR, ...SHARED, ...TEST_DATA] : EDITOR
 	return changedFiles.some((file) => inputs.some((pattern) => pattern.test(file)))
 }
 
