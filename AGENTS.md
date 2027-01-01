@@ -80,6 +80,8 @@ These patterns are especially important in this codebase:
 - The radio transcriber's pytest tests (`scripts/radio/transcribe/`) need a Mac,
   for its `say` voices. Neither `mise run test` nor `agent:pre-commit` runs
   them; the Radio Transcriber workflow does, when that folder changes.
+- The Mac radio's tests (`macos/Radio/`) need a Mac too. The Mac Radio
+  workflow runs them, when that folder changes.
 - Tests live adjacent to source files or in `__tests__/` directories
 - Mock native modules and external APIs
 - Descriptive test names; group with `describe` blocks
