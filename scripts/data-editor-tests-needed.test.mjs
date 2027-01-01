@@ -9,23 +9,29 @@ describe('dataEditorTestsNeeded', () => {
 		assert.equal(dataEditorTestsNeeded(['macos/DataEditor/DataEditor/AppModel.swift']), true)
 	})
 
-	it('runs when a script the helper bundles changed', () => {
+	it('runs when one of its own scripts changed', () => {
 		for (let file of [
 			'scripts/data-editor-pipeline.ts',
 			'scripts/data-editor-jsc/fs.js',
-			'scripts/bundle-data.mjs',
 			'scripts/build-data-editor-helper.mjs',
-			'modules/schedules/index.ts',
 		]) {
 			assert.equal(dataEditorTestsNeeded([file]), true, file)
 		}
 	})
 
-	/// Node, oxfmt and the helper's dependencies are pinned in these, and
-	/// mise.toml holds the tasks that build the helper and the project.
-	it('runs when a pin or a build task changed', () => {
-		for (let file of ['mise.lock', 'mise.toml', 'package.json', 'pnpm-lock.yaml']) {
-			assert.equal(dataEditorTestsNeeded([file]), true, file)
+	/// Node, oxfmt and the helper's dependencies are pinned in mise.lock and the
+	/// package files, and mise.toml holds the tasks that build the helper.
+	it('leaves what the editor shares with the phone app to the push that merges it', () => {
+		for (let file of [
+			'scripts/bundle-data.mjs',
+			'modules/schedules/index.ts',
+			'mise.lock',
+			'mise.toml',
+			'package.json',
+			'pnpm-lock.yaml',
+		]) {
+			assert.equal(dataEditorTestsNeeded([file]), false, file)
+			assert.equal(dataEditorTestsNeeded([file], {push: true}), true, file)
 		}
 	})
 
@@ -54,7 +60,7 @@ describe('dataEditorTestsNeeded', () => {
 	})
 
 	/// A script the helper starts to import must start the tests too, or a change
-	/// to it would reach the app untested.
+	/// to it would reach the app untested even on master.
 	it('covers every repo file the helper bundles', async () => {
 		let builds = await Promise.all(
 			['scripts/data-editor-jsc/entry.mjs', 'scripts/bundle-data.mjs'].map((entry) =>
@@ -77,7 +83,7 @@ describe('dataEditorTestsNeeded', () => {
 		)
 		assert.ok(read.size > 10, `read only ${[...read].join(', ')}`)
 		assert.deepEqual(
-			[...read].filter((file) => !dataEditorTestsNeeded([file])),
+			[...read].filter((file) => !dataEditorTestsNeeded([file], {push: true})),
 			[],
 		)
 	})
