@@ -65,9 +65,9 @@ export function readEstimate(path) {
 const short = (sha) => `\`${sha.slice(0, 7)}\``
 
 /**
- * The comment's block for a pull request's estimate and master's, which is
- * null when there is none. `baseSha` is the master commit the pull request
- * is based on; `baseline` can come from an older one.
+ * The comment's block for a pull request's estimate and the one to compare it
+ * with, which is null when there is none. `baseSha` is the commit the pull
+ * request is based on; `baseline` can come from an older one, on master.
  */
 export function buildBlock({head, baseline, baseSha}) {
 	let lines = ['### App size estimate', '']
@@ -85,7 +85,8 @@ export function buildBlock({head, baseline, baseSha}) {
 		lines.push(
 			`**${formatDelta(delta)}** of native code and resources at ${short(head.sha)}.`,
 			'',
-			...(delta > GROWTH_WARNING_BYTES
+			// With an older baseline, the growth may not be this pull request's.
+			...(delta > GROWTH_WARNING_BYTES && baseline.sha === baseSha
 				? [
 						'> [!WARNING]',
 						`> That is over ${formatBytes(GROWTH_WARNING_BYTES)}. It fails nothing, but check that it is meant.`,
@@ -101,7 +102,7 @@ export function buildBlock({head, baseline, baseSha}) {
 	]
 	if (baseSha && baseline.sha !== baseSha) {
 		notes.unshift(
-			`Compared with master at ${short(baseline.sha)}, older than this PR's base ${short(baseSha)}: changes merged in between are counted here.`,
+			`Compared with master at ${short(baseline.sha)}, older than this PR's base ${short(baseSha)}: what changed between them is counted here.`,
 		)
 	}
 	lines.push(`<sub>${notes.join(' ')}</sub>`)

@@ -324,8 +324,8 @@ jobs:
 
       - name: Read the pull request's current labels
         # The event payload's labels are from when this run was triggered. A
-        # label changed since then queues a run that replaces this one, but
-        # until it does, the gate reads the labels the API has now.
+        # label changed since then queues a run that waits for this one to end,
+        # so the gate reads the labels the API has now.
         if: github.event_name == 'pull_request' && steps.defer.outputs.defer != 'true'
         env:
           GH_TOKEN: ${{ github.token }}

@@ -184,12 +184,20 @@ jobs:
           name: app-size-estimate
           path: head/
 
-      - name: Compare it with master's
+      # Master's, or the base branch's own when this is stacked on one
+      - name: Compare it with the base branch's
         env:
           GH_TOKEN: ${{ github.token }}
+          BASE_REF: ${{ github.base_ref }}
         run: |
           base_sha=$(git rev-parse HEAD^1)
-          found=$(scripts/pr-report/find-baseline.sh "$base_sha" master app-size-estimate nix.yml)
+          found=
+          if [ "$BASE_REF" != master ]; then
+            found=$(scripts/pr-report/find-baseline.sh "$base_sha" "$BASE_REF" app-size-estimate nix.yml)
+          fi
+          if [ -z "$found" ]; then
+            found=$(scripts/pr-report/find-baseline.sh "$base_sha" master app-size-estimate nix.yml)
+          fi
           if [ -n "$found" ]; then
             gh run download "${found%% *}" --repo "$GITHUB_REPOSITORY" --name app-size-estimate --dir baseline/ ||
               echo "The measurement of ${found#* } could not be downloaded."
