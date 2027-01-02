@@ -106,6 +106,12 @@ describe('buildBlock', () => {
 		)
 	})
 
+	it("does not warn when the growth may be someone else's", () => {
+		let block = build({a: 0}, {a: 501 * KiB}, {baseSha: 'c'.repeat(40)})
+		assert.match(block, /\+501\.0 KiB/u)
+		assert.doesNotMatch(block, /WARNING/u)
+	})
+
 	it('names an older master commit it compared with', () => {
 		let block = build({a: 1}, {a: 2}, {baseSha: 'c'.repeat(40)})
 		assert.match(block, /Compared with master at `bbbbbbb`, older than this PR's base `ccccccc`/u)
