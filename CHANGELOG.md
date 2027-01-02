@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.11.0
+
+### Minor Changes
+
+- 49c083e: Ask Siri about campus without opening the app: "Is Stav Hall open at St. Olaf?", "Next bus to Target from St. Olaf", or "What is SGA at St. Olaf?". Places, dictionary words and bus stops now turn up in Spotlight too.
+- 38c9690: Live captions for the radio: open KRLX's player and tap Captions to read along with what is said. Songs are skipped, and the speech is recognized on your device.
+
+### Patch Changes
+
+- 59052ad: Fetch FAQs and notices at most once an hour, unless you pull to refresh
+- 89f9901: Places that are closed for a break now say "Closed" in the hours list and on the map.
+
 ## 2.10.0
 
 ### Minor Changes
