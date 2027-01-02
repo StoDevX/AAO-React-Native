@@ -350,10 +350,14 @@ finds, such as a build that fails in Xcode, shows after the merge.
 
 A shard that fails uploads its logs and screenshots as
 `linux-uitest-results-{shard}`. Each runner mounts iOS from a private package
-that `IOS` in the workflow names, and a phone that has already started once. To
-move to another iOS, publish its package first, from `hawkrives/nix-config`. For
-a new x86sim, publish a phone from there; until then each runner makes its own,
-which takes two minutes more.
+that `IOS` in the workflow names, and a phone that has already started once. A
+daily job in `hawkrives/nix-config` publishes both for the iOS and x86sim that
+`master` names, so to move to another of either, change it here and merge. Until
+that job has run, each runner makes its own phone for a new x86sim, which takes
+two minutes more. A new iOS has no package until then, so the Linux UI tests
+cannot start. The Macs do not step in for a change to `nix.yml` alone, so
+`UITest Conclusion` passes with nothing tested: once the job has run, start the
+Nix workflow by hand on `master` to test the new iOS.
 
 Its push step says how much the run built; `Built 0 paths` means everything
 came from the cache. It also copies into the bucket whatever the run fetched
