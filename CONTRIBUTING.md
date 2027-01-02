@@ -62,6 +62,24 @@ mise run ios
 
 For a connected iPhone, use `mise run device "Phone"` with the device's name.
 
+### Signing With Your Own Team
+
+A build for a phone is signed by the release team unless `APPLE_TEAM_ID` names
+another. Apple lets only members of a team sign for it, and someone added in App
+Store Connect to an individual membership is not a member, whatever their role.
+If Xcode cannot sign as the release team, put your own team's ID in
+`mise.local.toml`, which git ignores, at the root of your checkout:
+
+```toml
+[env]
+APPLE_TEAM_ID = "YOURTEAMID"
+```
+
+The ID is under Membership details at <https://developer.apple.com/account>.
+Every `mise run` task then uses it. Prebuild writes it into the Xcode project, so
+prebuild again (`mise run aao:ios` and `mise run device` do) before building from
+Xcode.
+
 ## How the App Is Organized
 
 The app uses Expo Router: screens live in `app/`, feature implementation lives
