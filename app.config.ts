@@ -280,7 +280,10 @@ const config: ExpoConfig = {
 		// --device` reads the Mac's signing certificates to pick a team itself,
 		// and fails, as pnpm-workspace.yaml removes the node-forge it reads them
 		// with.
-		appleTeamId: 'TMK6S7TPX2',
+		//
+		// APPLE_TEAM_ID names another team for a local build, for someone who
+		// cannot sign as this one. An empty one counts as unset.
+		appleTeamId: process.env.APPLE_TEAM_ID || 'TMK6S7TPX2',
 		// plugins/with-alternate-icons adds the others.
 		icon: variant.icon,
 		// Xcode Cloud's build number becomes an input to generation rather than

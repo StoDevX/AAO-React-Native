@@ -246,6 +246,8 @@ if test ! -f ios/ci_scripts/ci_post_clone.sh; then
 fi
 '''
 
+# DEVELOPMENT_TEAM on the command line reaches the pods' targets too. Its default
+# is the same team as ios.appleTeamId in app.config.ts.
 [tasks."build:ios"]
 description = "Build the app with xcodebuild for iOS"
 wait_for = ["prebuild"]
@@ -261,7 +263,7 @@ xcodebuild build \
   -derivedDataPath ios/build \
   -allowProvisioningUpdates \
   CODE_SIGN_STYLE=Automatic \
-  DEVELOPMENT_TEAM=TMK6S7TPX2 \
+  DEVELOPMENT_TEAM="${APPLE_TEAM_ID:-TMK6S7TPX2}" \
   PROVISIONING_PROFILE_SPECIFIER=""
 '''
 
