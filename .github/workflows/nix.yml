@@ -2,14 +2,21 @@
 # runs its UI tests there with x86sim. A pull request also gets an estimate of
 # how much it changes the app's size. The cache holds Apple's SDK and the tests
 # need Apple's iOS, so only the app, its tests and their results go to an
-# artifact, and nothing to GitHub's cache. It is not a required check: the
-# cache's machine may be offline, and ios.yml runs the same tests on Macs.
+# artifact, and nothing to GitHub's cache.
+#
+# ios.yml calls this for a pull request and reads its verdict on the tests. Any
+# trouble here that is not a failed test, such as the cache's machine being
+# offline, gives no verdict, and the Macs run them instead.
 name: Nix
 
 on:
   push: {branches: [master]}
-  pull_request:
   workflow_dispatch:
+  workflow_call:
+    outputs:
+      verdict:
+        description: 'What the UI tests found: passed, failed or none. Empty when they were not run.'
+        value: ${{ jobs.uitest-verdict.outputs.verdict }}
 
 permissions:
   contents: read
@@ -19,7 +26,8 @@ defaults:
     shell: bash # Fails when any part of a pipe does
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # Not github.workflow, which names the caller when ios.yml calls this.
+  group: nix-${{ github.ref }}
   # A master run pushes what it built, so let it finish.
   cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 
@@ -191,7 +199,8 @@ jobs:
           base_sha=$(git rev-parse HEAD^1)
           found=
           if [ "$BASE_REF" != master ]; then
-            found=$(scripts/pr-report/find-baseline.sh "$base_sha" "$BASE_REF" app-size-estimate nix.yml)
+            # ios.yml, as a pull request's measurement comes from a run of that
+            found=$(scripts/pr-report/find-baseline.sh "$base_sha" "$BASE_REF" app-size-estimate ios.yml)
           fi
           if [ -z "$found" ]; then
             found=$(scripts/pr-report/find-baseline.sh "$base_sha" master app-size-estimate nix.yml)
@@ -359,7 +368,11 @@ jobs:
           IMAGE_TOKEN: ${{ secrets.IOS_IMAGE_TOKEN }}
         run: |
           oras login ghcr.io -u hawkrives --password-stdin <<<"$IMAGE_TOKEN"
-          oras pull --no-tty -o "$RUNNER_TEMP" "ghcr.io/hawkrives/ios-simulator:$IOS"
+          for attempt in 1 2 3; do
+            oras pull --no-tty -o "$RUNNER_TEMP" "ghcr.io/hawkrives/ios-simulator:$IOS" && break
+            [ "$attempt" -lt 3 ] || exit 1
+            sleep 15
+          done
           oras logout ghcr.io
 
       # x86sim writes among iOS's own files, so a writable layer goes on top.
@@ -403,9 +416,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          jobs="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs"
+          jobs="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100"
           until gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n ios-app-linux -D "$RUNNER_TEMP/app" 2>/dev/null; do
-            built=$(gh api "$jobs" --jq '.jobs[] | select(.name == "Simulator App") | .conclusion // ""' || true)
+            built=$(gh api "$jobs" --jq '.jobs[] | select(.name | endswith("Simulator App")) | .conclusion // ""' || true)
             case $built in failure | cancelled | timed_out) echo "::error::The build ended: $built"; exit 1 ;; esac
             sleep 10
           done
@@ -413,12 +426,29 @@ jobs:
           tar --extract --zstd --file "$RUNNER_TEMP/app/ios-app-linux.tar.zst" --directory "$RUNNER_TEMP/products"
 
       - name: Run the tests
+        id: tests
         timeout-minutes: 45
         env:
           TESTS: ${{ matrix.tests }}
+          UITEST_RETRY: '1'
         run: |
           read -ra tests <<<"${TESTS//-only-testing:AllAboutAnythingUITests\//}"
           UITEST_APP=$RUNNER_TEMP/products "$RUNNER_TEMP/uitests/bin/run-uitests" "${tests[@]}"
+
+      - name: Record the verdict
+        if: ${{ !cancelled() }}
+        env:
+          OUTCOME: ${{ steps.tests.outcome }}
+        run: node scripts/linux-uitest-verdict.mjs shard logs/x86sim "$OUTCOME" | tee verdict.txt
+
+      - name: Upload the verdict
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-uitest-verdict-${{ matrix.shard }}
+          path: verdict.txt
+          retention-days: 1
+          overwrite: true # When the job runs again
 
       - name: Report
         if: ${{ !cancelled() }}
@@ -453,3 +483,34 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
           overwrite: true
+
+  uitest-verdict:
+    name: Linux UI Test Verdict
+    needs: [uitest-plan, uitest]
+    if: ${{ !cancelled() && needs.uitest-plan.outputs.matrix != '' }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      verdict: ${{ steps.verdict.outputs.verdict }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # None to download means that no shard got far enough to leave one.
+      - name: Download the shards' verdicts
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: linux-uitest-verdict-*
+          path: verdicts/
+
+      - name: Combine them
+        id: verdict
+        env:
+          MATRIX: ${{ needs.uitest-plan.outputs.matrix }}
+        run: |
+          verdict=$(node scripts/linux-uitest-verdict.mjs combine verdicts "$MATRIX")
+          echo "verdict=$verdict" | tee -a "$GITHUB_OUTPUT"

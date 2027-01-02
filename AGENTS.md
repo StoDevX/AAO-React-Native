@@ -340,9 +340,13 @@ finished parts from a private cache:
 | Pull request from a fork | skipped | |
 
 When a change can reach the UI tests, the workflow also runs them on that app
-with x86sim, on four of GitHub's Linux runners. The Macs' run decides whether a
-pull request may merge; this one is on trial beside it, and does not retry a
-failed test. A shard that fails uploads its logs and screenshots as
+with x86sim, on four of GitHub's Linux runners, and runs a failed test again. On
+a pull request their verdict decides the `UITest Conclusion` check. When there is
+none, because something other than a test went wrong, the Macs build the app and
+run the tests instead, as they always do on `master`. So a fault that only a Mac
+finds, such as a build that fails in Xcode, shows after the merge.
+
+A shard that fails uploads its logs and screenshots as
 `linux-uitest-results-{shard}`. Each runner mounts iOS from a private package
 that `IOS` in the workflow names. To move to another iOS, publish its package
 first, from `hawkrives/nix-config`.
