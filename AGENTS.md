@@ -351,8 +351,11 @@ A shard that fails uploads its logs and screenshots as
 that `IOS` in the workflow names, and a phone that has already started once. A
 daily job in `hawkrives/nix-config` publishes both for the iOS and x86sim that
 `master` names, so to move to another of either, change it here and merge. Until
-that job has run, a new iOS has no package and the Macs run the tests, and with a
-new x86sim each runner makes its own phone, which takes two minutes more.
+that job has run, each runner makes its own phone for a new x86sim, which takes
+two minutes more. A new iOS has no package until then, so the Linux UI tests
+cannot start. The Macs do not step in for a change to `nix.yml` alone, so
+`UITest Conclusion` passes with nothing tested: once the job has run, start the
+Nix workflow by hand on `master` to test the new iOS.
 
 Its push step says how much the run built; `Built 0 paths` means everything
 came from the cache. It also copies into the bucket whatever the run fetched
