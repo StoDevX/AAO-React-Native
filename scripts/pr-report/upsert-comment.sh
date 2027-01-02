@@ -3,9 +3,9 @@
 # file. Never fails the job: a comment that cannot be posted (a fork's
 # read-only token, an API outage) still leaves the job summary.
 #
-# The UI-test block (see uitest-report.mjs) is written by another job, after
-# the suite finishes. An edit here keeps the block the comment already has,
-# so a new push's report doesn't drop it before the new suite's replaces it.
+# Other jobs write blocks into the comment (see comment-blocks.mjs). An edit
+# here keeps the blocks it already has, so a new push's report doesn't drop
+# them before the new ones replace them.
 set -uo pipefail
 
 body_file=$1
@@ -18,18 +18,13 @@ existing=$(gh api --paginate "$comments" \
 	| head -n 1)
 
 if [ -n "$existing" ]; then
-	# Keep the block on any failure to read it: a comment without one is
-	# better than none.
+	# A report without the blocks is better than none.
 	merged=$(mktemp)
 	cp "$body_file" "$merged"
 	old=$(mktemp)
 	if gh api "repos/${GITHUB_REPOSITORY}/issues/comments/${existing}" --jq .body > "$old" 2>/dev/null; then
-		block=$(mktemp)
-		node scripts/pr-report/uitest-report.mjs extract "$old" > "$block" 2>/dev/null || : > "$block"
-		if [ -s "$block" ]; then
-			node scripts/pr-report/uitest-report.mjs splice "$body_file" "$block" > "$merged" \
-				|| cp "$body_file" "$merged"
-		fi
+		node scripts/pr-report/comment-blocks.mjs carry "$old" "$body_file" > "$merged" \
+			|| cp "$body_file" "$merged"
 	fi
 	gh api --method PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${existing}" -F "body=@${merged}" >/dev/null \
 		|| echo "::warning::Could not edit the PR report comment."

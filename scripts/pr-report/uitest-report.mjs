@@ -4,10 +4,8 @@
  *
  * Each `ios.yml` shard writes what its result bundle holds (`shard`), a job
  * merges the shards' files into `uitest-report.json` (`merge`), and
- * `pr-report.yml` turns that and master's into a block of markdown (`render`)
- * that it splices into the report comment (`splice`, `extract`). The suite
- * outlasts the rest of the report, so the block arrives into a comment that is
- * already there.
+ * `pr-report-uitests.yml` turns that and master's into a block of the report
+ * comment (`render`; see comment-blocks.mjs).
  */
 
 import {readdirSync, readFileSync, writeFileSync} from 'node:fs'
@@ -16,13 +14,10 @@ import {parseArgs} from 'node:util'
 
 import {collectDurations, readTestNodes} from '../collect-uitest-durations.mjs'
 import {findFlakyTests} from '../report-flaky-uitests.mjs'
+import {wrapBlock} from './comment-blocks.mjs'
 
 /** Bumped whenever `uitest-report.json`'s shape changes. */
 export const UITEST_REPORT_VERSION = 2
-
-/** The block's own markers, so it can be found and replaced inside the comment. */
-export const BLOCK_START = '<!-- aao-uitest-report -->'
-export const BLOCK_END = '<!-- /aao-uitest-report -->'
 
 /** A test is listed as slower or faster when it moved by at least this many seconds... */
 export const CHANGE_SECONDS = 5
@@ -302,7 +297,7 @@ export function renderBlock({head, diff, note}) {
 		let master = diff.runs > 1 ? `master median of ${diff.runs} runs` : 'master'
 		headline += ` · test time ${formatSeconds(diff.after)} (${master}: ${formatSeconds(diff.before)} on the same ${diff.commonCount}, ${formatChange(diff.after - diff.before)})`
 	}
-	let lines = [BLOCK_START, '### UI tests', headline, '']
+	let lines = ['### UI tests', headline, '']
 	if (head.result !== 'success') {
 		lines.push(
 			`The suite did not pass (${head.result}); these figures cover the tests that ran.`,
@@ -345,8 +340,7 @@ export function renderBlock({head, diff, note}) {
 	if (head.plan !== null) {
 		lines.push(...planLines(head))
 	}
-	lines.push(BLOCK_END)
-	return lines.join('\n')
+	return wrapBlock('uitest-report', lines)
 }
 
 /**
@@ -379,31 +373,6 @@ export function buildBlock({head, baselines, comparedSha}) {
 			? `Compared with master at \`${comparedSha.slice(0, 7)}\`, older than this PR's base \`${head.baseSha.slice(0, 7)}\`.`
 			: null
 	return renderBlock({head, diff: diffUitests(current, head), note})
-}
-
-/** The block inside `comment`, or null when it has none. */
-export function extractBlock(comment) {
-	let start = comment.indexOf(BLOCK_START)
-	let end = comment.indexOf(BLOCK_END, start)
-	if (start === -1 || end === -1) {
-		return null
-	}
-	return comment.slice(start, end + BLOCK_END.length)
-}
-
-/**
- * `comment` with its block replaced by `block`, or with `block` added at the
- * end when it has none. A null `block` leaves the comment as it is.
- */
-export function spliceBlock(comment, block) {
-	if (block === null) {
-		return comment
-	}
-	let existing = extractBlock(comment)
-	if (existing !== null) {
-		return comment.replace(existing, () => block)
-	}
-	return `${comment.replace(/\n+$/u, '')}\n\n${block}\n`
 }
 
 function mainShard(args) {
@@ -507,31 +476,15 @@ function mainRender(args) {
 	writeFileSync(values.out, `${block}\n`)
 }
 
-/** `splice <comment> <block>` prints the comment with the block in it; `extract <comment>` prints its block. */
-function mainComment(command, args) {
-	let comment = readFileSync(args[0], 'utf8')
-	if (command === 'extract') {
-		let block = extractBlock(comment)
-		if (block !== null) {
-			process.stdout.write(`${block}\n`)
-		}
-		return
-	}
-	let block = readFileSync(args[1], 'utf8').trim()
-	process.stdout.write(spliceBlock(comment, block === '' ? null : block))
-}
-
 function main() {
 	let [command, ...args] = process.argv.slice(2)
 	let commands = {
 		shard: mainShard,
 		merge: mainMerge,
 		render: mainRender,
-		splice: (rest) => mainComment('splice', rest),
-		extract: (rest) => mainComment('extract', rest),
 	}
 	if (!(command in commands)) {
-		console.error('usage: uitest-report.mjs shard|merge|render|splice|extract …')
+		console.error('usage: uitest-report.mjs shard|merge|render …')
 		process.exit(2)
 	}
 	commands[command](args)

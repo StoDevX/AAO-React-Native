@@ -252,23 +252,12 @@ describe('renderComment', () => {
 		)
 	})
 
-	it('puts what fails the check first, then native changes, warnings and notes', () => {
-		let app = {
-			needed: true,
-			head: null,
-			baseline: null,
-			diff: null,
-			total: null,
-			note: null,
-			runUrl: 'https://example.com/run',
-			gate: {kind: 'missing', pass: true, warn: true, message: 'No app size.'},
-		}
+	it('puts what fails the check before native changes', () => {
 		let markdown = render({
 			gate: {kind: 'over', pass: false, limit: 10 * KiB, message: 'Over.'},
 			nativeChanges: {config: ['app.config.ts'], code: [], packages: []},
-			app,
 		})
-		let order = ['CAUTION', 'IMPORTANT', 'WARNING'].map((type) => markdown.indexOf(`> [!${type}]`))
+		let order = ['CAUTION', 'IMPORTANT'].map((type) => markdown.indexOf(`> [!${type}]`))
 		assert.ok(
 			order.every((at, i) => at > 0 && (i === 0 || at > order[i - 1])),
 			order.join(', '),
@@ -553,166 +542,45 @@ describe('renderComment native changes', () => {
 })
 
 describe('renderComment app size', () => {
-	let appReport = (installBytes, downloadBytes) => ({
-		version: 1,
-		sha: 'abcdef1234',
-		measuredSha: 'abcdef1234',
-		device: 'iPhone18,3',
-		installBytes,
-		downloadBytes,
-		byGroup: {},
-		byAsset: {},
-	})
-	let measured = {
-		needed: true,
-		head: appReport(3 * MiB, 2 * MiB),
-		baseline: appReport(2 * MiB, MiB),
-		diff: {
-			install: {name: 'install', before: 2 * MiB, after: 3 * MiB, delta: MiB},
-			download: {name: 'download', before: MiB, after: 2 * MiB, delta: MiB},
-			rows: [
-				{name: 'Assets.car', before: MiB, after: 2 * MiB, delta: MiB},
-				{name: 'Assets.car › aurora', before: null, after: MiB, delta: MiB},
-				{name: 'AllAboutAnything', before: KiB, after: KiB, delta: 0},
-			],
+	let app = {
+		baseline: {
+			version: 1,
+			sha: 'abcdef1234',
+			measuredSha: '1234567abc',
+			device: 'iPhone18,3',
+			installBytes: 2 * MiB,
+			downloadBytes: MiB,
+			byGroup: {},
+			byAsset: {},
 		},
-		total: {name: 'total', before: 4 * MiB, after: 5 * MiB, delta: MiB},
-		note: null,
-		gate: {kind: 'within', pass: true, warn: false, message: 'Within the 500.0 KiB limit.'},
+		total: {name: 'total', before: 4 * MiB, after: 4 * MiB + 12 * KiB, delta: 12 * KiB},
 	}
 
-	it('warns, linking the job, when the archive gave no measurement', () => {
-		let app = {
-			needed: true,
-			head: null,
-			baseline: null,
-			diff: null,
-			total: null,
-			note: null,
-			runUrl: 'https://github.com/o/r/actions/runs/1',
-			gate: {
-				kind: 'missing',
-				pass: true,
-				warn: true,
-				message:
-					'No app size for this commit; the app size gate will fail this once it is enforced.',
-			},
-		}
-		let markdown = render({diff: diffReports(head, head), app})
-		assert.equal(headline(markdown), '⚠️ **No size changes**')
-		assert.equal(
-			alert(markdown, 'WARNING'),
-			[
-				'> [!WARNING]',
-				'> App size unavailable: no measurement for this commit yet. [The App size job](https://github.com/o/r/actions/runs/1) failed, or has not finished. No app size for this commit; the app size gate will fail this once it is enforced.',
-			].join('\n'),
-		)
-		assert.match(markdown, /^\| App install \| unavailable \|$/mu)
-	})
-
-	it('lists install, download and the total, and the groups and assets that moved', () => {
-		let markdown = render({diff: diffReports(head, head), app: measured})
-		assert.equal(headline(markdown), '✅ app install +1.00 MiB')
-		assert.match(
-			markdown,
-			rows([
-				'| JS · Hermes bytecode | 4.01 MiB | — |',
-				'| App install · iPhone18,3 | 3.00 MiB | +1.00 MiB (+50.0%) |',
-				'| App download | 2.00 MiB | +1.00 MiB (+100.0%) |',
-				'| App with JS and images | 5.00 MiB | +1.00 MiB (+25.0%) |',
-				'| node_modules |',
-			]),
-		)
-		assert.equal(
-			markdown.slice(markdown.indexOf('### App size')),
-			[
-				'### App size',
-				'',
-				'| Changed most | Before | After | Δ |',
-				'| --- | ---: | ---: | ---: |',
-				'| Assets.car | 1.00 MiB | 2.00 MiB | +1.00 MiB |',
-				'| Assets.car › aurora | — | 1.00 MiB | +1.00 MiB |',
-				'',
-			].join('\n'),
-		)
-	})
-
-	it('warns about growth over the limit while the app size gate is report-only', () => {
-		let gate = {kind: 'over', pass: true, warn: true, message: 'Grew 1.00 MiB. Report-only.'}
-		let markdown = render({app: {...measured, gate}})
-		assert.equal(alert(markdown, 'WARNING'), '> [!WARNING]\n> Grew 1.00 MiB. Report-only.')
-	})
-
-	it('cautions when the app size gate fails', () => {
-		let gate = {kind: 'over', pass: false, warn: false, message: 'Grew 1.00 MiB. Add the label.'}
-		let markdown = render({app: {...measured, gate}})
-		assert.match(headline(markdown), /^❌ /u)
-		assert.equal(alert(markdown, 'CAUTION'), '> [!CAUTION]\n> Grew 1.00 MiB. Add the label.')
-	})
-
-	it('notes why the gate passed when there is no app size to compare with', () => {
-		let app = {
-			...measured,
-			baseline: null,
-			diff: null,
-			total: {after: 5 * MiB},
-			note: 'No app size for the base branch to compare with.',
-			gate: {kind: 'unchecked', pass: true, warn: false, message: 'So the gate passes.'},
-		}
-		let markdown = render({app})
-		assert.equal(
-			alert(markdown, 'NOTE'),
-			'> [!NOTE]\n> No app size for the base branch to compare with. So the gate passes.',
-		)
-		assert.match(markdown, /^\| App install · iPhone18,3 \| 3\.00 MiB \| {2}\|$/mu)
-	})
-
-	it('footnotes figures carried forward from an earlier commit', () => {
-		let app = {...measured, note: 'Measured at `1234567` and carried forward.'}
-		let markdown = render({app})
-		assert.match(markdown, /^<sub>Measured at `1234567` and carried forward\. /mu)
-		assert.equal(alert(markdown, 'NOTE'), null)
-	})
-
-	it("shows the base branch's figures, and this PR's total, when nothing native changed", () => {
-		let app = {
-			needed: false,
-			head: null,
-			baseline: appReport(2 * MiB, MiB),
-			diff: null,
-			total: {name: 'total', before: 4 * MiB, after: 4 * MiB + 12 * KiB, delta: 12 * KiB},
-			note: null,
-			gate: {pass: true, warn: false, message: ''},
-		}
+	it("shows master's figures, claiming no change, and this PR's total", () => {
 		let markdown = render({app})
 		assert.match(
 			markdown,
 			rows([
-				'| App install · iPhone18,3 | 2.00 MiB | — |',
-				'| App download | 1.00 MiB | — |',
-				'| App with JS and images | 4.01 MiB | +12.0 KiB (+0.3%) |',
+				'| App install on master · iPhone18,3 | 2.00 MiB |  |',
+				'| App download on master | 1.00 MiB |  |',
+				"| App with this PR's JS and images | 4.01 MiB | +12.0 KiB (+0.3%) |",
 			]),
 		)
-		assert.match(markdown, /^<sub>No native changes: app sizes measured at `abcdef1`\. /mu)
-		let carried = render({app: {...app, note: 'Carried forward from `abcdef1`.'}})
-		assert.doesNotMatch(carried, /Carried forward/u)
-		assert.doesNotMatch(markdown, /### App size/u)
 	})
 
-	it("keeps the app's figures and section when this commit has no size report", () => {
+	it('footnotes where the figures came from and what they leave out', () => {
+		assert.match(
+			render({app}),
+			/^<sub>App sizes are master's, measured at `1234567`, without this PR's native changes\. /mu,
+		)
+	})
+
+	it("keeps the app's figures when this commit has no size report", () => {
 		let gate = {kind: 'missing', pass: false, message: 'No size report for this commit.'}
-		let markdown = render({head: null, diff: null, gate, app: measured})
+		let markdown = render({head: null, diff: null, gate, app: {...app, total: null}})
 		assert.match(
 			markdown,
-			rows([
-				'| | Size | Change |',
-				'| --- | ---: | ---: |',
-				'| App install · iPhone18,3 | 3.00 MiB | +1.00 MiB (+50.0%) |',
-				'| App download | 2.00 MiB | +1.00 MiB (+100.0%) |',
-				'| App with JS and images | 5.00 MiB | +1.00 MiB (+25.0%) |',
-				'',
-				'### App size',
-			]),
+			rows(['| | Size |', '| --- | ---: |', '| App install on master · iPhone18,3 | 2.00 MiB |']),
 		)
 		assert.doesNotMatch(markdown, /JS · Hermes bytecode|node_modules/u)
 	})

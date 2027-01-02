@@ -5,17 +5,13 @@ import {join} from 'node:path'
 import {describe, it} from 'node:test'
 
 import {
-	BLOCK_END,
-	BLOCK_START,
 	buildBlock,
 	buildShard,
 	diffUitests,
-	extractBlock,
 	formatSeconds,
 	mergeShards,
 	readShardFiles,
 	readUitestReport,
-	spliceBlock,
 } from './uitest-report.mjs'
 
 /** A master commit, as git prints one. */
@@ -308,7 +304,7 @@ describe('buildBlock', () => {
 		assert.equal(
 			buildBlock({head, baselines: [flakyBaseline, flakyBaseline], comparedSha: BASE}),
 			[
-				BLOCK_START,
+				'<!-- aao-uitest-report -->',
 				'### UI tests',
 				'Slowest shard **9m 12s** · 3 tests, 1 shard · test time 1m 31s (master median of 2 runs: 1m 0s on the same 3, +31s)',
 				'',
@@ -318,7 +314,7 @@ describe('buildBlock', () => {
 				'| --- | --- | --- | --- | --- |',
 				'| `c` | 30.0 s | 30.0–30.0 s | 61.4 s | +31.4 s |',
 				'',
-				BLOCK_END,
+				'<!-- /aao-uitest-report -->',
 			].join('\n'),
 		)
 	})
@@ -423,32 +419,5 @@ describe('buildBlock', () => {
 	it('renders nothing without a current-version report', () => {
 		assert.equal(buildBlock({head: null, baselines: [baseline], comparedSha: ''}), null)
 		assert.equal(buildBlock({head: {version: 1}, baselines: [baseline], comparedSha: ''}), null)
-	})
-})
-
-describe('spliceBlock', () => {
-	let block = `${BLOCK_START}\nnew\n${BLOCK_END}`
-
-	it('replaces the comment’s block, leaving the rest alone', () => {
-		let comment = `top\n\n${BLOCK_START}\nold\n${BLOCK_END}\n\nbottom\n`
-		assert.equal(spliceBlock(comment, block), `top\n\n${block}\n\nbottom\n`)
-	})
-
-	it('adds the block at the end of a comment without one', () => {
-		assert.equal(spliceBlock('top\n\n', block), `top\n\n${block}\n`)
-	})
-
-	it('keeps a replacement’s $ patterns literal', () => {
-		let tricky = `${BLOCK_START}\n$& $1\n${BLOCK_END}`
-		assert.equal(spliceBlock(`a\n${block}\n`, tricky), `a\n${tricky}\n`)
-	})
-
-	it('leaves the comment alone for no block', () => {
-		assert.equal(spliceBlock('top\n', null), 'top\n')
-	})
-
-	it('extracts the block, or null', () => {
-		assert.equal(extractBlock(`top\n${block}\nbottom`), block)
-		assert.equal(extractBlock('top'), null)
 	})
 })
