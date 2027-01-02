@@ -145,7 +145,7 @@
     "@types/wordwrap": "1.0.3",
     "@types/xcode": "3.0.0",
     "acorn": "8.19.2",
-    "ajv": "8.20.0",
+    "ajv": "8.21.0",
     "ajv-formats": "3.0.1",
     "ajv-keywords": "5.2.0",
     "babel-jest": "30.5.2",
