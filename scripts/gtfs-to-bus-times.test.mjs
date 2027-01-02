@@ -586,7 +586,7 @@ describe('gtfsToBusTimes', () => {
 			],
 		}
 
-		let {files} = gtfsToBusTimes(twoServiceFeed(), {curation, repairs})
+		let {files} = gtfsToBusTimes(twoServiceFeed(), {curation, repairs, today: '2026-07-01'})
 
 		assert.deepEqual(files.get('test-line.yaml').schedules[0].days, ['Mo', 'Tu'])
 	})
@@ -635,7 +635,7 @@ describe('gtfsToBusTimes', () => {
 			],
 		}
 
-		let {warnings} = gtfsToBusTimes(twoServiceFeed(), {curation, repairs})
+		let {warnings} = gtfsToBusTimes(twoServiceFeed(), {curation, repairs, today: '2026-07-01'})
 
 		assert.equal(warnings.length, 1)
 		assert.match(warnings[0], /ghost-route/u)
@@ -656,7 +656,7 @@ describe('gtfsToBusTimes', () => {
 			],
 		}
 
-		let {warnings} = gtfsToBusTimes(twoServiceFeed(), {curation, repairs})
+		let {warnings} = gtfsToBusTimes(twoServiceFeed(), {curation, repairs, today: '2026-07-01'})
 
 		assert.equal(warnings.length, 1)
 		assert.match(warnings[0], /bad-key/u)
@@ -722,7 +722,7 @@ describe('gtfsToBusTimes', () => {
 			],
 		}
 
-		let {warnings} = gtfsToBusTimes(twoServiceFeed(), {curation, repairs})
+		let {warnings} = gtfsToBusTimes(twoServiceFeed(), {curation, repairs, today: '2026-07-01'})
 
 		assert.equal(warnings.length, 1)
 		assert.match(warnings[0], /agency-timezone/u)
