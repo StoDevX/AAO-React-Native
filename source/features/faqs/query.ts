@@ -5,6 +5,8 @@ import {defaultConditionContext, evaluateConditions} from './conditions'
 import {parseFaqMetadata} from './schema'
 import type {Faq, FaqQueryData, FaqTarget} from './types'
 
+const ONE_HOUR_IN_MS = 60 * 60 * 1000
+
 export const keys = {
 	/** One list per server; the campuses that read the same server share it. */
 	forServer: (server: CampusId) => [server, 'faqs'] as const,
@@ -25,6 +27,9 @@ const optionsFor = (campus: CampusDefinition) =>
 		queryFn: ({signal}) => clientFor(serverFor(campus)).get('faqs', {signal}).json(),
 		select: (raw) => faqsFor(raw, campus),
 		enabled: campus.faqs !== undefined,
+		// Every banner reads this list, so without this each one that appears, and
+		// each return to the app, asks the server again.
+		staleTime: ONE_HOUR_IN_MS,
 		// Nothing is bundled, so a refresh that fails offline must not drop the
 		// stored copy.
 		meta: {persistAfterFailure: true},
