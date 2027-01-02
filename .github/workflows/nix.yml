@@ -373,6 +373,11 @@ jobs:
             [ "$attempt" -lt 3 ] || exit 1
             sleep 15
           done
+          # There is none yet when x86sim or iOS is newer than the last one made.
+          oras pull --no-tty -o "$RUNNER_TEMP" "ghcr.io/hawkrives/ios-simulator:$IOS-phone-x86sim-$UITEST_RUNNER_VERSION" || {
+            rm -f "$RUNNER_TEMP/phone.tar.zst"
+            echo '::notice::No saved phone for this x86sim and iOS, so this makes one, which takes two minutes more'
+          }
           oras logout ghcr.io
 
       # x86sim writes among iOS's own files, so a writable layer goes on top.
@@ -389,10 +394,15 @@ jobs:
         run: |
           "$RUNNER_TEMP/x86sim/bin/x86sim" aot update </dev/null 2>&1 | tr '\r' '\n' | tail -5
 
-      # A phone's first start is the slow one.
-      - name: Make a phone and start it once
+      # A phone's first start is the slow one, and a saved phone has had it.
+      - name: Get a phone ready
         timeout-minutes: 20
         run: |
+          if [ -f "$RUNNER_TEMP/phone.tar.zst" ]; then
+            mkdir -p ~/.local/share/x86sim/var
+            tar --extract --zstd --file "$RUNNER_TEMP/phone.tar.zst" --directory ~/.local/share/x86sim/var
+            exit 0
+          fi
           x86sim=$RUNNER_TEMP/x86sim/bin/x86sim
           "$x86sim" device create --model "iPhone 17 Pro" aao </dev/null
           "$x86sim" gpu aao set cpu </dev/null
