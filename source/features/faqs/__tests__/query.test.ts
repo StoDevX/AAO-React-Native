@@ -1,4 +1,5 @@
-import {describe, expect, test} from '@jest/globals'
+import {describe, expect, jest, test} from '@jest/globals'
+import {QueryClient, QueryObserver} from '@tanstack/react-query'
 
 import {campusById} from '../../../campuses'
 import {faqsFor, faqsOptionsFor, keys} from '../query'
@@ -62,6 +63,30 @@ describe('where the notices come from', () => {
 	test('builds one options object per campus, so `select` keeps its identity', () => {
 		expect(faqsOptionsFor(carleton)).toBe(faqsOptionsFor(carleton))
 		expect(faqsOptionsFor(carleton)).not.toBe(faqsOptionsFor(stolaf))
+	})
+})
+
+describe('how often the list is fetched', () => {
+	/** Whether a screen opening on a list fetched `age` ago asks the server for it again. */
+	function fetchesAgain(age: number): boolean {
+		let client = new QueryClient()
+		let options = faqsOptionsFor(stolaf)
+		client.setQueryData(options.queryKey, LIST, {updatedAt: Date.now() - age})
+		let queryFn = jest.fn(() => Promise.resolve(LIST))
+
+		let unsubscribe = new QueryObserver(client, {...options, queryFn}).subscribe(jest.fn())
+		unsubscribe()
+		client.clear()
+
+		return queryFn.mock.calls.length > 0
+	}
+
+	test('reuses a list fetched minutes ago', () => {
+		expect(fetchesAgain(5 * 60 * 1000)).toBe(false)
+	})
+
+	test('fetches again once the list is over an hour old', () => {
+		expect(fetchesAgain(61 * 60 * 1000)).toBe(true)
 	})
 })
 
