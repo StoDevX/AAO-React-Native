@@ -201,7 +201,8 @@ jobs:
           base_sha=$(git rev-parse HEAD^1)
           found=
           if [ "$BASE_REF" != master ]; then
-            found=$(scripts/pr-report/find-baseline.sh "$base_sha" "$BASE_REF" app-size-estimate nix.yml)
+            # ios.yml, as a pull request's measurement comes from a run of that
+            found=$(scripts/pr-report/find-baseline.sh "$base_sha" "$BASE_REF" app-size-estimate ios.yml)
           fi
           if [ -z "$found" ]; then
             found=$(scripts/pr-report/find-baseline.sh "$base_sha" master app-size-estimate nix.yml)
